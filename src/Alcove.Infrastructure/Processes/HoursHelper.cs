@@ -11,6 +11,10 @@ public sealed class HoursHelper(string programFolder, AppFolders folders)
     private const string StartupKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string StartupName = "Alcove hours helper";
 
+    /// <summary>What the helper was called when the app was named Shelf.</summary>
+    private const string FormerStartupName = "Shelf hours helper";
+    private const string FormerStopSignalName = "Shelf.HoursHelper.Stop";
+
     private string ProgramPath => Path.Combine(programFolder, "Alcove.Tracker.exe");
 
     private string Arguments => $"--data \"{folders.Data}\"";
@@ -28,6 +32,8 @@ public sealed class HoursHelper(string programFolder, AppFolders folders)
     public void TurnOn()
     {
         using var startup = Registry.CurrentUser.CreateSubKey(StartupKey);
+        startup.DeleteValue(FormerStartupName, throwOnMissingValue: false);
+        Stop(FormerStopSignalName);
         startup.SetValue(StartupName, $"\"{ProgramPath}\" {Arguments}");
         if (!IsRunning && File.Exists(ProgramPath))
         {
@@ -39,7 +45,12 @@ public sealed class HoursHelper(string programFolder, AppFolders folders)
     {
         using var startup = Registry.CurrentUser.CreateSubKey(StartupKey);
         startup.DeleteValue(StartupName, throwOnMissingValue: false);
-        if (EventWaitHandle.TryOpenExisting(StopSignalName, out var signal))
+        Stop(StopSignalName);
+    }
+
+    private static void Stop(string signalName)
+    {
+        if (EventWaitHandle.TryOpenExisting(signalName, out var signal))
         {
             signal.Set();
             signal.Dispose();
