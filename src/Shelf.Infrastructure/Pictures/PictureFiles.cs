@@ -48,6 +48,23 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
     }
 
     /// <summary>
+    /// Copies a picture the user chose, named after what is in it: another picture never gets the same name, and
+    /// keeping the same one twice changes nothing.
+    /// </summary>
+    public string Keep(string path)
+    {
+        var content = File.ReadAllBytes(path);
+        var copy = Path.Combine(folder, Convert.ToHexString(SHA256.HashData(content)));
+        if (!File.Exists(copy))
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(copy, content);
+        }
+
+        return copy;
+    }
+
+    /// <summary>
     /// Copies the pictures an import refers to, so they survive the other app being removed.
     /// </summary>
     public StoreScan KeepCopies(StoreScan scan) => scan with

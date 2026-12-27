@@ -37,6 +37,19 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
         }
     }
 
+    /// <summary>Looks the game up again next time, for example because its name was wrong.</summary>
+    public void Forget(Game game)
+    {
+        try
+        {
+            File.Delete(PathFor(game));
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            log.Write($"Couldn't forget the page of {game.Name}", problem);
+        }
+    }
+
     /// <summary>The saved page or a new one. Null when Steam can't be reached.</summary>
     public async Task<StorePage?> GetAsync(Game game, CancellationToken cancellation)
     {
