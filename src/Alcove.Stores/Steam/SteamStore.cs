@@ -49,7 +49,9 @@ public sealed class SteamStore(string? folder) : IGameStore
         return new StoreScan(Id, games) { PlayRecords = records };
     }
 
-    public LaunchTarget? GetLaunchTarget(Game game) => LaunchTarget.Link("steam://rungameid/", game.StoreGameId);
+[^
+]*
+=> LaunchTarget.Link("steam://rungameid/", game.StoreGameId);
 
     public LaunchTarget? GetInstallTarget(Game game) => LaunchTarget.Link("steam://install/", game.StoreGameId);
 
