@@ -1,0 +1,48 @@
+using System.Diagnostics;
+using Microsoft.Win32;
+
+namespace Shelf.Infrastructure.Processes;
+
+/// <summary>Starts and stops the hours helper, now and with Windows. Used by the app and the helper alike.</summary>
+public sealed class HoursHelper(string programFolder, AppFolders folders)
+{
+    public const string InstanceName = "Shelf.HoursHelper";
+    public const string StopSignalName = "Shelf.HoursHelper.Stop";
+    private const string StartupKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupName = "Shelf hours helper";
+
+    private string ProgramPath => Path.Combine(programFolder, "Shelf.Tracker.exe");
+
+    private string Arguments => $"--data \"{folders.Data}\"";
+
+    public static bool IsRunning
+    {
+        get
+        {
+            var exists = Mutex.TryOpenExisting(InstanceName, out var mutex);
+            mutex?.Dispose();
+            return exists;
+        }
+    }
+
+    public void TurnOn()
+    {
+        using var startup = Registry.CurrentUser.CreateSubKey(StartupKey);
+        startup.SetValue(StartupName, $"\"{ProgramPath}\" {Arguments}");
+        if (!IsRunning && File.Exists(ProgramPath))
+        {
+            Process.Start(new ProcessStartInfo(ProgramPath, Arguments) { UseShellExecute = false })?.Dispose();
+        }
+    }
+
+    public static void TurnOff()
+    {
+        using var startup = Registry.CurrentUser.CreateSubKey(StartupKey);
+        startup.DeleteValue(StartupName, throwOnMissingValue: false);
+        if (EventWaitHandle.TryOpenExisting(StopSignalName, out var signal))
+        {
+            signal.Set();
+            signal.Dispose();
+        }
+    }
+}

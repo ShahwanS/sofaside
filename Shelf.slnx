@@ -3,6 +3,7 @@
     <Project Path="src/Shelf.Core/Shelf.Core.csproj" />
     <Project Path="src/Shelf.Infrastructure/Shelf.Infrastructure.csproj" />
     <Project Path="src/Shelf.Stores/Shelf.Stores.csproj" />
+    <Project Path="src/Shelf.Tracker/Shelf.Tracker.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shelf.Architecture.Tests/Shelf.Architecture.Tests.csproj" />
