@@ -48,10 +48,16 @@
             <Button Command="{Binding ToggleFavouriteCommand}">
               <Button.Style>
                 <Style TargetType="Button" BasedOn="{StaticResource Chip}">
-                  <Setter Property="Content" Value="Add to favourites" />
+                  <Setter Property="Content" Value="&#xEB51;" />
+                  <Setter Property="ToolTip" Value="Add to favourites" />
+                  <Setter Property="AutomationProperties.Name" Value="Add to favourites" />
+                  <Setter Property="FontFamily" Value="{StaticResource Icons}" />
+                  <Setter Property="FontSize" Value="16" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding IsFavourite}" Value="True">
-                      <Setter Property="Content" Value="Remove from favourites" />
+                      <Setter Property="Content" Value="&#xEB52;" />
+                      <Setter Property="ToolTip" Value="Remove from favourites" />
+                      <Setter Property="AutomationProperties.Name" Value="Remove from favourites" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>

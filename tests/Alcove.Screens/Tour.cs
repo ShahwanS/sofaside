@@ -8,6 +8,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Alcove.App.Controls;
 using Alcove.App.Editing;
+using Alcove.App.GamePages;
 using Alcove.App.Home;
 using Alcove.App.Input;
 using Alcove.App.Shell;
@@ -41,6 +42,8 @@ internal sealed class Tour(
                 .First(e => e.Game.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
             shell.OpenGame(entry.Game.Id);
             await Capture("game-" + name);
+            ((GameViewModel)shell.Page).ToggleFavouriteCommand.Execute(null);
+            await Capture("game-favourite-" + name);
             await Scroll(700, "game-lower-" + name);
         }
 
