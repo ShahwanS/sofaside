@@ -35,6 +35,16 @@ public class LibraryTests
     }
 
     [Fact]
+    public void Extra_options_go_after_the_programs_own()
+    {
+        var target = new LaunchTarget(@"C:\game.exe", "-own");
+
+        Assert.Equal("-own -windowed", target.With("-windowed").Arguments);
+        Assert.Equal("-windowed", new LaunchTarget(@"C:\game.exe").With("-windowed").Arguments);
+        Assert.Same(target, target.With(" "));
+    }
+
+    [Fact]
     public void A_game_missing_from_a_full_scan_is_kept_as_not_installed()
     {
         var library = LibraryWith(Installed("1", "Hades"), Installed("2", "Portal"));

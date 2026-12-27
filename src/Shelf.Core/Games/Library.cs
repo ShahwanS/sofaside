@@ -101,6 +101,13 @@ public sealed class Library
             stores => stores.OrderByDescending(store => sizes[store]));
     }
 
+    /// <summary>The user's collections, by name.</summary>
+    public IReadOnlyList<string> Collections() => Entries
+        .SelectMany(entry => entry.Game.Collections)
+        .Distinct()
+        .Order(StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+
     public IReadOnlyList<LibraryEntry> InOrder(StoreId store, LibrarySort sort)
     {
         var entries = Entries.Where(entry => entry.Game.Store == store);
