@@ -45,8 +45,10 @@ internal sealed class Tour(
             await Capture("game-again");
         }
 
+        await CaptureCollections();
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
+        await Scroll(700, "settings-lower");
         shell.Search = "man";
         await Capture("search");
         shell.Search = "zzzz";
@@ -54,6 +56,22 @@ internal sealed class Tour(
 
         using var self = Process.GetCurrentProcess();
         Console.WriteLine($"Memory after the tour: {self.PrivateMemorySize64 / 1024 / 1024} MB");
+    }
+
+    /// <summary>Works on a copy: the tour puts a few games in made-up collections.</summary>
+    private async Task CaptureCollections()
+    {
+        var chosen = services.Library.Entries.OrderByDescending(entry => entry.Played).Take(9).ToList();
+        foreach (var (index, entry) in chosen.Index())
+        {
+            var name = index % 2 == 0 ? "With friends" : "Finish this winter";
+            services.Library.Update(entry.Game.Id, game => game with { Collections = [name] });
+        }
+
+        shell.ShowCollection("With friends");
+        await Capture("collection");
+        shell.EditGame(chosen[3].Game.Id);
+        await Capture("edit");
     }
 
     /// <summary>The way a controller does it, which isn't the same as a click.</summary>
