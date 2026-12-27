@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Shelf.Core/Shelf.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shelf.Core.Tests/Shelf.Core.Tests.csproj" />
+  </Folder>
 </Solution>
