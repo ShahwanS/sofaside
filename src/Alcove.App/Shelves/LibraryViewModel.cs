@@ -1,0 +1,215 @@
+using Alcove.App.Controls;
+using Alcove.App.Startup;
+using Alcove.Core.Games;
+using Alcove.Core.Ordering;
+using Alcove.Core.Stores;
+using Alcove.Core.Text;
+using Alcove.Stores.Manual;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+
+namespace Alcove.App.Shelves;
+
+/// <summary>Every game, one shelf per store, in the user's own order unless they pick another.</summary>
+internal sealed partial class LibraryViewModel : PageViewModel
+{
+    private readonly AppServices _services;
+    private readonly INavigator _navigator;
+    private readonly StoreTabViewModel _everything = new(null, "All") { IsSelected = true };
+    private StoreTabViewModel _tab;
+
+    public LibraryViewModel(AppServices services, INavigator navigator)
+    {
+        _services = services;
+        _navigator = navigator;
+        _tab = _everything;
+        Tabs = BuildTabs();
+        InstalledOnly = services.Settings.InstalledOnly;
+        Fill();
+    }
+
+    [ObservableProperty]
+    public partial ReorderableList<StoreTabViewModel> Tabs { get; private set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<StoreShelfViewModel> Shelves { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<SortOptionViewModel> SortOptions { get; private set; } = [];
+
+    /// <summary>Set instead of shelves when nothing matches.</summary>
+    [ObservableProperty]
+    public partial string? EmptyMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial bool InstalledOnly { get; set; }
+
+    [ObservableProperty]
+    public partial string? Genre { get; set; }
+
+    [ObservableProperty]
+    public partial string? Collection { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<CollectionFilterViewModel> Collections { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string Search { get; set; } = "";
+
+    public StoreTabViewModel Everything => _everything;
+
+    public double CoverWidth => _services.Settings.CoverWidth;
+
+    public override void Refresh()
+    {
+        Tabs = BuildTabs();
+        Fill();
+    }
+
+    partial void OnGenreChanged(string? value) => Fill();
+
+    partial void OnCollectionChanged(string? value) => Fill();
+
+    partial void OnSearchChanged(string value) => Fill();
+
+    partial void OnInstalledOnlyChanged(bool value)
+    {
+        _services.ChangeSettings(settings => settings with { InstalledOnly = value });
+        Fill();
+    }
+
+    [RelayCommand]
+    private void ShowTab(StoreTabViewModel tab)
+    {
+        _tab.IsSelected = false;
+        tab.IsSelected = true;
+        _tab = tab;
+        Fill();
+    }
+
+    [RelayCommand]
+    private void SortBy(SortOptionViewModel option)
+    {
+        _services.ChangeSettings(settings => settings with { Sort = option.Sort });
+        Fill();
+    }
+
+    [RelayCommand]
+    private void ToggleInstalledOnly() => InstalledOnly = !InstalledOnly;
+
+    /// <summary>Pressing the chosen collection again shows everything.</summary>
+    [RelayCommand]
+    private void ShowCollection(string name) => Collection = Collection == name ? null : name;
+
+    [RelayCommand]
+    private void ClearGenre() => Genre = null;
+
+    [RelayCommand]
+    private async Task AddGameAsync()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose the program that starts the game",
+            Filter = "Programs (*.exe)|*.exe",
+            DereferenceLinks = true,
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var game = ManualStore.FromProgram(dialog.FileName);
+        _services.Library.Apply(new StoreScan(StoreId.Manual, [game], ListsAllInstalled: false));
+        Refresh();
+        _navigator.Say($"Added {game.Name}.");
+        if (await _services.FindMissingCoversAsync(CancellationToken.None))
+        {
+            Refresh();
+        }
+    }
+
+    private ReorderableList<StoreTabViewModel> BuildTabs()
+    {
+        var tabs = _services.Library.Stores()
+            .Select(store => new StoreTabViewModel(store, _services.Launcher.StoreName(store))
+            {
+                IsSelected = _tab.Store == store,
+            })
+            .ToList();
+        _tab = tabs.FirstOrDefault(tab => tab.IsSelected) ?? _everything;
+        _everything.IsSelected = _tab == _everything;
+        return new ReorderableList<StoreTabViewModel>(tabs, canReorder: true, SaveStoreOrder);
+    }
+
+    private void SaveStoreOrder(IReadOnlyList<StoreTabViewModel> tabs)
+    {
+        _services.Library.SetStoreOrder(tabs.Select(tab => tab.Store!.Value).ToList());
+        Fill();
+    }
+
+    private void Fill()
+    {
+        var sort = _services.Settings.Sort;
+        SortOptions =
+        [
+            new(LibrarySort.MyOrder, "My order", sort == LibrarySort.MyOrder),
+            new(LibrarySort.MostPlayed, "Most played", sort == LibrarySort.MostPlayed),
+            new(LibrarySort.Recent, "Recent", sort == LibrarySort.Recent),
+            new(LibrarySort.Name, "A to Z", sort == LibrarySort.Name),
+        ];
+
+        var collections = _services.Library.Collections();
+        if (Collection is not null && !collections.Contains(Collection))
+        {
+            // Its last game was taken out. Setting this fills the page again.
+            Collection = null;
+            return;
+        }
+
+        Collections = collections.Select(name => new CollectionFilterViewModel(name, name == Collection)).ToList();
+
+        // A search looks everywhere, whichever tab is open.
+        var words = TitleMatcher.Simplify(Search);
+        Shelves = _services.Library.Stores()
+            .Where(store => _tab.Store is null || _tab.Store == store || words.Length > 0)
+            .Select(store => BuildShelf(store, sort, words))
+            .Where(shelf => shelf.Count > 0)
+            .ToList();
+        EmptyMessage = Shelves.Count > 0 ? null : DescribeNothing();
+    }
+
+    private StoreShelfViewModel BuildShelf(StoreId store, LibrarySort sort, string words)
+    {
+        var cards = _services.Library.InOrder(store, sort)
+            .Where(entry => !InstalledOnly || entry.Game.IsInstalled)
+            .Where(entry => Genre is null || entry.Game.Details.Genres.Contains(Genre))
+            .Where(entry => Collection is null || entry.Game.Collections.Contains(Collection))
+            .Where(entry => words.Length == 0 || TitleMatcher.Simplify(entry.Game.Name).Contains(words))
+            .Select(entry => new GameCardViewModel(
+                entry,
+                NoteFor(entry, sort),
+                _navigator,
+                isDimmed: !entry.Game.IsInstalled));
+        return new StoreShelfViewModel(
+            _services.Launcher.StoreName(store),
+            new ReorderableList<GameCardViewModel>(cards, sort == LibrarySort.MyOrder, SaveOrder));
+
+        void SaveOrder(IReadOnlyList<GameCardViewModel> games) =>
+            _services.Library.SetGameOrder(store, games.Select(card => card.Game.Id).ToList());
+    }
+
+    private static string NoteFor(LibraryEntry entry, LibrarySort sort) => entry switch
+    {
+        _ when sort == LibrarySort.Recent => Wording.Ago(entry.LastPlayed, DateTimeOffset.Now),
+        { IsStarted: false, Game.IsInstalled: false } => "Not installed",
+        _ => Wording.PlayTime(entry.Played),
+    };
+
+    private string DescribeNothing() => (Search.Trim(), _services.Library.Entries.Count) switch
+    {
+        (_, 0) => "No games yet. Install one from any store, or add one with the button above.",
+        ("", _) => "No games match these filters. Turn off Installed only, or pick another store.",
+        (var search, _) => $"Nothing called “{search}” in your library.",
+    };
+}

@@ -1,0 +1,133 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using Alcove.Core.Games;
+using Alcove.Core.Hours;
+using Alcove.Core.Stores;
+using Alcove.Infrastructure;
+
+namespace Alcove.App.Playing;
+
+/// <summary>Starts and installs games, and knows which ones are running.</summary>
+internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog sessions, LogFile log)
+{
+    /// <summary>How long "Starting…" shows if the game never appears.</summary>
+    private static readonly TimeSpan PatienceWhileStarting = TimeSpan.FromSeconds(40);
+
+    private readonly Dictionary<Guid, DateTimeOffset> _starting = [];
+    private IReadOnlySet<Guid> _playing = new HashSet<Guid>();
+
+    /// <summary>Raised after a game was started, so the window can get out of the way.</summary>
+    public event EventHandler? GameStarted;
+
+    public string StoreName(StoreId store) => StoreFor(store)?.DisplayName ?? store.Value;
+
+    /// <returns>True when a game started or stopped since the last look.</returns>
+    public bool RefreshPlaying()
+    {
+        var now = DateTimeOffset.Now;
+        var playing = sessions.LoadPlaying(now);
+        var changed = !playing.SetEquals(_playing);
+        foreach (var id in _starting.Where(start => start.Value < now || playing.Contains(start.Key)).ToList())
+        {
+            changed |= _starting.Remove(id.Key);
+        }
+
+        _playing = playing;
+        return changed;
+    }
+
+    public PlayState StateOf(Game game) => game switch
+    {
+        _ when _playing.Contains(game.Id) => PlayState.Playing,
+        _ when _starting.ContainsKey(game.Id) => PlayState.Starting,
+        { IsInstalled: false } => PlayState.NotInstalled,
+        _ => PlayState.Ready,
+    };
+
+    /// <returns>What to tell the user, or null when there is nothing to say.</returns>
+    public string? PlayOrInstall(Game game) => StateOf(game) switch
+    {
+        PlayState.Ready => Play(game),
+        PlayState.NotInstalled => Install(game),
+        _ => null,
+    };
+
+    /// <summary>Only a game's own program understands options. A store's launcher would misread them.</summary>
+    public bool TakesOptions(Game game) => FindLaunchTarget(game) is { } target && StartsGameItself(game, target);
+
+    public bool TryOpen(LaunchTarget target)
+    {
+        try
+        {
+            Process.Start(ToStartInfo(target))?.Dispose();
+            return true;
+        }
+        catch (Exception problem) when (problem is Win32Exception or IOException or InvalidOperationException)
+        {
+            log.Write($"Couldn't open {target.Path}", problem);
+            return false;
+        }
+    }
+
+    private static bool StartsGameItself(Game game, LaunchTarget target) =>
+        !target.IsLink
+        && (target == game.Launch
+            || (GameFolders.FolderOf(game) is { } folder
+                && target.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)));
+
+    private static ProcessStartInfo ToStartInfo(LaunchTarget target)
+    {
+        var start = new ProcessStartInfo(target.Path) { UseShellExecute = true, Arguments = target.Arguments ?? "" };
+        if (!target.IsLink)
+        {
+            start.WorkingDirectory = Directory.Exists(target.WorkingFolder)
+                ? target.WorkingFolder
+                : Path.GetDirectoryName(target.Path) ?? "";
+        }
+
+        return start;
+    }
+
+    private string? Play(Game game)
+    {
+        if (FindLaunchTarget(game) is not { } target
+            || !TryOpen(StartsGameItself(game, target) ? target.With(game.ExtraOptions) : target))
+        {
+            return $"Couldn't start {game.Name}. Its files may have moved.";
+        }
+
+        _starting[game.Id] = DateTimeOffset.Now + PatienceWhileStarting;
+        GameStarted?.Invoke(this, EventArgs.Empty);
+        return null;
+    }
+
+    private string Install(Game game)
+    {
+        var store = StoreName(game.Store);
+        if (StoreFor(game.Store)?.GetInstallTarget(game) is not { } target)
+        {
+            return $"{game.Name} has to be installed by hand.";
+        }
+
+        return TryOpen(target)
+            ? $"Opening {store} to install {game.Name}."
+            : $"Couldn't open {store}. Check that it's installed.";
+    }
+
+    private LaunchTarget? FindLaunchTarget(Game game)
+    {
+        try
+        {
+            return game.Launch ?? StoreFor(game.Store)?.GetLaunchTarget(game);
+        }
+        catch (Exception problem) when (problem is IOException or JsonException or UnauthorizedAccessException)
+        {
+            log.Write($"Couldn't work out how to start {game.Name}", problem);
+            return null;
+        }
+    }
+
+    private IGameStore? StoreFor(StoreId id) => stores.FirstOrDefault(store => store.Id == id);
+}

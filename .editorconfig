@@ -17,7 +17,7 @@ csharp_using_directive_placement = outside_namespace:warning
 dotnet_sort_system_directives_first = true
 csharp_style_var_for_built_in_types = true:suggestion
 dotnet_diagnostic.IDE0005.severity = none
-# Shelf is an app, not a library: culture-specific and API-shape rules add noise here.
+# Alcove is an app, not a library: culture-specific and API-shape rules add noise here.
 dotnet_diagnostic.CA1716.severity = none
 dotnet_diagnostic.CA1724.severity = none
 

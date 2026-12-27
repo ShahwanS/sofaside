@@ -1,8 +1,0 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Everything pages need. Each file builds on the one before: Colours, Text, Buttons, Scrolling, GameCard. -->
-  <ResourceDictionary.MergedDictionaries>
-    <ResourceDictionary Source="/Shelf;component/Theme/GameCard.xaml" />
-  </ResourceDictionary.MergedDictionaries>
-  <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
-</ResourceDictionary>

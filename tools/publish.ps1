@@ -1,22 +1,22 @@
-# Builds Shelf and its hours helper into one folder that can be run or copied as it is.
-# Usage: powershell -File tools\publish.ps1 -To E:\Somewhere\Shelf
+# Builds Alcove and its hours helper into one folder that can be run or copied as it is.
+# Usage: powershell -File tools\publish.ps1 -To E:\Somewhere\Alcove
 param([Parameter(Mandatory)][string]$To)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 
-# Windows locks the files of a running program, and the helper always runs. Shelf starts it again when it opens.
+# Windows locks the files of a running program, and the helper always runs. Alcove starts it again when it opens.
 New-Item -ItemType Directory -Force $To | Out-Null
 $folder = (Resolve-Path $To).Path.TrimEnd('\') + '\'
-$running = Get-Process Shelf, Shelf.Tracker -ErrorAction SilentlyContinue |
+$running = Get-Process Alcove, Alcove.Tracker -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($folder, 'OrdinalIgnoreCase') }
-if ($running.Name -contains 'Shelf') { throw "Close Shelf first: it is running from $To." }
+if ($running.Name -contains 'Alcove') { throw "Close Alcove first: it is running from $To." }
 if ($running) {
-    [Threading.EventWaitHandle]::OpenExisting('Shelf.HoursHelper.Stop').Set() | Out-Null
+    [Threading.EventWaitHandle]::OpenExisting('Alcove.HoursHelper.Stop').Set() | Out-Null
     $running | Wait-Process -Timeout 15
 }
 
-foreach ($project in 'Shelf.App', 'Shelf.Tracker') {
+foreach ($project in 'Alcove.App', 'Alcove.Tracker') {
     # ReadyToRun compiles ahead of time, which is what makes the first window appear quickly.
     dotnet publish "$root\src\$project" --configuration Release --runtime win-x64 --no-self-contained `
         -p:PublishReadyToRun=true -p:DebugType=none -p:SatelliteResourceLanguages=en --output $To -v quiet -nologo

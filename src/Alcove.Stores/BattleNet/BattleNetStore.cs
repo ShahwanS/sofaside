@@ -1,0 +1,49 @@
+using System.Text.RegularExpressions;
+using Alcove.Core.Games;
+using Alcove.Core.Stores;
+using Alcove.Stores.Reading;
+
+namespace Alcove.Stores.BattleNet;
+
+/// <summary>Finds Battle.net games by their entries in Windows' uninstall list.</summary>
+public sealed partial class BattleNetStore(Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+{
+    private const string LauncherCode = "battle.net";
+
+    public StoreId Id => StoreId.BattleNet;
+
+    public string DisplayName => "Battle.net";
+
+    public StoreScan? Scan(CancellationToken cancellation) => new(
+        Id,
+        BlizzardPrograms()
+            .Select(program => (program.Record, LaunchCode: BattleNetProducts.FindLaunchCode(program.Code)))
+            .Where(program => program.LaunchCode is not null && Directory.Exists(program.Record["InstallLocation"]))
+            .Select(program => new FoundGame
+            {
+                StoreGameId = program.LaunchCode!,
+                Name = program.Record["DisplayName"] ?? program.LaunchCode!,
+                IsInstalled = true,
+                InstallFolder = program.Record["InstallLocation"],
+            })
+            .ToList());
+
+    public LaunchTarget? GetLaunchTarget(Game game) =>
+        FindLauncher() is { } launcher ? new LaunchTarget(launcher, $"--exec=\"launch {game.StoreGameId}\"") : null;
+
+    public LaunchTarget? GetInstallTarget(Game game) => new("battlenet://");
+
+    private IEnumerable<(RegistryRecord Record, string Code)> BlizzardPrograms() =>
+        from record in readPrograms()
+        let match = UninstallCode().Match(record["UninstallString"] ?? "")
+        where match.Success
+        select (record, match.Groups["code"].Value);
+
+    private string? FindLauncher() => BlizzardPrograms()
+        .Where(program => program.Code.Equals(LauncherCode, StringComparison.OrdinalIgnoreCase))
+        .Select(program => Path.Combine(program.Record["InstallLocation"] ?? "", "Battle.net.exe"))
+        .FirstOrDefault(File.Exists);
+
+    [GeneratedRegex(@"Battle\.net.*--uid=(?<code>\S+)", RegexOptions.IgnoreCase)]
+    private static partial Regex UninstallCode();
+}

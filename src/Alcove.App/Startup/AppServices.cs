@@ -1,0 +1,150 @@
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using Alcove.App.Pictures;
+using Alcove.App.Playing;
+using Alcove.Core;
+using Alcove.Core.Games;
+using Alcove.Core.Hours;
+using Alcove.Core.Stores;
+using Alcove.Infrastructure;
+using Alcove.Infrastructure.Database;
+using Alcove.Infrastructure.Metadata;
+using Alcove.Infrastructure.Pictures;
+using Alcove.Infrastructure.Processes;
+using Alcove.Stores.BattleNet;
+using Alcove.Stores.Epic;
+using Alcove.Stores.Gog;
+using Alcove.Stores.Manual;
+using Alcove.Stores.Reading;
+using Alcove.Stores.Steam;
+using Alcove.Stores.Ubisoft;
+using Microsoft.Data.Sqlite;
+
+namespace Alcove.App.Startup;
+
+/// <summary>
+/// Builds the app's parts and connects them. This is the only place that knows every concrete class, so there is no
+/// need for a dependency injection framework.
+/// </summary>
+internal sealed class AppServices : IDisposable
+{
+    private readonly HttpClient _http =
+        new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+        {
+            Timeout = TimeSpan.FromSeconds(20),
+        };
+
+    private readonly SettingsStorage _settingsStorage;
+    private readonly StorePages _storePages;
+
+    public AppServices(AppFolders folders)
+    {
+        Folders = folders;
+        Log = new LogFile(folders.LogFile("alcove"));
+        var database = new AlcoveDatabase(folders.Database);
+        Backups = new Backups(database, folders.Backups);
+        FinishRestore();
+        _settingsStorage = new SettingsStorage(database);
+        _storePages = new StorePages(folders.StorePages, _http, Log);
+        Settings = _settingsStorage.Load();
+        Sessions = new SessionLog(database);
+        Library = new Library(new LibraryStorage(database), Sessions);
+        PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
+        Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
+        Stores = CreateStores();
+        Launcher = new GameLauncher(Stores, Sessions, Log);
+        Refresher = new LibraryRefresher(Stores, Log);
+    }
+
+    public event EventHandler? SettingsChanged;
+
+    /// <summary>Raised when Alcove has to close and open again, to start from a restored backup.</summary>
+    public event EventHandler? RestartNeeded;
+
+    public AppFolders Folders { get; }
+    public LogFile Log { get; }
+    public Backups Backups { get; }
+    public ISessionLog Sessions { get; }
+    public Library Library { get; }
+    public PictureFiles PictureFiles { get; }
+    public PictureLoader Pictures { get; }
+    public IReadOnlyList<IGameStore> Stores { get; }
+    public GameLauncher Launcher { get; }
+    public LibraryRefresher Refresher { get; }
+    public Settings Settings { get; private set; }
+
+    /// <summary>Null in tests, which must not change what starts with Windows.</summary>
+    public HoursHelper? HoursHelper { get; init; }
+
+    public void ChangeSettings(Func<Settings, Settings> change)
+    {
+        Settings = change(Settings);
+        _settingsStorage.Save(Settings);
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Restart() => RestartNeeded?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>The saved store page, or a new one if the user allows looking games up online.</summary>
+    public async Task<StorePage?> FindStorePageAsync(Game game) =>
+        _storePages.FindSaved(game)
+        ?? (Settings.LookUpGamesOnline ? await _storePages.GetAsync(game, CancellationToken.None) : null);
+
+    public void ForgetStorePage(Game game) => _storePages.Forget(game);
+
+    /// <summary>Games from stores without pictures borrow Steam's cover, if Steam sells them too.</summary>
+    /// <returns>True when a cover was found.</returns>
+    public async Task<bool> FindMissingCoversAsync(CancellationToken cancellation)
+    {
+        var foundAny = false;
+        foreach (var game in Library.Entries.Select(entry => entry.Game).Where(game => game.Artwork.Cover is null))
+        {
+            if (cancellation.IsCancellationRequested || !Settings.LookUpGamesOnline)
+            {
+                break;
+            }
+
+            var appId = (await FindStorePageAsync(game))?.SteamAppId;
+            var cover = ArtworkSources.CoverOnSteam(appId?.ToString(CultureInfo.InvariantCulture));
+            if (cover is not null && await PictureFiles.GetAsync(cover, mayDownload: true) is not null)
+            {
+                Library.Update(game.Id, current => current with { Artwork = current.Artwork with { Cover = cover } });
+                foundAny = true;
+            }
+        }
+
+        return foundAny;
+    }
+
+    public void Dispose()
+    {
+        Pictures.Dispose();
+        PictureFiles.Dispose();
+        _http.Dispose();
+    }
+
+    private void FinishRestore()
+    {
+        try
+        {
+            Backups.FinishRestore();
+        }
+        catch (Exception problem) when (problem is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            // The library from before is still there, so open that. The backup waits for the next start.
+            Log.Write("Couldn't restore the backup", problem);
+        }
+    }
+
+    private static IReadOnlyList<IGameStore> CreateStores() =>
+    [
+        new SteamStore(SteamStore.Locate()),
+        new EpicStore(EpicStore.DefaultDataFolder),
+        new GogStore(GogStore.ReadRegistry),
+        new UbisoftStore(UbisoftStore.ReadRegistry, RegistryRecord.InstalledPrograms),
+        new BattleNetStore(RegistryRecord.InstalledPrograms),
+        new ManualStore(),
+    ];
+}

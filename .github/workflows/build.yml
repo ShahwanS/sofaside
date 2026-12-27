@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet build Shelf.slnx -c Release
-      - run: dotnet test Shelf.slnx -c Release --no-build
+      - run: dotnet build Alcove.slnx -c Release
+      - run: dotnet test Alcove.slnx -c Release --no-build
