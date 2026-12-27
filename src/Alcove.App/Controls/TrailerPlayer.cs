@@ -34,18 +34,26 @@ internal sealed class TrailerPlayer : Decorator
           video { width: 100%; height: 100%; outline: none }
         </style>
         <video controls autoplay disablepictureinpicture
-               controlslist="nofullscreen nodownload noremoteplayback"></video>
+               controlslist="nodownload noremoteplayback"></video>
         <script>
           const video = document.querySelector('video');
           const tell = message => chrome.webview.postMessage(message);
           video.volume = 0.6;
           video.onerror = () => tell('failed');
-          addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Backspace') tell('close') });
+          let leftFullScreen = 0;
+          document.onfullscreenchange = () => leftFullScreen = document.fullscreenElement ? Infinity : Date.now();
+          addEventListener('keydown', e => {
+            if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : video.requestFullscreen();
+            // The Escape that leaves full screen shouldn't close the player as well.
+            const isLeaving = Date.now() - leftFullScreen < 300;
+            if ((e.key === 'Escape' || e.key === 'Backspace') && !isLeaving) tell('close');
+          });
           video.src = ADDRESS;
         </script>
         """;
 
     private WebView2? _browser;
+    private Window? _fullScreen;
 
     public TrailerPlayer()
     {
@@ -115,6 +123,7 @@ internal sealed class TrailerPlayer : Decorator
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.NavigationStarting += (_, e) =>
             e.Cancel = !e.Uri.StartsWith("data:", StringComparison.Ordinal) && e.Uri != "about:blank";
+        core.ContainsFullScreenElementChanged += (_, _) => FollowFullScreen(core.ContainsFullScreenElement);
         core.WebMessageReceived += (_, e) => OnMessage(e.TryGetWebMessageAsString());
     }
 
@@ -123,6 +132,72 @@ internal sealed class TrailerPlayer : Decorator
         if (_browser?.CoreWebView2 is { } core && Address is { } address)
         {
             core.NavigateToString(Page.Replace("ADDRESS", JsonSerializer.Serialize(address), StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>
+    /// The page can only fill its own control, so the browser moves to a window that covers the screen and back.
+    /// </summary>
+    private void FollowFullScreen(bool isWanted)
+    {
+        if (_browser is null || isWanted == _fullScreen is not null)
+        {
+            return;
+        }
+
+        if (isWanted)
+        {
+            Child = null;
+            _fullScreen = CreateFullScreen(Window.GetWindow(this)!);
+            _fullScreen.Content = _browser;
+            _fullScreen.Show();
+            _fullScreen.WindowState = WindowState.Maximized;
+        }
+        else
+        {
+            CloseFullScreen();
+            Child = _browser;
+        }
+
+        _browser.Focus();
+    }
+
+    private Window CreateFullScreen(Window owner)
+    {
+        // It opens on the owner's screen, small, and only then fills it: otherwise it lands on the main screen.
+        var window = new Window
+        {
+            Owner = owner,
+            Title = "Trailer",
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            Background = System.Windows.Media.Brushes.Black,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 640,
+            Height = 360,
+        };
+        window.Closing += (_, _) =>
+        {
+            // Closed from outside, for example with Alt+F4: that ends the trailer.
+            if (_fullScreen == window)
+            {
+                Stop();
+                CloseCommand?.Execute(null);
+            }
+        };
+        return window;
+    }
+
+    private void CloseFullScreen()
+    {
+        var window = _fullScreen;
+        _fullScreen = null;
+        if (window is not null)
+        {
+            window.Content = null;
+            window.Owner?.Activate();
+            window.Close();
         }
     }
 
@@ -152,6 +227,7 @@ internal sealed class TrailerPlayer : Decorator
 
     private void Stop()
     {
+        CloseFullScreen();
         Child = null;
         _browser?.Dispose();
         _browser = null;

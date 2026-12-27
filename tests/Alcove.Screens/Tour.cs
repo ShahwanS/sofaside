@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -24,7 +25,8 @@ internal sealed class Tour(
     ShellViewModel shell,
     AppServices services,
     string output,
-    IReadOnlyList<string> games)
+    IReadOnlyList<string> games,
+    bool showsFullScreen)
 {
     private static readonly TimeSpan TimeToLoad = TimeSpan.FromSeconds(2.5);
 
@@ -110,8 +112,10 @@ internal sealed class Tour(
         }
 
         trailer.OpenCommand.Execute(null);
-        await Task.Delay(TimeSpan.FromSeconds(8));
+        await Task.Delay(TimeSpan.FromSeconds(1));
         var browser = FindAll<WebView2>(window).Single();
+        browser.CoreWebView2.IsMuted = true;
+        await Task.Delay(TimeSpan.FromSeconds(7));
         var state = await browser.ExecuteScriptAsync(
             "(v => [v.currentTime, v.videoWidth, v.webkitAudioDecodedByteCount, v.error && v.error.message])"
             + "(document.querySelector('video'))");
@@ -122,11 +126,55 @@ internal sealed class Tour(
         }
 
         await Capture("trailer-window");
-        shell.GoBackCommand.Execute(null);
-        await Task.Delay(200);
+        if (showsFullScreen)
+        {
+            await CheckFullScreen(browser);
+        }
+
+        await browser.CoreWebView2.CallDevToolsProtocolMethodAsync(
+            "Input.dispatchKeyEvent", """{ "type": "keyDown", "key": "Escape", "windowsVirtualKeyCode": 27 }""");
+        await Task.Delay(700);
         if (FindAll<WebView2>(window).Any())
         {
-            throw new InvalidOperationException("The trailer player stayed open.");
+            throw new InvalidOperationException("Escape didn't close the trailer player.");
+        }
+    }
+
+    /// <summary>Covers the real screen for a moment, so it only runs when asked for.</summary>
+    private async Task CheckFullScreen(WebView2 browser)
+    {
+        // Browsers refuse full screen in a window that isn't in front.
+        window.Activate();
+        browser.Focus();
+        await DoubleClick(browser);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        var full = Window.GetWindow(browser)!;
+        var size = PresentationSource.FromVisual(full)!.CompositionTarget.TransformToDevice
+            .Transform(new Point(browser.ActualWidth, browser.ActualHeight));
+        var state = await browser.ExecuteScriptAsync(
+            "(v => [innerWidth, innerHeight, screen.width, screen.height, v.currentTime, v.paused])"
+            + "(document.querySelector('video'))");
+        await DoubleClick(browser);
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        var after = await browser.ExecuteScriptAsync("document.querySelector('video').currentTime");
+        Console.WriteLine($"Full screen: {size}, page = {state}, later = {after}");
+        if (full == window || Window.GetWindow(browser) != window || full.IsVisible)
+        {
+            throw new InvalidOperationException("The trailer didn't go to full screen and back.");
+        }
+    }
+
+    /// <summary>Two quick clicks on the video. Browsers only allow full screen after real input.</summary>
+    private static async Task DoubleClick(WebView2 browser)
+    {
+        for (var click = 1; click <= 2; click++)
+        {
+            foreach (var type in new[] { "mousePressed", "mouseReleased" })
+            {
+                await browser.CoreWebView2.CallDevToolsProtocolMethodAsync(
+                    "Input.dispatchMouseEvent",
+                    JsonSerializer.Serialize(new { type, x = 300, y = 200, button = "left", clickCount = click }));
+            }
         }
     }
 

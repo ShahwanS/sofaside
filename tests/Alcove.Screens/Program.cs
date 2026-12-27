@@ -12,6 +12,7 @@ namespace Alcove.Screens;
 /// <summary>
 /// Opens the real window outside the visible screen, walks through the pages, and saves a picture of each.
 /// Usage: Alcove.Screens --data (folder) --out (folder) [--width 1440] [--height 900] [--games "Name;Name"]
+/// With --full-screen it also tries a trailer on the whole screen, which is visible for two seconds.
 /// </summary>
 internal static class Program
 {
@@ -45,7 +46,7 @@ internal static class Program
         window.ContentRendered += (_, _) => Console.WriteLine($"First picture after {clock.ElapsedMilliseconds} ms");
 
         var games = (Option(args, "--games") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-        var tour = new Tour(window, shell, services, output, games);
+        var tour = new Tour(window, shell, services, output, games, args.Contains("--full-screen"));
         var exitCode = 0;
         window.Loaded += async (_, _) =>
         {
