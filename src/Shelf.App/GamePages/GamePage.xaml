@@ -122,12 +122,21 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-            <ItemsControl ItemsSource="{Binding Details.Genres}" Focusable="False" Margin="0,0,0,12">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
+            <ItemsControl ItemsSource="{Binding Collections}" Style="{StaticResource Chips}" Margin="0,0,0,4">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource Chip}" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.ShowCollectionCommand, ElementName=Self}"
+                          AutomationProperties.Name="{Binding}" ToolTip="Your collection">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" FontSize="12" Margin="0,1,8,0" />
+                      <TextBlock Text="{Binding}" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Details.Genres}" Style="{StaticResource Chips}" Margin="0,0,0,12">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Button Content="{Binding}" Style="{StaticResource Chip}" CommandParameter="{Binding}"
@@ -152,6 +161,7 @@
                   </Style>
                 </Button.Style>
               </Button>
+              <Button Content="Edit" Command="{Binding EditCommand}" Style="{StaticResource Chip}" />
               <Button Content="Find trailers" Command="{Binding FindTrailersCommand}" Style="{StaticResource Chip}" />
               <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Style="{StaticResource Chip}"
                       Visibility="{Binding HasFolder, Converter={StaticResource VisibleWhenTrue}}" />

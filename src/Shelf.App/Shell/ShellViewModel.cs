@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Shelf.App.Editing;
 using Shelf.App.GamePages;
 using Shelf.App.Home;
 using Shelf.App.Playing;
@@ -52,11 +53,18 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         }
     }
 
-    public void ShowGenre(string genre)
+    public void EditGame(Guid id)
     {
-        GoTo(new LibraryViewModel(_services, this) { Genre = genre });
-        Search = "";
+        if (_services.Library.Find(id) is { } entry)
+        {
+            GoTo(new EditGameViewModel(_services, this, entry.Game));
+        }
     }
+
+    public void ShowGenre(string genre) => ShowFiltered(new LibraryViewModel(_services, this) { Genre = genre });
+
+    public void ShowCollection(string collection) =>
+        ShowFiltered(new LibraryViewModel(_services, this) { Collection = collection });
 
     public void ShowScreenshots(IReadOnlyList<string> screenshots, int first) =>
         Screenshot = new ScreenshotViewModel(screenshots, first);
@@ -115,7 +123,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     private void ShowSettings() => StartAt(new SettingsViewModel(_services, this, _lastResults));
 
     [RelayCommand]
-    private void GoBack()
+    public void GoBack()
     {
         if (Screenshot is not null)
         {
@@ -162,6 +170,12 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
         library.ScrollPosition = 0;
         library.Search = value;
+    }
+
+    private void ShowFiltered(LibraryViewModel library)
+    {
+        GoTo(library);
+        Search = "";
     }
 
     private void GoTo(PageViewModel page)

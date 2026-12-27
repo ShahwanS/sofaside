@@ -53,6 +53,8 @@ internal sealed partial class GameViewModel : PageViewModel
         ? "Right now"
         : Wording.Ago(_entry.LastPlayed, DateTimeOffset.Now);
 
+    public IReadOnlyList<string> Collections => _entry.Game.Collections;
+
     public bool IsFavourite => _entry.Game.IsFavourite;
 
     public bool HasFolder => Directory.Exists(GameFolders.FolderOf(_entry.Game));
@@ -100,11 +102,20 @@ internal sealed partial class GameViewModel : PageViewModel
 
     public override void Refresh()
     {
+        var look = _entry.Game.Look;
         _entry = _services.Library.Find(Id) ?? _entry;
+        if (_entry.Game.Look != look)
+        {
+            OnPropertyChanged(nameof(Name));
+            OnPropertyChanged(nameof(Cover));
+            _ = DescribeAsync();
+        }
+
         Play.Refresh();
         LoadDays();
         OnPropertyChanged(nameof(Played));
         OnPropertyChanged(nameof(LastPlayed));
+        OnPropertyChanged(nameof(Collections));
     }
 
     /// <summary>
@@ -179,6 +190,12 @@ internal sealed partial class GameViewModel : PageViewModel
     [RelayCommand]
     private void ShowScreenshot(string screenshot) =>
         _navigator.ShowScreenshots(Screenshots, Screenshots.ToList().IndexOf(screenshot));
+
+    [RelayCommand]
+    private void Edit() => _navigator.EditGame(Id);
+
+    [RelayCommand]
+    private void ShowCollection(string collection) => _navigator.ShowCollection(collection);
 
     [RelayCommand]
     private void ShowGenre(string genre) => _navigator.ShowGenre(genre);

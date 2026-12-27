@@ -19,6 +19,7 @@ internal sealed class TestApp : INavigator, IDisposable
 
     public AppServices Services { get; private set; }
     public List<string> Messages { get; } = [];
+    public bool WentBack { get; private set; }
     public Guid? OpenedGame { get; private set; }
 
     public static FoundGame Found(string name, bool isInstalled = true, double hours = 0, params string[] genres) =>
@@ -44,9 +45,19 @@ internal sealed class TestApp : INavigator, IDisposable
 
     public void OpenGame(Guid id) => OpenedGame = id;
 
+    public void EditGame(Guid id)
+    {
+    }
+
     public void ShowGenre(string genre)
     {
     }
+
+    public void ShowCollection(string collection)
+    {
+    }
+
+    public void GoBack() => WentBack = true;
 
     public void ShowScreenshots(IReadOnlyList<string> screenshots, int first)
     {

@@ -73,14 +73,14 @@ internal sealed partial class ShellWindow : Window
             return;
         }
 
-        var isTyping = SearchBox.IsKeyboardFocused;
+        var isTyping = Keyboard.FocusedElement is TextBox;
         switch (e.Key)
         {
             case Key.F when Keyboard.Modifiers == ModifierKeys.Control:
                 SearchBox.Focus();
                 SearchBox.SelectAll();
                 break;
-            case Key.Escape when isTyping && _shell.Search.Length > 0:
+            case Key.Escape when SearchBox.IsKeyboardFocused && _shell.Search.Length > 0:
                 _shell.Search = "";
                 break;
             case Key.Left when _shell.Screenshot is { } screenshot:
