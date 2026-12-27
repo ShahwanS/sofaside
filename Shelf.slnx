@@ -11,6 +11,7 @@
     <Project Path="tests/Shelf.Architecture.Tests/Shelf.Architecture.Tests.csproj" />
     <Project Path="tests/Shelf.Core.Tests/Shelf.Core.Tests.csproj" />
     <Project Path="tests/Shelf.Infrastructure.Tests/Shelf.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Shelf.Screens/Shelf.Screens.csproj" />
     <Project Path="tests/Shelf.Stores.Tests/Shelf.Stores.Tests.csproj" />
   </Folder>
 </Solution>
