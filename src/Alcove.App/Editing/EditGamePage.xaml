@@ -41,62 +41,101 @@
         </StackPanel>
 
         <StackPanel Grid.Column="1">
-          <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-          <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
-                   AutomationProperties.Name="Name" />
-
-          <TextBlock Text="Collections" Style="{StaticResource FieldLabel}" />
-          <ItemsControl ItemsSource="{Binding Collections}" Style="{StaticResource Chips}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <controls:ChoiceButton Content="{Binding Name}" IsSelected="{Binding IsChosen}"
-                                       Command="{Binding ToggleCommand}" Style="{StaticResource ChoiceChip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <DockPanel>
-            <Button Content="Add" Command="{Binding AddCollectionCommand}" Style="{StaticResource Chip}"
-                    Margin="8,0,0,0" DockPanel.Dock="Right" AutomationProperties.Name="Add collection" />
-            <Grid>
-              <TextBox Text="{Binding NewCollection, UpdateSourceTrigger=PropertyChanged}"
-                       Style="{StaticResource Entry}" AutomationProperties.Name="New collection">
-                <TextBox.InputBindings>
-                  <KeyBinding Key="Enter" Command="{Binding AddCollectionCommand}" />
-                </TextBox.InputBindings>
-              </TextBox>
-              <TextBlock Text="New collection" IsHitTestVisible="False" Margin="14,0" VerticalAlignment="Center">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
-                    <Setter Property="Visibility" Value="Hidden" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding NewCollection}" Value="">
-                        <Setter Property="Visibility" Value="Visible" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
-            </Grid>
-          </DockPanel>
-
-          <StackPanel Visibility="{Binding CanChooseProgram, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="Starts with" Style="{StaticResource FieldLabel}" />
-            <TextBlock Text="{Binding StartsWith}" Style="{StaticResource Secondary}" Margin="0,0,0,10" />
-            <WrapPanel>
-              <Button Content="Choose a program" Command="{Binding ChooseProgramCommand}"
-                      Style="{StaticResource Chip}" />
-              <Button Content="{Binding StoreName}" ContentStringFormat="Use {0} again"
-                      Command="{Binding ResetProgramCommand}" Style="{StaticResource Chip}"
-                      Visibility="{Binding HasOwnProgram, Converter={StaticResource VisibleWhenTrue}}" />
-            </WrapPanel>
+          <StackPanel Orientation="Horizontal" Margin="-13,-8,0,24">
+            <controls:ChoiceButton Content="Basics" Command="{Binding ShowBasicsCommand}"
+                                   IsSelected="{Binding IsShowingBasics}" Style="{StaticResource Choice}" />
+            <controls:ChoiceButton Content="Details" Command="{Binding ShowDetailsCommand}"
+                                   IsSelected="{Binding IsShowingDetails}" Style="{StaticResource Choice}" />
           </StackPanel>
 
-          <StackPanel Visibility="{Binding TakesOptions, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="Launch options" Style="{StaticResource FieldLabel}" />
-            <TextBox Text="{Binding Options, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
-                     AutomationProperties.Name="Launch options" />
-            <TextBlock Text="Added when the game starts, for example -windowed." Style="{StaticResource Label}"
-                       Margin="0,6,0,0" />
+          <StackPanel Visibility="{Binding IsShowingBasics, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
+                     AutomationProperties.Name="Name" />
+
+            <TextBlock Text="Collections" Style="{StaticResource FieldLabel}" />
+            <ItemsControl ItemsSource="{Binding Collections}" Style="{StaticResource Chips}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <controls:ChoiceButton Content="{Binding Name}" IsSelected="{Binding IsChosen}"
+                                         Command="{Binding ToggleCommand}" Style="{StaticResource ChoiceChip}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <DockPanel>
+              <Button Content="Add" Command="{Binding AddCollectionCommand}" Style="{StaticResource Chip}"
+                      Margin="8,0,0,0" DockPanel.Dock="Right" AutomationProperties.Name="Add collection" />
+              <Grid>
+                <TextBox Text="{Binding NewCollection, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource Entry}" AutomationProperties.Name="New collection">
+                  <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding AddCollectionCommand}" />
+                  </TextBox.InputBindings>
+                </TextBox>
+                <TextBlock Text="New collection" IsHitTestVisible="False" Margin="14,0" VerticalAlignment="Center">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+                      <Setter Property="Visibility" Value="Hidden" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding NewCollection}" Value="">
+                          <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </Grid>
+            </DockPanel>
+
+            <StackPanel Visibility="{Binding CanChooseProgram, Converter={StaticResource VisibleWhenTrue}}">
+              <TextBlock Text="Starts with" Style="{StaticResource FieldLabel}" />
+              <TextBlock Text="{Binding StartsWith}" Style="{StaticResource Secondary}" Margin="0,0,0,10" />
+              <WrapPanel>
+                <Button Content="Choose a program" Command="{Binding ChooseProgramCommand}"
+                        Style="{StaticResource Chip}" />
+                <Button Content="{Binding StoreName}" ContentStringFormat="Use {0} again"
+                        Command="{Binding ResetProgramCommand}" Style="{StaticResource Chip}"
+                        Visibility="{Binding HasOwnProgram, Converter={StaticResource VisibleWhenTrue}}" />
+              </WrapPanel>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding TakesOptions, Converter={StaticResource VisibleWhenTrue}}">
+              <TextBlock Text="Launch options" Style="{StaticResource FieldLabel}" />
+              <TextBox Text="{Binding Options, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
+                       AutomationProperties.Name="Launch options" />
+              <TextBlock Text="Added when the game starts, for example -windowed." Style="{StaticResource Label}"
+                         Margin="0,6,0,0" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel DataContext="{Binding Details}"
+                      Visibility="{Binding DataContext.IsShowingDetails, RelativeSource={RelativeSource
+                                   AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock Text="Leave a field empty to use what the store says." Style="{StaticResource Secondary}"
+                       Margin="0,0,0,20" />
+            <ItemsControl ItemsSource="{Binding Fields}" Focusable="False" Margin="0,0,-20,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,0,20,20">
+                    <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource Entry}" AutomationProperties.Name="{Binding Label}"
+                             AutomationProperties.HelpText="{Binding Hint}" />
+                    <TextBlock Text="{Binding Hint}" Style="{StaticResource Label}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Description" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+            <TextBox Text="{Binding Description.Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                     TextWrapping="Wrap" MinHeight="140" Style="{StaticResource Entry}"
+                     AutomationProperties.Name="Description" />
+            <TextBlock Text="{Binding Description.Hint}" Style="{StaticResource Label}" Margin="0,6,0,0" />
           </StackPanel>
 
           <StackPanel Orientation="Horizontal" Margin="0,40,0,0">

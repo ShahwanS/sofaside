@@ -17,7 +17,6 @@ internal sealed partial class GameViewModel : PageViewModel
 {
     private const int SimilarGames = 14;
     private const int DaysShown = 14;
-    private const int ShortestDescription = 200;
     private const double TallestBar = 60;
     private readonly AppServices _services;
     private readonly INavigator _navigator;
@@ -32,7 +31,7 @@ internal sealed partial class GameViewModel : PageViewModel
         Similar = Taste.Similar(entry.Game, services.Library.Entries, SimilarGames)
             .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar.Played), navigator))
             .ToList();
-        Details = entry.Game.Details;
+        Details = entry.Game.Facts;
         LoadDays();
         _ = DescribeAsync();
     }
@@ -100,11 +99,15 @@ internal sealed partial class GameViewModel : PageViewModel
     [ObservableProperty]
     public partial string? PlayedLately { get; private set; }
 
+ Play;
+
+=> Play;
+
     public override void Refresh()
     {
-        var look = _entry.Game.Look;
+        var before = _entry.Game;
         _entry = _services.Library.Find(Id) ?? _entry;
-        if (_entry.Game.Look != look)
+        if (_entry.Game.Look != before.Look || _entry.Game.OwnDetails != before.OwnDetails)
         {
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(Cover));
@@ -118,27 +121,16 @@ internal sealed partial class GameViewModel : PageViewModel
         OnPropertyChanged(nameof(Collections));
     }
 
-    /// <summary>
-    /// The first one with something to say. Some stores describe a game with pictures, and only a footnote is text.
-    /// </summary>
-    private static IReadOnlyList<TextBlockContent> ChooseDescription(
-        params IReadOnlyList<TextBlockContent>[] choices) =>
-        choices.FirstOrDefault(blocks => LengthOf(blocks) >= ShortestDescription) ?? choices.MaxBy(LengthOf)!;
-
-    private static int LengthOf(IReadOnlyList<TextBlockContent> blocks) => blocks.Sum(block => block.Text.Length);
-
     private static string? Join(IReadOnlyList<string> names) =>
         names.Count > 0 ? string.Join(", ", names.Take(3)) : null;
 
     private async Task DescribeAsync()
     {
         var page = await _services.FindStorePageAsync(_entry.Game);
-        Details = _entry.Game.Details.FillFrom(page?.Details ?? GameDetails.Empty);
+        Details = _entry.Game.Facts.FillFrom(page?.Details ?? GameDetails.Empty);
         Summary = page?.Summary;
-        About = ChooseDescription(
-            DescriptionParser.Parse(_entry.Game.Details.Description),
-            DescriptionParser.Parse(page?.Details.Description),
-            DescriptionParser.Parse(Summary));
+        About = DescriptionParser.Parse(_entry.Game.OwnDetails.Description
+            ?? DescriptionText.Choose(_entry.Game.Details.Description, page?.Details.Description, Summary));
         Screenshots = page?.Screenshots ?? [];
         Background = ArtworkSources.Wide(_entry.Game, page);
         Logo = ArtworkSources.Logo(_entry.Game, page);

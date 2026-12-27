@@ -24,7 +24,12 @@ public sealed partial record Game
     /// <summary>Set when the game starts from a specific program instead of its store.</summary>
     public LaunchTarget? Launch { get; init; }
 
+    /// <summary>What the store says. Screens show <see cref="Facts"/>.</summary>
     public GameDetails Details { get; init; } = GameDetails.Empty;
+
+    /// <summary>Only the details the user changed.</summary>
+    public GameDetails OwnDetails { get; init; } = GameDetails.Empty;
+
     public Artwork Artwork { get; init; } = Artwork.None;
 
     /// <summary>Pictures the user chose. They win over everything a store offers.</summary>
@@ -40,11 +45,14 @@ public sealed partial record Game
     public bool IsFavourite { get; init; }
     public bool IsHidden { get; init; }
 
+    /// <summary>The user's details where they gave some, otherwise the store's.</summary>
+    public GameDetails Facts => OwnDetails.FillFrom(Details);
+
     /// <summary>What a game looks like on a page. A page only has to redraw it when this changes.</summary>
     public (string Name, Artwork FromStore, Artwork Own) Look => (Name, Artwork, OwnArtwork);
 
     /// <summary>Wallpaper apps, mod kits and similar things that stores list next to games.</summary>
-    public bool IsSoftware => Details.Genres.Any(SoftwareGenres.Contains) || ModKitName().IsMatch(Name);
+    public bool IsSoftware => Facts.Genres.Any(SoftwareGenres.Contains) || ModKitName().IsMatch(Name);
 
     [GeneratedRegex(@"\b(REDkit|ModKit|SDK|Wallpaper Engine|Redistributables)\b")]
     private static partial Regex ModKitName();

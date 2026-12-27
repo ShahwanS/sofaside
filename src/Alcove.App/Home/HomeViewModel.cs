@@ -69,7 +69,7 @@ internal sealed partial class HomeViewModel : PageViewModel
         var recent = games.Where(e => e.LastPlayed is not null).OrderByDescending(e => e.LastPlayed).ToList();
         var fresh = games
             .Where(e => e.Game.IsInstalled && e.IsUntouched)
-            .OrderByDescending(e => e.Game.Details.BestScore);
+            .OrderByDescending(e => e.Game.Facts.BestScore);
         return recent.Where(e => e.Game.IsInstalled).Take(RecentInSpotlight)
             .Concat(fresh.Take(SpotlightSize - RecentInSpotlight))
             .Concat(recent)

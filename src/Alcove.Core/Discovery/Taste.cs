@@ -20,7 +20,7 @@ public static class Taste
     /// <summary>The specific genre with the most time in it. Extra hours in one game count less and less.</summary>
     public static string? FavouriteGenre(IEnumerable<LibraryEntry> games) => games
         .Where(entry => entry.Played > TimeSpan.FromHours(1))
-        .SelectMany(entry => entry.Game.Details.Genres
+        .SelectMany(entry => entry.Game.Facts.Genres
             .Where(genre => !BroadGenres.Contains(genre))
             .Select(genre => (Genre: genre, Weight: Math.Sqrt(entry.Played.TotalHours))))
         .GroupBy(vote => vote.Genre)
@@ -33,10 +33,10 @@ public static class Taste
         IEnumerable<LibraryEntry> library,
         int count) => library
         .Where(entry => entry.Game.Id != game.Id && !entry.Game.IsSoftware)
-        .Select(entry => (Entry: entry, Likeness: Likeness(game.Details, entry.Game.Details)))
+        .Select(entry => (Entry: entry, Likeness: Likeness(game.Facts, entry.Game.Facts)))
         .Where(candidate => candidate.Likeness >= WorthShowing)
         .OrderByDescending(candidate => candidate.Likeness)
-        .ThenByDescending(candidate => candidate.Entry.Game.Details.BestScore)
+        .ThenByDescending(candidate => candidate.Entry.Game.Facts.BestScore)
         .Take(count)
         .Select(candidate => candidate.Entry)
         .ToList();

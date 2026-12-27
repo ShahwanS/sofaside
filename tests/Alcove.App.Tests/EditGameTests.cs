@@ -71,6 +71,58 @@ public sealed class EditGameTests : IDisposable
     }
 
     [Fact]
+    public void Only_changed_details_are_kept_and_an_empty_field_goes_back_to_the_store()
+    {
+        _app.Add(StoreId.Steam, TestApp.Found("Portal", genres: ["Puzzle"]) with
+        {
+            Details = new GameDetails { Genres = ["Puzzle"], Developers = ["Capcom Co., Ltd."], CriticScore = 90 },
+        });
+        var page = Edit("Portal");
+        Field(page, "Genres").Text = "Puzzle, Funny";
+        page.Details.Description.Text = "# About\r\nA <great> game\r\n- Cake";
+        page.SaveCommand.Execute(null);
+        _app.Restart();
+
+        var game = _app.Find("Portal");
+        Assert.Equal(["Puzzle", "Funny"], game.Facts.Genres);
+        Assert.Equal(["Capcom Co., Ltd."], game.Facts.Developers);
+        Assert.Empty(game.OwnDetails.Developers);
+        Assert.Null(game.OwnDetails.CriticScore);
+        Assert.Equal("# About\nA <great> game\n- Cake", Edit("Portal").Details.Description.Text);
+
+        var again = Edit("Portal");
+        Field(again, "Genres").Text = "";
+        again.SaveCommand.Execute(null);
+        Assert.Equal(["Puzzle"], _app.Find("Portal").Facts.Genres);
+    }
+
+    [Theory]
+    [InlineData("Released", "15 June")]
+    [InlineData("Critics' score", "101")]
+    [InlineData("Players' score", "good")]
+    public void A_detail_that_makes_no_sense_is_reported_and_nothing_is_saved(string label, string text)
+    {
+        var page = Edit("Portal");
+        Field(page, label).Text = text;
+        page.SaveCommand.Execute(null);
+
+        Assert.False(_app.WentBack);
+        Assert.Contains(label.Split(' ')[^1][..5], _app.Messages.Single(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void A_store_page_that_arrives_late_leaves_typed_text_alone()
+    {
+        var form = new DetailsFormViewModel(GameDetails.Empty, GameDetails.Empty);
+        form.Fields.Single(field => field.Label == "Genres").Text = "Mine";
+
+        form.UseOriginal(new GameDetails { Genres = ["Action"], CriticScore = 80 });
+
+        Assert.Equal("Mine", form.Fields.Single(field => field.Label == "Genres").Text);
+        Assert.Equal("80", form.Fields.Single(field => field.Label == "Critics' score").Text);
+    }
+
+    [Fact]
     public void A_missing_picture_is_reported_and_nothing_is_saved()
     {
         var page = Edit("Portal");
@@ -166,4 +218,7 @@ public sealed class EditGameTests : IDisposable
     }
 
     private EditGameViewModel Edit(string name) => new(_app.Services, _app, _app.Find(name));
+
+    private static DetailFieldViewModel Field(EditGameViewModel page, string label) =>
+        page.Details.Fields.Single(field => field.Label == label);
 }

@@ -2,6 +2,7 @@ using System.IO;
 using Alcove.App.Pictures;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
+using Alcove.Core.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -30,8 +31,17 @@ internal sealed partial class EditGameViewModel : PageViewModel
         Collections = services.Library.Collections()
             .Select(name => new CollectionChoiceViewModel(name, game.Collections.Contains(name)))
             .ToList();
+        Details = new DetailsFormViewModel(game.OwnDetails, game.Details);
         _ = FindPageAsync();
     }
+
+    public DetailsFormViewModel Details { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShowingBasics))]
+    public partial bool IsShowingDetails { get; private set; }
+
+    public bool IsShowingBasics => !IsShowingDetails;
 
     [ObservableProperty]
     public partial string Name { get; set; }
@@ -91,8 +101,19 @@ internal sealed partial class EditGameViewModel : PageViewModel
     private async Task FindPageAsync()
     {
         _page = await _services.FindStorePageAsync(_game);
+        Details.UseOriginal(_game.Details.FillFrom(_page?.Details ?? GameDetails.Empty) with
+        {
+            Description = DescriptionText.Choose(
+                _game.Details.Description, _page?.Details.Description, _page?.Summary),
+        });
         OnPropertyChanged(nameof(Background));
     }
+
+    [RelayCommand]
+    private void ShowBasics() => IsShowingDetails = false;
+
+    [RelayCommand]
+    private void ShowDetails() => IsShowingDetails = true;
 
     [RelayCommand]
     private void ChooseCover() => UseCover(Choose("Choose a cover", PictureFiles) ?? Pictures.Cover);
@@ -150,6 +171,13 @@ internal sealed partial class EditGameViewModel : PageViewModel
             return;
         }
 
+        var (details, problem) = Details.Read();
+        if (problem is not null)
+        {
+            _navigator.Say(problem);
+            return;
+        }
+
         // Someone who typed a new collection and pressed Save expects it to count.
         AddCollection();
         try
@@ -159,15 +187,16 @@ internal sealed partial class EditGameViewModel : PageViewModel
             _services.Library.Update(_game.Id, game => game with
             {
                 Name = name,
+                OwnDetails = details,
                 OwnArtwork = pictures,
                 Launch = Launch,
                 ExtraOptions = options.Length > 0 ? options : null,
                 Collections = Collections.Where(choice => choice.IsChosen).Select(choice => choice.Name).ToList(),
             });
         }
-        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            _services.Log.Write("Couldn't copy a picture", problem);
+            _services.Log.Write("Couldn't copy a picture", failure);
             _navigator.Say("Couldn't read that picture. Try another file.");
             return;
         }

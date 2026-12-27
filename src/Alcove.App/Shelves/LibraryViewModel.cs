@@ -183,7 +183,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
     {
         var cards = _services.Library.InOrder(store, sort)
             .Where(entry => !InstalledOnly || entry.Game.IsInstalled)
-            .Where(entry => Genre is null || entry.Game.Details.Genres.Contains(Genre))
+            .Where(entry => Genre is null || entry.Game.Facts.Genres.Contains(Genre))
             .Where(entry => Collection is null || entry.Game.Collections.Contains(Collection))
             .Where(entry => words.Length == 0 || TitleMatcher.Simplify(entry.Game.Name).Contains(words))
             .Select(entry => new GameCardViewModel(

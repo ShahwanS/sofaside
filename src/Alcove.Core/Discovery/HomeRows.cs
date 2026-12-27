@@ -26,7 +26,7 @@ public static class HomeRows
 
         if (Taste.FavouriteGenre(games) is { } genre)
         {
-            var barelyPlayed = games.Where(e => e.Game.Details.Genres.Contains(genre) && e.Played < BarelyPlayed);
+            var barelyPlayed = games.Where(e => e.Game.Facts.Genres.Contains(genre) && e.Played < BarelyPlayed);
             Suggest(HomeRowKind.BecauseYouLike, barelyPlayed.OrderByDescending(Score), genre);
         }
 
@@ -52,5 +52,5 @@ public static class HomeRows
             Add(kind, entries.Where(entry => suggested.Add(entry.Game.Id)), subject);
     }
 
-    private static int Score(LibraryEntry entry) => entry.Game.Details.BestScore ?? 0;
+    private static int Score(LibraryEntry entry) => entry.Game.Facts.BestScore ?? 0;
 }
