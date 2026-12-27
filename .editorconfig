@@ -1,0 +1,35 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,xml,xaml,yml,json}]
+indent_size = 2
+
+[*.cs]
+max_line_length = 120
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+csharp_style_var_for_built_in_types = true:suggestion
+dotnet_diagnostic.IDE0005.severity = none
+# Shelf is an app, not a library: culture-specific and API-shape rules add noise here.
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1724.severity = none
+
+[tests/**.cs]
+# Test names read as sentences.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
+
+# FirstOrDefault reads better than an index with a length check.
+[*.cs]
+dotnet_code_quality.CA1826.exclude_ordefault_methods = true
+
+# WPF never disposes windows or the application. They clean up in OnClosed and OnExit.
+[*.xaml.cs]
+dotnet_diagnostic.CA1001.severity = none
