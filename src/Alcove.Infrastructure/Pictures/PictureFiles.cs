@@ -21,7 +21,9 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
     {
         if (!IsWebAddress(source))
         {
-            return File.Exists(source) ? source : null;
+            // After the app's folder was moved, a kept picture is still in this folder under the same name.
+            var moved = Path.Combine(folder, Path.GetFileName(source));
+            return File.Exists(source) ? source : File.Exists(moved) ? moved : null;
         }
 
         var file = Path.Combine(folder, NameFor(source));
