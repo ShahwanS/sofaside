@@ -8,6 +8,14 @@ internal static class Motion
 {
     public static bool IsOn => SystemParameters.ClientAreaAnimation;
 
+    /// <summary>Starts from nothing every time, also when an earlier fade still holds the element visible.</summary>
+    public static void FadeIn(this UIElement element, int milliseconds)
+    {
+        element.BeginAnimation(UIElement.OpacityProperty, null);
+        element.Opacity = IsOn ? 0 : 1;
+        element.FadeTo(1, milliseconds);
+    }
+
     public static void FadeTo(this UIElement element, double opacity, int milliseconds)
     {
         if (!IsOn)

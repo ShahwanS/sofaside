@@ -27,6 +27,8 @@ internal sealed class Picture : FrameworkElement
     public static readonly DependencyProperty AlignmentYProperty = DependencyProperty.Register(
         nameof(AlignmentY), typeof(AlignmentY), typeof(Picture), new PropertyMetadata(AlignmentY.Center));
 
+    public const int FadeMilliseconds = 350;
+
     private SmoothScrollViewer? _page;
     private BitmapSource? _bitmap;
     private bool _isWanted;
@@ -37,6 +39,9 @@ internal sealed class Picture : FrameworkElement
         Unloaded += (_, _) => Detach();
         SizeChanged += (_, _) => CheckDistance();
     }
+
+    /// <summary>Raised when the wanted picture starts to show, or when none of the sources had one.</summary>
+    public event EventHandler? Settled;
 
     /// <summary>Set once when the app starts. XAML creates pictures, so it can't be passed to a constructor.</summary>
     public static PictureLoader? Loader { get; set; }
@@ -169,16 +174,20 @@ internal sealed class Picture : FrameworkElement
         }
 
         var bitmap = await Loader.LoadAsync(wanted, WidthInPixels());
-        if (bitmap is null || !_isWanted || !ReferenceEquals(wanted, Sources))
+        if (!_isWanted || !ReferenceEquals(wanted, Sources))
         {
             return;
         }
 
-        _bitmap = Fit == PictureFit.Logo ? PictureTools.TrimEmptyBorder(bitmap) : bitmap;
-        IsShowing = true;
-        Opacity = 0;
-        InvalidateVisual();
-        this.FadeTo(1, 220);
+        if (bitmap is not null)
+        {
+            _bitmap = Fit == PictureFit.Logo ? PictureTools.TrimEmptyBorder(bitmap) : bitmap;
+            IsShowing = true;
+            InvalidateVisual();
+            this.FadeIn(FadeMilliseconds);
+        }
+
+        Settled?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Rounded up in steps, so resizing the window a little doesn't decode everything again.</summary>

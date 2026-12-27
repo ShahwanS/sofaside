@@ -14,14 +14,17 @@
         <GradientStop Offset="1" Color="#00000000" />
       </LinearGradientBrush>
     </Grid.OpacityMask>
-    <controls:Picture Sources="{Binding Sources, ElementName=Self}" AlignmentY="Top">
-      <controls:Picture.OpacityMask>
+    <Grid>
+      <Grid.OpacityMask>
         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
           <GradientStop Offset="0" Color="#1F000000" />
           <GradientStop Offset="0.35" Color="#73000000" />
           <GradientStop Offset="0.75" Color="#FF000000" />
         </LinearGradientBrush>
-      </controls:Picture.OpacityMask>
-    </controls:Picture>
+      </Grid.OpacityMask>
+      <!-- Two, so a new picture can fade in over the old one. -->
+      <controls:Picture x:Name="First" AlignmentY="Top" Settled="OnSettled" />
+      <controls:Picture x:Name="Second" AlignmentY="Top" Settled="OnSettled" />
+    </Grid>
   </Grid>
 </UserControl>
