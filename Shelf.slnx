@@ -2,10 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/Shelf.Core/Shelf.Core.csproj" />
     <Project Path="src/Shelf.Infrastructure/Shelf.Infrastructure.csproj" />
+    <Project Path="src/Shelf.Stores/Shelf.Stores.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shelf.Architecture.Tests/Shelf.Architecture.Tests.csproj" />
     <Project Path="tests/Shelf.Core.Tests/Shelf.Core.Tests.csproj" />
     <Project Path="tests/Shelf.Infrastructure.Tests/Shelf.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Shelf.Stores.Tests/Shelf.Stores.Tests.csproj" />
   </Folder>
 </Solution>
