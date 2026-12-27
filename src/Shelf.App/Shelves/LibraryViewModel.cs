@@ -49,6 +49,12 @@ internal sealed partial class LibraryViewModel : PageViewModel
     public partial string? Genre { get; set; }
 
     [ObservableProperty]
+    public partial string? Collection { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<CollectionFilterViewModel> Collections { get; private set; } = [];
+
+    [ObservableProperty]
     public partial string Search { get; set; } = "";
 
     public StoreTabViewModel Everything => _everything;
@@ -62,6 +68,8 @@ internal sealed partial class LibraryViewModel : PageViewModel
     }
 
     partial void OnGenreChanged(string? value) => Fill();
+
+    partial void OnCollectionChanged(string? value) => Fill();
 
     partial void OnSearchChanged(string value) => Fill();
 
@@ -89,6 +97,10 @@ internal sealed partial class LibraryViewModel : PageViewModel
 
     [RelayCommand]
     private void ToggleInstalledOnly() => InstalledOnly = !InstalledOnly;
+
+    /// <summary>Pressing the chosen collection again shows everything.</summary>
+    [RelayCommand]
+    private void ShowCollection(string name) => Collection = Collection == name ? null : name;
 
     [RelayCommand]
     private void ClearGenre() => Genre = null;
@@ -147,6 +159,16 @@ internal sealed partial class LibraryViewModel : PageViewModel
             new(LibrarySort.Name, "A to Z", sort == LibrarySort.Name),
         ];
 
+        var collections = _services.Library.Collections();
+        if (Collection is not null && !collections.Contains(Collection))
+        {
+            // Its last game was taken out. Setting this fills the page again.
+            Collection = null;
+            return;
+        }
+
+        Collections = collections.Select(name => new CollectionFilterViewModel(name, name == Collection)).ToList();
+
         // A search looks everywhere, whichever tab is open.
         var words = TitleMatcher.Simplify(Search);
         Shelves = _services.Library.Stores()
@@ -162,6 +184,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
         var cards = _services.Library.InOrder(store, sort)
             .Where(entry => !InstalledOnly || entry.Game.IsInstalled)
             .Where(entry => Genre is null || entry.Game.Details.Genres.Contains(Genre))
+            .Where(entry => Collection is null || entry.Game.Collections.Contains(Collection))
             .Where(entry => words.Length == 0 || TitleMatcher.Simplify(entry.Game.Name).Contains(words))
             .Select(entry => new GameCardViewModel(
                 entry,

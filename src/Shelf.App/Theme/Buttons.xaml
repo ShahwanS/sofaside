@@ -69,6 +69,32 @@
     </Style.Triggers>
   </Style>
 
+  <!-- A chip that is on or off. -->
+  <Style x:Key="ChoiceChip" TargetType="controls:ChoiceButton" BasedOn="{StaticResource Choice}">
+    <Setter Property="Background" Value="#1CFFFFFF" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+    <Setter Property="Padding" Value="12,6" />
+    <Style.Triggers>
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="{StaticResource Text}" />
+        <Setter Property="Foreground" Value="{StaticResource Page}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- Chips next to each other, on as many lines as they need. -->
+  <Style x:Key="Chips" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
     <Setter Property="Background" Value="{StaticResource Text}" />
     <Setter Property="Foreground" Value="{StaticResource Page}" />

@@ -34,6 +34,26 @@
     <Setter Property="MaxWidth" Value="720" />
     <Setter Property="HorizontalAlignment" Value="Left" />
   </Style>
+  <Style x:Key="Entry" TargetType="TextBox">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Border x:Name="Frame" Background="{StaticResource Field}" BorderBrush="Transparent" BorderThickness="1.5"
+                  CornerRadius="8" Padding="10,8">
+            <ScrollViewer x:Name="PART_ContentHost" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Muted}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="Icon" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Icons}" />
     <Setter Property="FontSize" Value="14" />
