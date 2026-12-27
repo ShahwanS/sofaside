@@ -10,5 +10,9 @@ public sealed record StorePage
     public string? Summary { get; init; }
     public string? Background { get; init; }
     public IReadOnlyList<string> Screenshots { get; init; } = [];
+
+    /// <summary>Null for pages saved before Alcove knew about trailers.</summary>
+    public IReadOnlyList<Trailer>? Trailers { get; init; }
+
     public GameDetails Details { get; init; } = GameDetails.Empty;
 }

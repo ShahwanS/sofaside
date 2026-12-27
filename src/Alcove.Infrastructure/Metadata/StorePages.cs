@@ -15,7 +15,7 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
     private static readonly TimeSpan FreshFor = TimeSpan.FromDays(90);
     private static readonly TimeSpan RetryUnknownAfter = TimeSpan.FromDays(14);
 
-    /// <summary>The saved page, or null when there is none or it is too old.</summary>
+    /// <summary>The saved page however old it is, or null when there is none.</summary>
     public StorePage? FindSaved(Game game)
     {
         try
@@ -26,9 +26,7 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
                 return null;
             }
 
-            var page = Json.Read<StorePage>(File.ReadAllText(path));
-            var lifetime = page.SteamAppId is null ? RetryUnknownAfter : FreshFor;
-            return DateTimeOffset.Now - page.FetchedAt < lifetime ? page : null;
+            return Json.Read<StorePage>(File.ReadAllText(path));
         }
         catch (Exception problem) when (problem is JsonException or IOException)
         {
@@ -50,10 +48,11 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
         }
     }
 
-    /// <summary>The saved page or a new one. Null when Steam can't be reached.</summary>
+    /// <summary>The saved page while it is fresh, otherwise a new one. An old page is better than none.</summary>
     public async Task<StorePage?> GetAsync(Game game, CancellationToken cancellation)
     {
-        if (FindSaved(game) is { } saved)
+        var saved = FindSaved(game);
+        if (saved is not null && IsFresh(saved))
         {
             return saved;
         }
@@ -76,9 +75,13 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
             || (problem is TaskCanceledException && !cancellation.IsCancellationRequested))
         {
             log.Write($"Couldn't look up {game.Name}", problem);
-            return null;
+            return saved;
         }
     }
+
+    private static bool IsFresh(StorePage page) => page.SteamAppId is null
+        ? DateTimeOffset.Now - page.FetchedAt < RetryUnknownAfter
+        : DateTimeOffset.Now - page.FetchedAt < FreshFor && page.Trailers is not null;
 
     private async Task<int?> FindAppIdAsync(Game game, CancellationToken cancellation)
     {
@@ -104,7 +107,7 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
         var answer = result.RootElement.GetProperty(appId.ToString(CultureInfo.InvariantCulture));
         return answer.GetProperty("success").GetBoolean()
             ? StorePageParser.Parse(answer.GetProperty("data")) with { SteamAppId = appId }
-            : new StorePage { SteamAppId = appId };
+            : new StorePage { SteamAppId = appId, Trailers = [] };
     }
 
     private async Task<JsonDocument> ReadAsync(string address, CancellationToken cancellation) =>

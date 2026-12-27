@@ -98,8 +98,9 @@ internal sealed class AppServices : IDisposable
 
     /// <summary>The saved store page, or a new one if the user allows looking games up online.</summary>
     public async Task<StorePage?> FindStorePageAsync(Game game) =>
-        _storePages.FindSaved(game)
-        ?? (Settings.LookUpGamesOnline ? await _storePages.GetAsync(game, CancellationToken.None) : null);
+        Settings.LookUpGamesOnline
+            ? await _storePages.GetAsync(game, CancellationToken.None)
+            : _storePages.FindSaved(game);
 
     /// <summary>Shows the saved wishlist at once and then asks Steam for the current one.</summary>
     /// <param name="onChange">Called each time there is something new to show.</param>

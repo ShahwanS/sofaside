@@ -14,6 +14,7 @@ public static class StorePageParser
         Summary = WebUtility.HtmlDecode(data.Text("short_description")),
         Background = data.Text("background_raw"),
         Screenshots = data.Items("screenshots").Select(shot => shot.Text("path_full")).OfType<string>().ToList(),
+        Trailers = data.Items("movies").Select(ReadTrailer).OfType<Trailer>().ToList(),
         Details = new GameDetails
         {
             Description = data.Text("about_the_game"),
@@ -24,6 +25,13 @@ public static class StorePageParser
             CriticScore = data.TryGetProperty("metacritic", out var critics) ? (int?)critics.Number("score") : null,
         },
     };
+
+    /// <summary>Only encrypted addresses: they go straight to the video player.</summary>
+    private static Trailer? ReadTrailer(JsonElement movie) =>
+        movie.Text("hls_h264") is { } stream && stream.StartsWith("https://", StringComparison.Ordinal)
+        && movie.Text("thumbnail") is { } picture
+            ? new Trailer(movie.Text("name") ?? "Trailer", picture, stream)
+            : null;
 
     private static DateOnly? ReadReleaseDate(JsonElement data) =>
         data.TryGetProperty("release_date", out var release)

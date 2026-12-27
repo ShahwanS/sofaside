@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Alcove.Core.Games;
 using Alcove.Infrastructure.Metadata;
 
 namespace Alcove.Infrastructure.Tests;
@@ -22,6 +23,22 @@ public class StorePageParserTests
         Assert.Equal(93, page.Details.CriticScore);
         Assert.Equal(new DateOnly(2020, 9, 17), page.Details.Released);
         Assert.Equal(["Action"], page.Details.Genres);
+    }
+
+    [Fact]
+    public void Reads_trailers_that_can_be_played()
+    {
+        using var answer = JsonDocument.Parse("""
+            { "movies": [
+              { "name": "Launch", "thumbnail": "https://e.test/1.jpg", "hls_h264": "https://e.test/1.m3u8" },
+              { "name": "No stream", "thumbnail": "https://example.test/2.jpg" },
+              { "name": "Not encrypted", "thumbnail": "https://e.test/3.jpg", "hls_h264": "http://e.test/3.m3u8" }
+            ] }
+            """);
+
+        Assert.Equal(
+            [new Trailer("Launch", "https://e.test/1.jpg", "https://e.test/1.m3u8")],
+            StorePageParser.Parse(answer.RootElement).Trailers);
     }
 
     [Fact]
