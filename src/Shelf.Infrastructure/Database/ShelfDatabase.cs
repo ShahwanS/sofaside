@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace Shelf.Infrastructure.Database;
@@ -50,5 +51,45 @@ public sealed class ShelfDatabase
             new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
         target.Open();
         source.BackupDatabase(target);
+    }
+
+    /// <summary>Replaces everything with what is in another database file, and brings that up to date.</summary>
+    public void ReplaceWith(string path)
+    {
+        using (var source = OpenOther(path))
+        using (var target = Open())
+        {
+            source.BackupDatabase(target);
+        }
+
+        Migrations.Apply(this);
+    }
+
+    /// <summary>Whether a file is a library that this version can read.</summary>
+    public static bool IsLibrary(string path)
+    {
+        try
+        {
+            using var connection = OpenOther(path);
+            var version = Convert.ToInt32(connection.Value("PRAGMA user_version"), CultureInfo.InvariantCulture);
+            return version > 0 && version <= Migrations.Latest
+                && connection.Value("SELECT 1 FROM sqlite_master WHERE name = 'games'") is not null;
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
+
+    private static SqliteConnection OpenOther(string path)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        return connection;
     }
 }

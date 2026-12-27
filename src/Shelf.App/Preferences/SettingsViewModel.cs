@@ -1,7 +1,9 @@
 using System.IO;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
+using Microsoft.Win32;
 using Shelf.App.Playing;
 using Shelf.App.Startup;
 using Shelf.Core;
@@ -97,6 +99,47 @@ internal sealed partial class SettingsViewModel : PageViewModel
         OnPropertyChanged(nameof(HasSmallCovers));
         OnPropertyChanged(nameof(HasMediumCovers));
         OnPropertyChanged(nameof(HasLargeCovers));
+    }
+
+    [RelayCommand]
+    private void RestoreBackup()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose a backup",
+            Filter = "Shelf backups (*.db)|*.db",
+            InitialDirectory = _services.Backups.Folder,
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        const string question = "Go back to this backup? Games, hours, order and settings return to how they were "
+            + "then. What you have now is kept in the backups folder as before-restore.db.";
+        if (MessageBox.Show(question, "Restore a backup", MessageBoxButton.OKCancel) == MessageBoxResult.OK)
+        {
+            Restore(dialog.FileName);
+        }
+    }
+
+    private void Restore(string file)
+    {
+        try
+        {
+            if (_services.Backups.TryRestoreAtNextStart(file))
+            {
+                _services.Restart();
+                return;
+            }
+
+            _navigator.Say("That file isn't a Shelf backup.");
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            _services.Log.Write("Couldn't prepare the backup", problem);
+            _navigator.Say("Couldn't read that backup.");
+        }
     }
 
     [RelayCommand]

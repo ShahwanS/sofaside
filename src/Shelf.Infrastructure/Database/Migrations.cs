@@ -56,6 +56,8 @@ internal static class Migrations
         """,
     ];
 
+    public static int Latest => Steps.Length;
+
     public static void Apply(ShelfDatabase database)
     {
         using var connection = database.Open();

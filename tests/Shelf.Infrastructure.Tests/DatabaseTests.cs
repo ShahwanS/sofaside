@@ -168,6 +168,34 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(7, Directory.GetFiles(backups.Folder).Length);
     }
 
+    [Fact]
+    public void A_restored_backup_replaces_the_library_and_keeps_what_was_there()
+    {
+        var library = OpenLibrary();
+        library.Apply(new StoreScan(StoreId.Steam, [Found("Old")]));
+        var backups = new Backups(_database, _folder.File("backups"));
+        backups.KeepDaily(new DateOnly(2026, 1, 1));
+        library.Apply(new StoreScan(StoreId.Steam, [Found("New")]));
+
+        Assert.True(backups.TryRestoreAtNextStart(Path.Combine(backups.Folder, "shelf-2026-01-01.db")));
+        Assert.Equal(2, OpenLibrary().Entries.Count);
+        backups.FinishRestore();
+        backups.FinishRestore();
+
+        Assert.Equal("Old", Assert.Single(OpenLibrary().Entries).Game.Name);
+        var replaced = new ShelfDatabase(Path.Combine(backups.Folder, "before-restore.db"));
+        Assert.Equal(2, new LibraryStorage(replaced).LoadGames().Count);
+    }
+
+    [Fact]
+    public void A_file_that_isnt_a_library_is_refused()
+    {
+        var other = _folder.File("notes.db");
+        File.WriteAllText(other, "just some text, long enough to not look like an empty database file");
+
+        Assert.False(new Backups(_database, _folder.File("backups")).TryRestoreAtNextStart(other));
+    }
+
     private static FoundGame Found(string name) => new() { StoreGameId = name, Name = name, IsInstalled = true };
 
     private static PlaySession NewSession(Guid game, int minute) =>

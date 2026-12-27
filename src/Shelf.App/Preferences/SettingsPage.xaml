@@ -113,7 +113,12 @@
       <TextBlock Text="Your data" Style="{StaticResource Group}" />
       <HeaderedContentControl Header="Backups" Style="{StaticResource Setting}"
                               Tag="Shelf keeps one copy a day for a week: games, hours, order and settings.">
-        <Button Content="Open folder" Command="{Binding OpenBackupsCommand}" Style="{StaticResource Chip}" Margin="0" />
+        <StackPanel Orientation="Horizontal">
+          <Button Content="Restore" Command="{Binding RestoreBackupCommand}" Style="{StaticResource Chip}"
+                  Margin="0,0,8,0" AutomationProperties.Name="Restore a backup" />
+          <Button Content="Open folder" Command="{Binding OpenBackupsCommand}" Style="{StaticResource Chip}"
+                  Margin="0" />
+        </StackPanel>
       </HeaderedContentControl>
     </StackPanel>
   </controls:SmoothScrollViewer>

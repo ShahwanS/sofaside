@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.IO;
 using System.Net;
 using System.Net.Http;
+using Microsoft.Data.Sqlite;
 using Shelf.App.Pictures;
 using Shelf.App.Playing;
 using Shelf.Core;
@@ -42,10 +44,11 @@ internal sealed class AppServices : IDisposable
         Folders = folders;
         Log = new LogFile(folders.LogFile("shelf"));
         var database = new ShelfDatabase(folders.Database);
+        Backups = new Backups(database, folders.Backups);
+        FinishRestore();
         _settingsStorage = new SettingsStorage(database);
         _storePages = new StorePages(folders.StorePages, _http, Log);
         Settings = _settingsStorage.Load();
-        Backups = new Backups(database, folders.Backups);
         Sessions = new SessionLog(database);
         Library = new Library(new LibraryStorage(database), Sessions);
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
@@ -56,6 +59,9 @@ internal sealed class AppServices : IDisposable
     }
 
     public event EventHandler? SettingsChanged;
+
+    /// <summary>Raised when Shelf has to close and open again, to start from a restored backup.</summary>
+    public event EventHandler? RestartNeeded;
 
     public AppFolders Folders { get; }
     public LogFile Log { get; }
@@ -79,10 +85,14 @@ internal sealed class AppServices : IDisposable
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void Restart() => RestartNeeded?.Invoke(this, EventArgs.Empty);
+
     /// <summary>The saved store page, or a new one if the user allows looking games up online.</summary>
     public async Task<StorePage?> FindStorePageAsync(Game game) =>
         _storePages.FindSaved(game)
         ?? (Settings.LookUpGamesOnline ? await _storePages.GetAsync(game, CancellationToken.None) : null);
+
+    public void ForgetStorePage(Game game) => _storePages.Forget(game);
 
     /// <summary>Games from stores without pictures borrow Steam's cover, if Steam sells them too.</summary>
     /// <returns>True when a cover was found.</returns>
@@ -113,6 +123,19 @@ internal sealed class AppServices : IDisposable
         Pictures.Dispose();
         PictureFiles.Dispose();
         _http.Dispose();
+    }
+
+    private void FinishRestore()
+    {
+        try
+        {
+            Backups.FinishRestore();
+        }
+        catch (Exception problem) when (problem is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            // The library from before is still there, so open that. The backup waits for the next start.
+            Log.Write("Couldn't restore the backup", problem);
+        }
     }
 
     private static IReadOnlyList<IGameStore> CreateStores() =>

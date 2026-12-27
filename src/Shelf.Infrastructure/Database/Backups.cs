@@ -12,6 +12,36 @@ public sealed class Backups(ShelfDatabase database, string folder)
 
     public string Folder => folder;
 
+    /// <summary>A chosen backup waits here until the next start, when nothing holds the old data in memory.</summary>
+    private string Waiting => Path.Combine(folder, "restore-next.db");
+
+    /// <returns>False when the file isn't a library this version can read.</returns>
+    public bool TryRestoreAtNextStart(string file)
+    {
+        if (!ShelfDatabase.IsLibrary(file))
+        {
+            return false;
+        }
+
+        File.Copy(file, Waiting, overwrite: true);
+        return true;
+    }
+
+    /// <summary>Puts a waiting backup in place. The data it replaces is kept as one more file.</summary>
+    public void FinishRestore()
+    {
+        if (!File.Exists(Waiting))
+        {
+            return;
+        }
+
+        var replaced = Path.Combine(folder, "before-restore.db");
+        File.Delete(replaced);
+        database.CopyTo(replaced);
+        database.ReplaceWith(Waiting);
+        File.Delete(Waiting);
+    }
+
     /// <summary>Makes today's copy unless there already is one.</summary>
     public void KeepDaily(DateOnly today)
     {
