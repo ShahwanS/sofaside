@@ -107,14 +107,10 @@
           <StackPanel>
             <DockPanel Margin="56,0,56,4">
               <StackPanel x:Name="Arrows" DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button x:Name="PART_Back" Style="{StaticResource QuietButton}" Focusable="False"
-                        AutomationProperties.Name="Back">
-                  <TextBlock Text="&#xE76B;" Style="{StaticResource Icon}" />
-                </Button>
-                <Button x:Name="PART_More" Style="{StaticResource QuietButton}" Focusable="False"
-                        AutomationProperties.Name="More">
-                  <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" />
-                </Button>
+                <Button x:Name="PART_Back" Style="{StaticResource Arrow}" Tag="&#xE76B;" Focusable="False"
+                        AutomationProperties.Name="Back" />
+                <Button x:Name="PART_More" Style="{StaticResource Arrow}" Tag="&#xE76C;" Focusable="False"
+                        AutomationProperties.Name="More" />
               </StackPanel>
               <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource SectionTitle}"
                          VerticalAlignment="Center" />

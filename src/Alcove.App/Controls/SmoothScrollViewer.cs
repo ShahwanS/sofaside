@@ -23,7 +23,8 @@ internal sealed class SmoothScrollViewer : ScrollViewer
     private static readonly DependencyProperty GlideProperty = DependencyProperty.Register(
         "Glide", typeof(double), typeof(SmoothScrollViewer), new PropertyMetadata(0d, OnGlide));
 
-    private static readonly TimeSpan GlideTime = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan WheelTime = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan PageTime = TimeSpan.FromMilliseconds(550);
     private const double WheelDistance = 1.3;
     private double _goal;
     private DoubleAnimation? _glide;
@@ -52,27 +53,12 @@ internal sealed class SmoothScrollViewer : ScrollViewer
 
     private double Furthest => IsSideways ? ScrollableWidth : ScrollableHeight;
 
-    public void GlideBy(double distance)
-    {
-        _goal = Math.Clamp((_glide is null ? Offset : _goal) + distance, 0, Furthest);
-        if (!Motion.IsOn)
-        {
-            JumpTo(_goal);
-            return;
-        }
+    /// <summary>Where a glide is heading, or the current place when there is none.</summary>
+    public double Goal => _glide is null ? Offset : _goal;
 
-        var glide = new DoubleAnimation(Offset, _goal, GlideTime) { EasingFunction = new QuadraticEase() };
-        glide.Completed += (_, _) =>
-        {
-            // A newer glide may have taken over from this one.
-            if (_glide == glide)
-            {
-                _glide = null;
-            }
-        };
-        _glide = glide;
-        BeginAnimation(GlideProperty, glide);
-    }
+    /// <summary>A longer way, as when paging through a row: it starts and ends gently.</summary>
+    public void GlideTo(double offset) =>
+        GlideTo(offset, PageTime, new CubicEase { EasingMode = EasingMode.EaseInOut });
 
     public void JumpBy(double distance)
     {
@@ -84,7 +70,7 @@ internal sealed class SmoothScrollViewer : ScrollViewer
     {
         if (IsSideways == (Keyboard.Modifiers == ModifierKeys.Shift))
         {
-            GlideBy(-e.Delta * WheelDistance);
+            GlideTo(Goal - (e.Delta * WheelDistance), WheelTime, new QuadraticEase());
             e.Handled = true;
         }
     }
@@ -134,6 +120,28 @@ internal sealed class SmoothScrollViewer : ScrollViewer
             StopGliding();
             ScrollToHorizontalOffset(0);
         }
+    }
+
+    private void GlideTo(double offset, TimeSpan time, IEasingFunction easing)
+    {
+        _goal = Math.Clamp(offset, 0, Furthest);
+        if (!Motion.IsOn)
+        {
+            JumpTo(_goal);
+            return;
+        }
+
+        var glide = new DoubleAnimation(Offset, _goal, time) { EasingFunction = easing };
+        glide.Completed += (_, _) =>
+        {
+            // A newer glide may have taken over from this one.
+            if (_glide == glide)
+            {
+                _glide = null;
+            }
+        };
+        _glide = glide;
+        BeginAnimation(GlideProperty, glide);
     }
 
     private void StopGliding()
