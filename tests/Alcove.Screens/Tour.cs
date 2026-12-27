@@ -1,11 +1,14 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Alcove.App.Controls;
+using Alcove.App.Editing;
+using Alcove.App.Home;
 using Alcove.App.Input;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
@@ -25,7 +28,9 @@ internal sealed class Tour(
     public async Task RunAsync()
     {
         await Capture("home");
+        await CheckBanner();
         await CheckWheel();
+        await CheckRow();
         await Scroll(700, "home-rows");
         PressLibrary();
         await Capture("library");
@@ -72,6 +77,44 @@ internal sealed class Tour(
         await Capture("collection");
         shell.EditGame(chosen[3].Game.Id);
         await Capture("edit");
+        ((EditGameViewModel)shell.Page).ShowDetailsCommand.Execute(null);
+        await Capture("edit-details");
+    }
+
+    /// <summary>The banner has to move on by itself.</summary>
+    private async Task CheckBanner()
+    {
+        var home = (HomeViewModel)shell.Page;
+        var first = home.Current;
+        await Task.Delay(TimeSpan.FromSeconds(8));
+        if (home.Current == first)
+        {
+            throw new InvalidOperationException("The banner didn't turn to the next game.");
+        }
+
+        await Capture("home-next");
+    }
+
+    /// <summary>A press on the arrow has to glide in small steps and end at the start of a cover.</summary>
+    private async Task CheckRow()
+    {
+        const double card = 186;
+        var strip = FindAll<Strip>(window).First(row => row.CanScroll);
+        var row = FindAll<SmoothScrollViewer>(strip).First();
+        var steps = new List<double> { row.HorizontalOffset };
+        void Watch(object? sender, EventArgs e) => steps.Add(row.HorizontalOffset);
+        CompositionTarget.Rendering += Watch;
+        DirectionalInput.Press(FindAll<Button>(strip).Last(button => button.IsVisible && button.Tag is "\uE76C"));
+        await Task.Delay(700);
+        CompositionTarget.Rendering -= Watch;
+
+        var frames = steps.Distinct().Count();
+        var largest = steps.Zip(steps.Skip(1), (from, to) => to - from).Max();
+        Console.WriteLine($"Row moved {steps[^1]:0} in {frames} frames, at most {largest:0} at once");
+        if (frames < 10 || steps[^1] % card > 1)
+        {
+            throw new InvalidOperationException($"The row didn't glide to a cover: {steps[^1]}.");
+        }
     }
 
     /// <summary>The way a controller does it, which isn't the same as a click.</summary>
