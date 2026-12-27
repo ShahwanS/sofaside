@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Shelf.App/Shelf.App.csproj" />
     <Project Path="src/Shelf.Core/Shelf.Core.csproj" />
     <Project Path="src/Shelf.Infrastructure/Shelf.Infrastructure.csproj" />
     <Project Path="src/Shelf.Stores/Shelf.Stores.csproj" />

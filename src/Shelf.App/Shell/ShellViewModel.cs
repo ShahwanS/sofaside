@@ -1,0 +1,181 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Shelf.App.GamePages;
+using Shelf.App.Home;
+using Shelf.App.Playing;
+using Shelf.App.Preferences;
+using Shelf.App.Shelves;
+using Shelf.App.Startup;
+
+namespace Shelf.App.Shell;
+
+/// <summary>The window around the pages: where the user is, where they came from, and the search box.</summary>
+internal sealed partial class ShellViewModel : ObservableObject, INavigator
+{
+    private readonly AppServices _services;
+    private readonly Stack<PageViewModel> _visited = new();
+    private IReadOnlyList<StoreResult> _lastResults = [];
+
+    public ShellViewModel(AppServices services)
+    {
+        _services = services;
+        Page = new HomeViewModel(services, this);
+    }
+
+    /// <summary>Raised with a short message to show for a few seconds.</summary>
+    public event EventHandler<string>? MessageShown;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsSettings), nameof(CanGoBack))]
+    public partial PageViewModel Page { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoBack))]
+    public partial ScreenshotViewModel? Screenshot { get; private set; }
+
+    [ObservableProperty]
+    public partial string Search { get; set; } = "";
+
+    public bool IsHome => Page is HomeViewModel;
+
+    public bool IsLibrary => Page is LibraryViewModel;
+
+    public bool IsSettings => Page is SettingsViewModel;
+
+    public bool CanGoBack => _visited.Count > 0 || Screenshot is not null;
+
+    public void OpenGame(Guid id)
+    {
+        if (_services.Library.Find(id) is { } entry)
+        {
+            GoTo(new GameViewModel(_services, this, entry));
+        }
+    }
+
+    public void ShowGenre(string genre)
+    {
+        GoTo(new LibraryViewModel(_services, this) { Genre = genre });
+        Search = "";
+    }
+
+    public void ShowScreenshots(IReadOnlyList<string> screenshots, int first) =>
+        Screenshot = new ScreenshotViewModel(screenshots, first);
+
+    public void Say(string message) => MessageShown?.Invoke(this, message);
+
+    /// <summary>Reads every store again and shows what changed.</summary>
+    public async Task RefreshLibraryAsync(CancellationToken cancellation)
+    {
+        _lastResults = await _services.Refresher.ReadAllAsync(cancellation);
+        foreach (var scan in _lastResults.Select(result => result.Scan).OfType<Core.Stores.StoreScan>())
+        {
+            _services.Library.Apply(scan);
+        }
+
+        if (Page is SettingsViewModel)
+        {
+            Page = new SettingsViewModel(_services, this, _lastResults);
+        }
+        else
+        {
+            Page.Refresh();
+        }
+
+        if (await _services.FindMissingCoversAsync(cancellation))
+        {
+            Page.Refresh();
+        }
+    }
+
+    /// <summary>Called every few seconds while the window is visible.</summary>
+    /// <param name="wasAway">True after a break, when a game may have come and gone unnoticed.</param>
+    public void RefreshHours(bool wasAway = false)
+    {
+        if (_services.Launcher.RefreshPlaying() || wasAway)
+        {
+            _services.Library.RefreshHours();
+            Page.Refresh();
+        }
+    }
+
+    public void ShowNeighbouringPage(int step)
+    {
+        Action[] pages = [ShowHome, ShowLibrary, ShowSettings];
+        var current = IsSettings ? 2 : IsLibrary ? 1 : 0;
+        pages[Math.Clamp(current + step, 0, pages.Length - 1)]();
+    }
+
+    [RelayCommand]
+    private void ShowHome() => StartAt(new HomeViewModel(_services, this));
+
+    [RelayCommand]
+    private void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
+
+    [RelayCommand]
+    private void ShowSettings() => StartAt(new SettingsViewModel(_services, this, _lastResults));
+
+    [RelayCommand]
+    private void GoBack()
+    {
+        if (Screenshot is not null)
+        {
+            Screenshot = null;
+        }
+        else if (_visited.TryPop(out var previous))
+        {
+            Page = previous;
+            Page.Refresh();
+            Search = (Page as LibraryViewModel)?.Search ?? "";
+        }
+    }
+
+    [RelayCommand]
+    private void SurpriseMe()
+    {
+        var games = _services.Library.Entries.Where(entry => !entry.Game.IsSoftware).ToList();
+        var unexplored = games.Where(entry => entry.Played < TimeSpan.FromHours(1)).ToList();
+        var pool = unexplored.Count > 0 ? unexplored : games;
+        if (pool.Count > 0)
+        {
+            OpenGame(pool[Random.Shared.Next(pool.Count)].Game.Id);
+        }
+    }
+
+    partial void OnSearchChanged(string value)
+    {
+        if (Page is not LibraryViewModel library)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return;
+            }
+
+            library = new LibraryViewModel(_services, this);
+            GoTo(library);
+        }
+
+        // Going back to a search puts its words in the box again; the page is already right.
+        if (library.Search == value)
+        {
+            return;
+        }
+
+        library.ScrollPosition = 0;
+        library.Search = value;
+    }
+
+    private void GoTo(PageViewModel page)
+    {
+        Screenshot = null;
+        _visited.Push(Page);
+        Page = page;
+    }
+
+    private void StartAt(PageViewModel page)
+    {
+        Screenshot = null;
+        _visited.Clear();
+        Page = page;
+        Search = "";
+    }
+}
