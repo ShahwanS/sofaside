@@ -9,6 +9,9 @@ internal abstract partial class PageViewModel : ObservableObject
     [ObservableProperty]
     public partial double ScrollPosition { get; set; }
 
+    /// <summary>The page's play button, if it has one. It also shows how far an install is.</summary>
+    public virtual PlayButtonViewModel? PlayButton => null;
+
     /// <summary>The library or the running games changed.</summary>
     public virtual void Refresh()
     {

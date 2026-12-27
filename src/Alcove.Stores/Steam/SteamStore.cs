@@ -6,9 +6,11 @@ namespace Alcove.Stores.Steam;
 
 /// <summary>Reads Steam's own files: install manifests, play time and the artwork it already downloaded.</summary>
 /// <param name="folder">Where Steam is installed, or null when it isn't.</param>
-public sealed class SteamStore(string? folder) : IGameStore
+public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
 {
     private const int FullyInstalled = 4;
+    private const int Paused = 512;
+    private const int Started = 1024;
     private const string SharedRedistributables = "228980";
 
     public StoreId Id => StoreId.Steam;
@@ -49,9 +51,21 @@ public sealed class SteamStore(string? folder) : IGameStore
         return new StoreScan(Id, games) { PlayRecords = records };
     }
 
-[^
-]*
-=> LaunchTarget.Link("steam://rungameid/", game.StoreGameId);
+    /// <summary>The account that signed in last, or null when there is none.</summary>
+    public long? FindAccount() => folder is null ? null : SteamAccount.FindLatest(folder);
+
+    public IReadOnlyList<InstallProgress> FindInstalls() =>
+        folder is null
+            ? []
+            : LibraryFolders().SelectMany(FindManifests).Select(ReadInstall).OfType<InstallProgress>().ToList();
+
+    /// <summary>Asks Steam to stay in the background, so only the game appears.</summary>
+    public LaunchTarget? GetLaunchTarget(Game game)
+    {
+        var link = LaunchTarget.Link("steam://rungameid/", game.StoreGameId);
+        var program = Path.Combine(folder ?? "", "steam.exe");
+        return File.Exists(program) ? new LaunchTarget(program, $"-silent {link.Path}", folder) : link;
+    }
 
     public LaunchTarget? GetInstallTarget(Game game) => LaunchTarget.Link("steam://install/", game.StoreGameId);
 
@@ -61,19 +75,44 @@ public sealed class SteamStore(string? folder) : IGameStore
         return Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "appmanifest_*.acf") : [];
     }
 
-    private static FoundGame? ReadManifest(string path)
+    private static ValveData? ReadAppState(string path)
     {
-        ValveData? app;
         try
         {
-            app = ValveData.Parse(File.ReadAllText(path)).Find("AppState");
+            return ValveData.Parse(File.ReadAllText(path)).Find("AppState");
         }
         catch (InvalidDataException)
         {
             // Steam itself sometimes leaves one damaged manifest behind. The other games are still fine.
             return null;
         }
+    }
 
+    private static InstallProgress? ReadInstall(string path)
+    {
+        if (ReadAppState(path) is not { } app || app.Text("appid") is not { } id)
+        {
+            return null;
+        }
+
+        var state = app.Number("StateFlags");
+        if ((state & FullyInstalled) != 0 || (state & (Started | Paused)) == 0)
+        {
+            return null;
+        }
+
+        // Steam first downloads, then unpacks. Together they are the whole job.
+        var total = app.Number("BytesToDownload") + app.Number("BytesToStage");
+        var done = app.Number("BytesDownloaded") + app.Number("BytesStaged");
+        return new InstallProgress(
+            id,
+            total > 0 ? Math.Clamp((double)done / total, 0, 1) : null,
+            IsPaused: (state & Paused) != 0);
+    }
+
+    private static FoundGame? ReadManifest(string path)
+    {
+        var app = ReadAppState(path);
         if (app?.Text("appid") is not { } id || id == SharedRedistributables || app.Text("name") is not { } name)
         {
             return null;

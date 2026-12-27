@@ -1,6 +1,7 @@
 using Alcove.App.Playing;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
+using Alcove.Core.Stores;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -18,10 +19,17 @@ internal sealed partial class PlayButtonViewModel(Guid id, AppServices services,
         PlayState.Playing => "Playing now",
         PlayState.Starting => "Starting…",
         PlayState.NotInstalled => "Install",
+        PlayState.Installing => Describe(services.Installs.Find(Game)),
         _ => "Play",
     };
 
     public void Refresh() => OnPropertyChanged(nameof(Text));
+
+    private static string Describe(InstallProgress? install)
+    {
+        var word = install is { IsPaused: true } ? "Paused" : "Installing";
+        return install?.Fraction is { } fraction ? $"{word} {Math.Floor(fraction * 100)}%" : $"{word}…";
+    }
 
     [RelayCommand]
     private void Press()

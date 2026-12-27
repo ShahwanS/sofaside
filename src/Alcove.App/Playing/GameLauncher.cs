@@ -10,10 +10,14 @@ using Alcove.Infrastructure;
 namespace Alcove.App.Playing;
 
 /// <summary>Starts and installs games, and knows which ones are running.</summary>
-internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog sessions, LogFile log)
+internal sealed class GameLauncher(
+    IReadOnlyList<IGameStore> stores,
+    ISessionLog sessions,
+    InstallWatcher installs,
+    LogFile log)
 {
-    /// <summary>How long "Starting…" shows if the game never appears.</summary>
-    private static readonly TimeSpan PatienceWhileStarting = TimeSpan.FromSeconds(40);
+    /// <summary>How long "Starting…" shows if no game appears. Steam may have to start and sign in first.</summary>
+    private static readonly TimeSpan PatienceWhileStarting = TimeSpan.FromSeconds(90);
 
     private readonly Dictionary<Guid, DateTimeOffset> _starting = [];
     private IReadOnlySet<Guid> _playing = new HashSet<Guid>();
@@ -42,6 +46,7 @@ internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog
     {
         _ when _playing.Contains(game.Id) => PlayState.Playing,
         _ when _starting.ContainsKey(game.Id) => PlayState.Starting,
+        { IsInstalled: false } when installs.Find(game) is not null => PlayState.Installing,
         { IsInstalled: false } => PlayState.NotInstalled,
         _ => PlayState.Ready,
     };
@@ -51,6 +56,7 @@ internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog
     {
         PlayState.Ready => Play(game),
         PlayState.NotInstalled => Install(game),
+        PlayState.Installing => $"{StoreName(game.Store)} is installing {game.Name}. You can pause it there.",
         _ => null,
     };
 

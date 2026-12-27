@@ -38,6 +38,7 @@ internal sealed class AppServices : IDisposable
 
     private readonly SettingsStorage _settingsStorage;
     private readonly StorePages _storePages;
+    private readonly SteamStore _steam = new(SteamStore.Locate());
 
     public AppServices(AppFolders folders)
     {
@@ -54,7 +55,8 @@ internal sealed class AppServices : IDisposable
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
         Stores = CreateStores();
-        Launcher = new GameLauncher(Stores, Sessions, Log);
+        Installs = new InstallWatcher(Stores.OfType<IReportsInstalls>().ToList());
+        Launcher = new GameLauncher(Stores, Sessions, Installs, Log);
         Refresher = new LibraryRefresher(Stores, Log);
     }
 
@@ -71,6 +73,7 @@ internal sealed class AppServices : IDisposable
     public PictureFiles PictureFiles { get; }
     public PictureLoader Pictures { get; }
     public IReadOnlyList<IGameStore> Stores { get; }
+    public InstallWatcher Installs { get; }
     public GameLauncher Launcher { get; }
     public LibraryRefresher Refresher { get; }
     public Settings Settings { get; private set; }
@@ -138,9 +141,9 @@ internal sealed class AppServices : IDisposable
         }
     }
 
-    private static IReadOnlyList<IGameStore> CreateStores() =>
+    private IReadOnlyList<IGameStore> CreateStores() =>
     [
-        new SteamStore(SteamStore.Locate()),
+        _steam,
         new EpicStore(EpicStore.DefaultDataFolder),
         new GogStore(GogStore.ReadRegistry),
         new UbisoftStore(UbisoftStore.ReadRegistry, RegistryRecord.InstalledPrograms),

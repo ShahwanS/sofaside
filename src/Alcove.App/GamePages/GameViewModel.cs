@@ -99,9 +99,7 @@ internal sealed partial class GameViewModel : PageViewModel
     [ObservableProperty]
     public partial string? PlayedLately { get; private set; }
 
- Play;
-
-=> Play;
+    public override PlayButtonViewModel PlayButton => Play;
 
     public override void Refresh()
     {

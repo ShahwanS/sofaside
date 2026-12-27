@@ -1,3 +1,4 @@
+using Alcove.Core.Games;
 using Alcove.Core.Stores;
 using Alcove.Stores.Steam;
 
@@ -43,6 +44,38 @@ public sealed class SteamStoreTests : IDisposable
         WriteManifest(_steam, "1", "Game", stateFlags);
 
         Assert.Equal(expected, Assert.Single(Scan().Games).IsInstalled);
+    }
+
+    [Theory]
+    [InlineData(1026, 0.5, false)]
+    [InlineData(1538, 0.5, true)] // Paused.
+    [InlineData(1542, null, false)] // An update of a game that can already be played isn't an install.
+    [InlineData(2, null, false)] // Not started yet.
+    public void Reports_how_far_an_install_is(int stateFlags, double? expected, bool isPaused)
+    {
+        _steam.Write("steamapps/appmanifest_1.acf", $$"""
+            "AppState" { "appid" "1" "name" "Game" "StateFlags" "{{stateFlags}}"
+                "BytesToDownload" "100" "BytesDownloaded" "100" "BytesToStage" "300" "BytesStaged" "100" }
+            """);
+
+        var install = new SteamStore(_steam.Path).FindInstalls().SingleOrDefault();
+
+        Assert.Equal(expected, install?.Fraction);
+        Assert.Equal(isPaused, install?.IsPaused ?? false);
+    }
+
+    [Fact]
+    public void Starts_a_game_without_opening_the_steam_window()
+    {
+        WriteManifest(_steam, "620", "Portal 2", 4);
+        var game = new Game { Id = Guid.NewGuid(), Store = StoreId.Steam, StoreGameId = "620", Name = "Portal 2" };
+        Assert.True(new SteamStore(_steam.Path).GetLaunchTarget(game)!.IsLink);
+
+        var program = _steam.Write("steam.exe");
+        var target = new SteamStore(_steam.Path).GetLaunchTarget(game)!;
+
+        Assert.Equal(Path.GetFullPath(program), Path.GetFullPath(target.Path));
+        Assert.Equal("-silent steam://rungameid/620", target.Arguments);
     }
 
     [Fact]

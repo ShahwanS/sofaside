@@ -1,4 +1,3 @@
-using System.Globalization;
 using Alcove.Core.Stores;
 
 namespace Alcove.Stores.Steam;
@@ -9,17 +8,14 @@ namespace Alcove.Stores.Steam;
 /// </summary>
 internal sealed class SteamPlayRecords(string steamFolder)
 {
-    /// <summary>The difference between a public Steam id and the account number used for folder names.</summary>
-    private const long AccountIdOffset = 76561197960265728;
-
     public IReadOnlyDictionary<string, PlayRecord> Read()
     {
-        if (CurrentAccount() is not { } account)
+        if (SteamAccount.FindLatest(steamFolder) is not { } account)
         {
             return new Dictionary<string, PlayRecord>();
         }
 
-        var path = Path.Combine(steamFolder, "userdata", account, "config", "localconfig.vdf");
+        var path = Path.Combine(steamFolder, "userdata", SteamAccount.FolderName(account), "config", "localconfig.vdf");
         if (!File.Exists(path))
         {
             return new Dictionary<string, PlayRecord>();
@@ -38,19 +34,5 @@ internal sealed class SteamPlayRecords(string steamFolder)
         return new PlayRecord(
             TimeSpan.FromMinutes(app.Number("Playtime")),
             lastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(lastPlayed) : null);
-    }
-
-    private string? CurrentAccount()
-    {
-        var path = Path.Combine(steamFolder, "config", "loginusers.vdf");
-        var users = File.Exists(path) ? ValveData.Parse(File.ReadAllText(path)).Find("users")?.Children : null;
-        var latest = users?
-            .OrderByDescending(user => user.Value.Number("MostRecent"))
-            .ThenByDescending(user => user.Value.Number("Timestamp"))
-            .Select(user => user.Key)
-            .FirstOrDefault();
-        return long.TryParse(latest, out var steamId)
-            ? (steamId - AccountIdOffset).ToString(CultureInfo.InvariantCulture)
-            : null;
     }
 }

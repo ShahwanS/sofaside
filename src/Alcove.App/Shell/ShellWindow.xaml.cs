@@ -42,7 +42,11 @@ internal sealed partial class ShellWindow : Window
 
         _input = new DirectionalInput(this, OnGamepadCommand);
         _hoursTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = BetweenHourChecks };
-        _hoursTimer.Tick += (_, _) => RefreshHours(wasAway: false);
+        _hoursTimer.Tick += (_, _) =>
+        {
+            RefreshHours(wasAway: false);
+            CheckInstalls();
+        };
 
         shell.MessageShown += (_, message) => ShowMessage(message);
         shell.PropertyChanged += OnShellChanged;
@@ -179,8 +183,7 @@ internal sealed partial class ShellWindow : Window
         if (e.PropertyName == nameof(ShellViewModel.Page))
         {
             BarShade.Opacity = 0;
-            PageHost.Opacity = 0;
-            PageHost.FadeTo(1, 200);
+            PageHost.FadeIn(200);
         }
         else if (e.PropertyName == nameof(ShellViewModel.Screenshot))
         {
@@ -257,6 +260,22 @@ internal sealed partial class ShellWindow : Window
         {
             // The helper was writing for too long. The next check is seconds away.
             _services.Log.Write("Couldn't read the hours", problem);
+        }
+    }
+
+    private async void CheckInstalls()
+    {
+        try
+        {
+            await _shell.RefreshInstallsAsync(_closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The window was closed. Nothing to do.
+        }
+        catch (SqliteException problem)
+        {
+            _services.Log.Write("Couldn't save what the stores reported", problem);
         }
     }
 

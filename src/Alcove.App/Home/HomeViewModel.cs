@@ -57,6 +57,8 @@ internal sealed partial class HomeViewModel : PageViewModel
         Current?.Play.Refresh();
     }
 
+    public override PlayButtonViewModel? PlayButton => Current?.Play;
+
     private static (Guid, (string, Artwork, Artwork)) LookOf(Game game) => (game.Id, game.Look);
 
     private static IEnumerable<LibraryEntry> ChooseSpotlights(IReadOnlyList<LibraryEntry> library)

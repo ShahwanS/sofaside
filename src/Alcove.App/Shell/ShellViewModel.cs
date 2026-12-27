@@ -96,6 +96,20 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     }
 
     /// <summary>Called every few seconds while the window is visible.</summary>
+    public async Task RefreshInstallsAsync(CancellationToken cancellation)
+    {
+        switch (await _services.Installs.RefreshAsync())
+        {
+            case InstallChange.Games:
+                await RefreshLibraryAsync(cancellation);
+                break;
+            case InstallChange.Progress:
+                Page.PlayButton?.Refresh();
+                break;
+        }
+    }
+
+    /// <summary>Called every few seconds while the window is visible.</summary>
     /// <param name="wasAway">True after a break, when a game may have come and gone unnoticed.</param>
     public void RefreshHours(bool wasAway = false)
     {
