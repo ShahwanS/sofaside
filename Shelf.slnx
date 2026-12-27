@@ -7,6 +7,7 @@
     <Project Path="src/Shelf.Tracker/Shelf.Tracker.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Shelf.App.Tests/Shelf.App.Tests.csproj" />
     <Project Path="tests/Shelf.Architecture.Tests/Shelf.Architecture.Tests.csproj" />
     <Project Path="tests/Shelf.Core.Tests/Shelf.Core.Tests.csproj" />
     <Project Path="tests/Shelf.Infrastructure.Tests/Shelf.Infrastructure.Tests.csproj" />
