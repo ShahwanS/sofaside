@@ -63,6 +63,10 @@ internal sealed class TestApp : INavigator, IDisposable
     {
     }
 
+    public void ShowTrailers(IReadOnlyList<Trailer> trailers, int first)
+    {
+    }
+
     public void Say(string message) => Messages.Add(message);
 
     public void Dispose()

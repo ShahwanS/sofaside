@@ -87,11 +87,11 @@ internal sealed partial class ShellWindow : Window
             case Key.Escape when SearchBox.IsKeyboardFocused && _shell.Search.Length > 0:
                 _shell.Search = "";
                 break;
-            case Key.Left when _shell.Screenshot is { } screenshot:
-                screenshot.PreviousCommand.Execute(null);
+            case Key.Left when _shell.Viewer is { } viewer:
+                viewer.PreviousCommand.Execute(null);
                 break;
-            case Key.Right when _shell.Screenshot is { } screenshot:
-                screenshot.NextCommand.Execute(null);
+            case Key.Right when _shell.Viewer is { } viewer:
+                viewer.NextCommand.Execute(null);
                 break;
             case Key.Escape:
             case Key.Back when !isTyping:
@@ -184,10 +184,6 @@ internal sealed partial class ShellWindow : Window
         {
             BarShade.Opacity = 0;
             PageHost.FadeIn(200);
-        }
-        else if (e.PropertyName == nameof(ShellViewModel.Screenshot))
-        {
-            ScreenshotLayer.Visibility = _shell.Screenshot is null ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 

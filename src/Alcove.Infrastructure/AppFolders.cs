@@ -14,6 +14,7 @@ public sealed record AppFolders(string Data)
     public string Database => Path.Combine(Data, "alcove.db");
     public string Backups => Path.Combine(Data, "backups");
     public string Artwork => Path.Combine(Data, "art");
+    public string WebPlayer => Path.Combine(Data, "web");
     public string StorePages => Path.Combine(Data, "pages");
 
     public string LogFile(string program) => Path.Combine(Data, program + ".log");

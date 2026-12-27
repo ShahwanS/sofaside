@@ -13,6 +13,8 @@ using Alcove.App.Home;
 using Alcove.App.Input;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
 
 namespace Alcove.Screens;
 
@@ -42,6 +44,7 @@ internal sealed class Tour(
                 .First(e => e.Game.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
             shell.OpenGame(entry.Game.Id);
             await Capture("game-" + name);
+            await CheckTrailer((GameViewModel)shell.Page);
             ((GameViewModel)shell.Page).ToggleFavouriteCommand.Execute(null);
             await Capture("game-favourite-" + name);
             await Scroll(700, "game-lower-" + name);
@@ -96,6 +99,35 @@ internal sealed class Tour(
         }
 
         await Capture("home-next");
+    }
+
+    /// <summary>The video has to move, with sound, and the browser has to go away afterwards.</summary>
+    private async Task CheckTrailer(GameViewModel page)
+    {
+        if (page.Media.FirstOrDefault(item => item.IsTrailer) is not { } trailer)
+        {
+            return;
+        }
+
+        trailer.OpenCommand.Execute(null);
+        await Task.Delay(TimeSpan.FromSeconds(8));
+        var browser = FindAll<WebView2>(window).Single();
+        var state = await browser.ExecuteScriptAsync(
+            "(v => [v.currentTime, v.videoWidth, v.webkitAudioDecodedByteCount, v.error && v.error.message])"
+            + "(document.querySelector('video'))");
+        Console.WriteLine($"Trailer: seconds, width, sound, problem = {state}");
+        using (var file = File.Create(Path.Combine(output, "trailer.png")))
+        {
+            await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
+        }
+
+        await Capture("trailer-window");
+        shell.GoBackCommand.Execute(null);
+        await Task.Delay(200);
+        if (FindAll<WebView2>(window).Any())
+        {
+            throw new InvalidOperationException("The trailer player stayed open.");
+        }
     }
 
     /// <summary>A press on the arrow has to glide in small steps and end at the start of a cover.</summary>

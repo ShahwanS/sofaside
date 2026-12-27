@@ -88,12 +88,12 @@ public sealed class ShellTests : IDisposable
         var shell = new ShellViewModel(_app.Services);
         shell.OpenGame(_app.Find("Portal").Id);
         shell.ShowScreenshots(["a", "b"], 1);
-        shell.Screenshot!.NextCommand.Execute(null);
-        Assert.Equal("a", shell.Screenshot.Address);
+        shell.Viewer!.NextCommand.Execute(null);
+        Assert.Equal("a", shell.Viewer.Address);
 
         shell.GoBackCommand.Execute(null);
 
-        Assert.Null(shell.Screenshot);
+        Assert.Null(shell.Viewer);
         Assert.IsType<GameViewModel>(shell.Page);
     }
 

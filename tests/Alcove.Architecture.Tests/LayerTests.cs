@@ -20,7 +20,7 @@ public class LayerTests
         ["Alcove.Stores"] = [],
         ["Alcove.Infrastructure"] = ["Microsoft.Data.Sqlite"],
         ["Alcove.Tracker"] = [],
-        ["Alcove.App"] = ["CommunityToolkit.Mvvm"],
+        ["Alcove.App"] = ["CommunityToolkit.Mvvm", "Microsoft.Web.WebView2"],
     };
 
     public static TheoryData<string> Projects =>

@@ -5,6 +5,7 @@ using Alcove.App.Playing;
 using Alcove.App.Preferences;
 using Alcove.App.Shelves;
 using Alcove.App.Startup;
+using Alcove.Core.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -32,7 +33,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanGoBack))]
-    public partial ScreenshotViewModel? Screenshot { get; private set; }
+    public partial ViewerViewModel? Viewer { get; private set; }
 
     [ObservableProperty]
     public partial string Search { get; set; } = "";
@@ -43,7 +44,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public bool IsSettings => Page is SettingsViewModel;
 
-    public bool CanGoBack => _visited.Count > 0 || Screenshot is not null;
+    public bool CanGoBack => _visited.Count > 0 || Viewer is not null;
 
     public void OpenGame(Guid id)
     {
@@ -67,7 +68,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         ShowFiltered(new LibraryViewModel(_services, this) { Collection = collection });
 
     public void ShowScreenshots(IReadOnlyList<string> screenshots, int first) =>
-        Screenshot = new ScreenshotViewModel(screenshots, first);
+        Viewer = new ScreenshotViewModel(screenshots, first);
+
+    public void ShowTrailers(IReadOnlyList<Trailer> trailers, int first) =>
+        Viewer = new TrailerViewModel(trailers, first, _services.Folders.WebPlayer);
 
     public void Say(string message) => MessageShown?.Invoke(this, message);
 
@@ -140,9 +144,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [RelayCommand]
     public void GoBack()
     {
-        if (Screenshot is not null)
+        if (Viewer is not null)
         {
-            Screenshot = null;
+            Viewer = null;
         }
         else if (_visited.TryPop(out var previous))
         {
@@ -195,14 +199,14 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     private void GoTo(PageViewModel page)
     {
-        Screenshot = null;
+        Viewer = null;
         _visited.Push(Page);
         Page = page;
     }
 
     private void StartAt(PageViewModel page)
     {
-        Screenshot = null;
+        Viewer = null;
         _visited.Clear();
         Page = page;
         Search = "";

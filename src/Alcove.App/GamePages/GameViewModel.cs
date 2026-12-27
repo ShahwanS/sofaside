@@ -17,6 +17,7 @@ internal sealed partial class GameViewModel : PageViewModel
 {
     private const int SimilarGames = 14;
     private const int DaysShown = 14;
+    private const int TrailersShown = 3;
     private const double TallestBar = 60;
     private readonly AppServices _services;
     private readonly INavigator _navigator;
@@ -91,7 +92,11 @@ internal sealed partial class GameViewModel : PageViewModel
     public partial IReadOnlyList<TextBlockContent> About { get; private set; } = [];
 
     [ObservableProperty]
-    public partial IReadOnlyList<string> Screenshots { get; private set; } = [];
+    public partial IReadOnlyList<MediaViewModel> Media { get; private set; } = [];
+
+    /// <summary>For games without trailers of their own.</summary>
+    [ObservableProperty]
+    public partial bool CanSearchTrailers { get; private set; }
 
     [ObservableProperty]
     public partial IReadOnlyList<DayViewModel> Days { get; private set; } = [];
@@ -129,9 +134,24 @@ internal sealed partial class GameViewModel : PageViewModel
         Summary = page?.Summary;
         About = DescriptionParser.Parse(_entry.Game.OwnDetails.Description
             ?? DescriptionText.Choose(_entry.Game.Details.Description, page?.Details.Description, Summary));
-        Screenshots = page?.Screenshots ?? [];
+        ShowMedia(page);
         Background = ArtworkSources.Wide(_entry.Game, page);
         Logo = ArtworkSources.Logo(_entry.Game, page);
+    }
+
+    /// <summary>The first trailers, then the screenshots. The player itself goes through all trailers.</summary>
+    private void ShowMedia(StorePage? page)
+    {
+        var trailers = _services.Settings.LookUpGamesOnline ? page?.Trailers ?? [] : [];
+        var screenshots = page?.Screenshots ?? [];
+        Media =
+        [
+            .. trailers.Take(TrailersShown).Select((trailer, index) => new MediaViewModel(
+                trailer.Picture, trailer.Name, true, new RelayCommand(() => _navigator.ShowTrailers(trailers, index)))),
+            .. screenshots.Select((address, index) => new MediaViewModel(
+                address, "Screenshot", false, new RelayCommand(() => _navigator.ShowScreenshots(screenshots, index)))),
+        ];
+        CanSearchTrailers = trailers.Count == 0;
     }
 
     private void LoadDays()
@@ -176,10 +196,6 @@ internal sealed partial class GameViewModel : PageViewModel
         _services.Library.Update(Id, game => game with { IsHidden = true });
         _navigator.Say($"{Name} is hidden. You can bring it back in Settings.");
     }
-
-    [RelayCommand]
-    private void ShowScreenshot(string screenshot) =>
-        _navigator.ShowScreenshots(Screenshots, Screenshots.ToList().IndexOf(screenshot));
 
     [RelayCommand]
     private void Edit() => _navigator.EditGame(Id);

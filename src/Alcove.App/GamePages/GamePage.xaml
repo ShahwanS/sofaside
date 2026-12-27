@@ -64,14 +64,16 @@
               </Button.Style>
             </Button>
             <Button Content="Edit" Command="{Binding EditCommand}" Style="{StaticResource Chip}" />
-            <Button Content="Find trailers" Command="{Binding FindTrailersCommand}" Style="{StaticResource Chip}" />
+            <Button Content="Find trailers" Command="{Binding FindTrailersCommand}" Style="{StaticResource Chip}"
+                    ToolTip="Searches YouTube"
+                    Visibility="{Binding CanSearchTrailers, Converter={StaticResource VisibleWhenTrue}}" />
             <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Style="{StaticResource Chip}"
                     Visibility="{Binding HasFolder, Converter={StaticResource VisibleWhenTrue}}" />
             <Button Content="Hide this game" Command="{Binding HideCommand}" Style="{StaticResource Chip}" />
           </WrapPanel>
         </StackPanel>
 
-        <ItemsControl ItemsSource="{Binding Screenshots}" Tag="Screenshots">
+        <ItemsControl ItemsSource="{Binding Media}" Tag="Trailers and screenshots">
           <ItemsControl.Style>
             <Style TargetType="ItemsControl" BasedOn="{StaticResource GameStrip}">
               <Style.Triggers>
@@ -88,11 +90,18 @@
           </ItemsControl.ItemContainerStyle>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Button Command="{Binding DataContext.ShowScreenshotCommand, ElementName=Self}"
-                      CommandParameter="{Binding}" Style="{StaticResource QuietButton}" Padding="0"
-                      AutomationProperties.Name="Screenshot">
+              <Button Command="{Binding OpenCommand}" Style="{StaticResource QuietButton}" Padding="0"
+                      AutomationProperties.Name="{Binding Name}">
                 <Border Width="426" Height="240" CornerRadius="8" Background="{StaticResource Panel}">
-                  <controls:ScreenshotPicture Address="{Binding}" />
+                  <Grid>
+                    <controls:ScreenshotPicture Address="{Binding Picture}" />
+                    <Grid Width="68" Height="68" ToolTip="{Binding Name}"
+                          Visibility="{Binding IsTrailer, Converter={StaticResource VisibleWhenTrue}}">
+                      <Ellipse Fill="#B308080A" />
+                      <TextBlock Text="&#xF5B0;" Style="{StaticResource Icon}" FontSize="26"
+                                 Foreground="{StaticResource Text}" HorizontalAlignment="Center" />
+                    </Grid>
+                  </Grid>
                 </Border>
               </Button>
             </DataTemplate>
