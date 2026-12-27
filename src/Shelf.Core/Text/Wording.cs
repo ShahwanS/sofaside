@@ -1,0 +1,36 @@
+using System.Globalization;
+
+namespace Shelf.Core.Text;
+
+/// <summary>Says times and dates the way a person would.</summary>
+public static class Wording
+{
+    public static string PlayTime(TimeSpan played) => played switch
+    {
+        { TotalMinutes: < 1 } => "Not played yet",
+        { TotalHours: < 1 } => $"{(int)played.TotalMinutes} min",
+        { TotalHours: < 10 } => played.TotalHours.ToString("0.#", CultureInfo.InvariantCulture) + " hours",
+        _ => Math.Round(played.TotalHours).ToString("N0", CultureInfo.InvariantCulture) + " hours",
+    };
+
+    public static string Ago(DateTimeOffset? moment, DateTimeOffset now)
+    {
+        if (moment is not { } then)
+        {
+            return "Never";
+        }
+
+        var days = (now.LocalDateTime.Date - then.LocalDateTime.Date).Days;
+        return days switch
+        {
+            <= 0 => "Today",
+            1 => "Yesterday",
+            < 7 => $"{days} days ago",
+            < 14 => "Last week",
+            < 60 => $"{days / 7} weeks ago",
+            < 365 => $"{days / 30} months ago",
+            < 730 => "Over a year ago",
+            _ => $"{days / 365} years ago",
+        };
+    }
+}
