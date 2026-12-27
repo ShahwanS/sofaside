@@ -1,0 +1,192 @@
+using System.Globalization;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Shelf.App.Pictures;
+using Shelf.App.Playing;
+using Shelf.App.Startup;
+using Shelf.Core.Discovery;
+using Shelf.Core.Games;
+using Shelf.Core.Hours;
+using Shelf.Core.Text;
+
+namespace Shelf.App.GamePages;
+
+/// <summary>Everything about one game.</summary>
+internal sealed partial class GameViewModel : PageViewModel
+{
+    private const int SimilarGames = 14;
+    private const int DaysShown = 14;
+    private const int ShortestDescription = 200;
+    private const double TallestBar = 60;
+    private readonly AppServices _services;
+    private readonly INavigator _navigator;
+    private LibraryEntry _entry;
+
+    public GameViewModel(AppServices services, INavigator navigator, LibraryEntry entry)
+    {
+        _services = services;
+        _navigator = navigator;
+        _entry = entry;
+        Play = new PlayButtonViewModel(entry.Game, services.Launcher, navigator);
+        Similar = Taste.Similar(entry.Game, services.Library.Entries, SimilarGames)
+            .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar.Played), navigator))
+            .ToList();
+        Details = entry.Game.Details;
+        LoadDays();
+        _ = DescribeAsync();
+    }
+
+    public Guid Id => _entry.Game.Id;
+
+    public string Name => _entry.Game.Name;
+
+    public PlayButtonViewModel Play { get; }
+
+    public IReadOnlyList<GameCardViewModel> Similar { get; }
+
+    public IReadOnlyList<string?> Cover => ArtworkSources.Cover(_entry.Game);
+
+    public string Played => Wording.PlayTime(_entry.Played);
+
+    public string LastPlayed => _services.Launcher.StateOf(_entry.Game) == PlayState.Playing
+        ? "Right now"
+        : Wording.Ago(_entry.LastPlayed, DateTimeOffset.Now);
+
+    public bool IsFavourite => _entry.Game.IsFavourite;
+
+    public bool HasFolder => Directory.Exists(GameFolders.FolderOf(_entry.Game));
+
+    public string Facts => string.Join("   ·   ", new[]
+    {
+        _services.Launcher.StoreName(_entry.Game.Store),
+        Details.Released?.Year.ToString(CultureInfo.InvariantCulture),
+        Details.Developers.FirstOrDefault(),
+        Details.CriticScore is { } score ? $"{score} from critics" : null,
+    }.OfType<string>());
+
+    public string? MadeBy => Join(Details.Developers);
+
+    public string? PublishedBy => Join(Details.Publishers);
+
+    public string? Released => Details.Released?.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+
+    public string? Series => Join(Details.Series);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Facts), nameof(MadeBy), nameof(PublishedBy), nameof(Released), nameof(Series))]
+    public partial GameDetails Details { get; private set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<string?>? Background { get; private set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<string?>? Logo { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Summary { get; private set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TextBlockContent> About { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Screenshots { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<DayViewModel> Days { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string? PlayedLately { get; private set; }
+
+    public override void Refresh()
+    {
+        _entry = _services.Library.Find(Id) ?? _entry;
+        Play.Refresh();
+        LoadDays();
+        OnPropertyChanged(nameof(Played));
+        OnPropertyChanged(nameof(LastPlayed));
+    }
+
+    /// <summary>
+    /// The first one with something to say. Some stores describe a game with pictures, and only a footnote is text.
+    /// </summary>
+    private static IReadOnlyList<TextBlockContent> ChooseDescription(
+        params IReadOnlyList<TextBlockContent>[] choices) =>
+        choices.FirstOrDefault(blocks => LengthOf(blocks) >= ShortestDescription) ?? choices.MaxBy(LengthOf)!;
+
+    private static int LengthOf(IReadOnlyList<TextBlockContent> blocks) => blocks.Sum(block => block.Text.Length);
+
+    private static string? Join(IReadOnlyList<string> names) =>
+        names.Count > 0 ? string.Join(", ", names.Take(3)) : null;
+
+    private async Task DescribeAsync()
+    {
+        var page = await _services.FindStorePageAsync(_entry.Game);
+        Details = _entry.Game.Details.FillFrom(page?.Details ?? GameDetails.Empty);
+        Summary = page?.Summary;
+        About = ChooseDescription(
+            DescriptionParser.Parse(_entry.Game.Details.Description),
+            DescriptionParser.Parse(page?.Details.Description),
+            DescriptionParser.Parse(Summary));
+        Screenshots = page?.Screenshots ?? [];
+        Background = ArtworkSources.Wide(_entry.Game, page);
+        Logo = ArtworkSources.Logo(_entry.Game, page);
+    }
+
+    private void LoadDays()
+    {
+        var today = DateTime.Today;
+        var perDay = _services.Sessions.LoadSessions(Id, today.AddDays(1 - DaysShown))
+            .GroupBy(session => session.StartedAt.LocalDateTime.Date)
+            .ToDictionary(day => day.Key, day => TimeSpan.FromSeconds(day.Sum(s => s.Played.TotalSeconds)));
+        if (perDay.Count == 0)
+        {
+            return;
+        }
+
+        var longest = perDay.Values.Max();
+        PlayedLately = Wording.PlayTime(TimeSpan.FromSeconds(perDay.Values.Sum(played => played.TotalSeconds)));
+        Days = Enumerable.Range(1 - DaysShown, DaysShown)
+            .Select(offset => today.AddDays(offset))
+            .Select(day => ToBar(day, perDay.GetValueOrDefault(day), longest))
+            .ToList();
+    }
+
+    private static DayViewModel ToBar(DateTime day, TimeSpan played, TimeSpan longest)
+    {
+        var description = played > TimeSpan.Zero ? Wording.PlayTime(played) : "not played";
+        return new DayViewModel(
+            4 + (TallestBar * (played / longest)),
+            played > TimeSpan.Zero,
+            $"{day.ToString("ddd d MMM", CultureInfo.InvariantCulture)}: {description}");
+    }
+
+    [RelayCommand]
+    private void ToggleFavourite()
+    {
+        _services.Library.Update(Id, game => game with { IsFavourite = !game.IsFavourite });
+        _entry = _services.Library.Find(Id)!;
+        OnPropertyChanged(nameof(IsFavourite));
+    }
+
+    [RelayCommand]
+    private void Hide()
+    {
+        _services.Library.Update(Id, game => game with { IsHidden = true });
+        _navigator.Say($"{Name} is hidden. You can bring it back in Settings.");
+    }
+
+    [RelayCommand]
+    private void ShowScreenshot(string screenshot) =>
+        _navigator.ShowScreenshots(Screenshots, Screenshots.ToList().IndexOf(screenshot));
+
+    [RelayCommand]
+    private void ShowGenre(string genre) => _navigator.ShowGenre(genre);
+
+    [RelayCommand]
+    private void OpenFolder() => _services.Launcher.TryOpen(new LaunchTarget(GameFolders.FolderOf(_entry.Game)!));
+
+    [RelayCommand]
+    private void FindTrailers() => _services.Launcher.TryOpen(
+        LaunchTarget.Link("https://www.youtube.com/results?search_query=", Name + " game trailer"));
+}
