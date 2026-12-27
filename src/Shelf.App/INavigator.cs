@@ -1,0 +1,10 @@
+namespace Shelf.App;
+
+/// <summary>How pages send the user somewhere else without knowing each other.</summary>
+internal interface INavigator
+{
+    void OpenGame(Guid id);
+    void ShowGenre(string genre);
+    void ShowScreenshots(IReadOnlyList<string> screenshots, int first);
+    void Say(string message);
+}
