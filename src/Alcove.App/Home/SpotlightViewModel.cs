@@ -14,8 +14,6 @@ internal sealed partial class SpotlightViewModel(LibraryEntry entry, PlayButtonV
 
     public Game Game => entry.Game;
 
-    public IReadOnlyList<string?> Cover { get; } = ArtworkSources.Cover(entry.Game);
-
     public PlayButtonViewModel Play => play;
 
     public string History => (entry.IsStarted, entry.LastPlayed) switch

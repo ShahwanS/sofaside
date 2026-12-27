@@ -1,4 +1,4 @@
-<UserControl x:Class="Alcove.App.Home.HomePage" x:Name="Self"
+<UserControl x:Class="Alcove.App.Home.HomePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Alcove.App.Controls" Focusable="False">
@@ -6,49 +6,52 @@
     <Grid>
       <controls:Backdrop Sources="{Binding Current.Background}" Height="620" VerticalAlignment="Top" />
       <StackPanel>
-        <Grid Height="560">
-          <StackPanel Margin="56,90,56,40" VerticalAlignment="Bottom" HorizontalAlignment="Left">
-            <controls:GameTitle Text="{Binding Current.Name}" Logo="{Binding Current.Logo}" />
-            <TextBlock Text="{Binding Current.History}" Style="{StaticResource Secondary}" Margin="0,18,0,0" />
-            <TextBlock Text="{Binding Current.Summary}" Style="{StaticResource Lead}" FontSize="16" MaxWidth="560"
+        <Grid x:Name="Banner" Height="560" Background="Transparent">
+          <StackPanel x:Name="Words" DataContext="{Binding Current, NotifyOnTargetUpdated=True}"
+                      Binding.TargetUpdated="OnSpotlightChanged" Margin="56,90,56,40" VerticalAlignment="Bottom"
+                      HorizontalAlignment="Left">
+            <controls:GameTitle Text="{Binding Name}" Logo="{Binding Logo}" />
+            <TextBlock Text="{Binding History}" Style="{StaticResource Secondary}" Margin="0,18,0,0" />
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Lead}" FontSize="16" MaxWidth="560"
                        MaxHeight="78" TextTrimming="WordEllipsis" Margin="0,10,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-              <Button Content="{Binding Current.Play.Text}" Command="{Binding Current.Play.PressCommand}"
+              <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
                       Style="{StaticResource PlayButton}" />
-              <Button Content="See more" Command="{Binding Current.OpenCommand}" Style="{StaticResource Chip}"
+              <Button Content="See more" Command="{Binding OpenCommand}" Style="{StaticResource Chip}"
                       FontSize="16" Padding="24,13" Margin="12,0,0,0" />
             </StackPanel>
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding Spotlights}" Focusable="False" Margin="0,0,56,44"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Command="{Binding DataContext.SelectCommand, ElementName=Self}"
-                        CommandParameter="{Binding}" Style="{StaticResource QuietButton}" Padding="0"
-                        Margin="10,0,0,0" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
-                  <Border Width="62" Height="93" CornerRadius="8" BorderThickness="2"
-                          Background="{StaticResource Panel}">
-                    <Border.Style>
-                      <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="Transparent" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,56,44" HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom">
+            <ItemsControl ItemsSource="{Binding Spotlights}" Focusable="False" VerticalAlignment="Center"
+                          Margin="0,0,12,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Ellipse Width="8" Height="8" Margin="4,0">
+                    <Ellipse.Style>
+                      <Style TargetType="Ellipse">
+                        <Setter Property="Fill" Value="#4DFFFFFF" />
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                            <Setter Property="BorderBrush" Value="{StaticResource Text}" />
+                            <Setter Property="Fill" Value="{StaticResource Text}" />
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
-                    </Border.Style>
-                    <controls:Picture Sources="{Binding Cover}" Corner="6" />
-                  </Border>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+                    </Ellipse.Style>
+                  </Ellipse>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Command="{Binding PreviousCommand}" Style="{StaticResource Arrow}" Tag="&#xE76B;"
+                    Width="60" Height="60" AutomationProperties.Name="Previous game" />
+            <Button Command="{Binding NextCommand}" Style="{StaticResource Arrow}" Tag="&#xE76C;"
+                    Width="60" Height="60" AutomationProperties.Name="Next game" />
+          </StackPanel>
         </Grid>
         <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
           <ItemsControl.ItemTemplate>

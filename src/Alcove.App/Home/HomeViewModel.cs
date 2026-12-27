@@ -35,8 +35,7 @@ internal sealed partial class HomeViewModel : PageViewModel
     {
         var library = _services.Library.Entries;
         var rows = HomeRows.Build(library, DateTimeOffset.Now)
-            .Select(row => new HomeRowViewModel(row, _navigator))
-            .ToList();
+            .Select(row 
         if (rows.Count != Rows.Count || !rows.Zip(Rows).All(pair => pair.First.ShowsTheSameAs(pair.Second)))
         {
             Rows = rows;
@@ -52,10 +51,7 @@ internal sealed partial class HomeViewModel : PageViewModel
                     _navigator))
                 .ToList();
             Current = null;
-            if (Spotlights.Count > 0)
-            {
-                Select(Spotlights[0]);
-            }
+            Turn(1);
         }
 
         Current?.Play.Refresh();
@@ -78,6 +74,21 @@ internal sealed partial class HomeViewModel : PageViewModel
     }
 
     [RelayCommand]
+    private void Next() => Turn(1);
+
+    [RelayCommand]
+    private void Previous() => Turn(-1);
+
+    /// <summary>Goes round, so there is always a next game. Without a current one it begins at the first.</summary>
+    private void Turn(int step)
+    {
+        if (Spotlights.Count > 0)
+        {
+            var current = Current is null ? -1 : Spotlights.ToList().IndexOf(Current);
+            Select(Spotlights[(current + step + Spotlights.Count) % Spotlights.Count]);
+        }
+    }
+
     private void Select(SpotlightViewModel spotlight)
     {
         if (Current is not null)
@@ -85,12 +96,14 @@ internal sealed partial class HomeViewModel : PageViewModel
             Current.IsSelected = false;
         }
 
-        spotlight.IsSelected = true;
-        Current = spotlight;
+        // First the description: when it is already saved, the banner goes straight from one picture to the next.
         if (spotlight.Background is null)
         {
             _ = DescribeAsync(spotlight);
         }
+
+        spotlight.IsSelected = true;
+        Current = spotlight;
     }
 
     private async Task DescribeAsync(SpotlightViewModel spotlight) =>
