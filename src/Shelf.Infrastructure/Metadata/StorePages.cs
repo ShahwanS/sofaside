@@ -1,0 +1,103 @@
+using System.Globalization;
+using System.Text.Json;
+using Shelf.Core.Games;
+using Shelf.Core.Text;
+
+namespace Shelf.Infrastructure.Metadata;
+
+/// <summary>
+/// Descriptions and screenshots from Steam's public store pages, kept on disk. Only a game's title or Steam number
+/// is ever sent.
+/// </summary>
+public sealed class StorePages(string folder, HttpClient http, LogFile log)
+{
+    private const string Store = "https://store.steampowered.com/api";
+    private static readonly TimeSpan FreshFor = TimeSpan.FromDays(90);
+    private static readonly TimeSpan RetryUnknownAfter = TimeSpan.FromDays(14);
+
+    /// <summary>The saved page, or null when there is none or it is too old.</summary>
+    public StorePage? FindSaved(Game game)
+    {
+        try
+        {
+            var path = PathFor(game);
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            var page = Json.Read<StorePage>(File.ReadAllText(path));
+            var lifetime = page.SteamAppId is null ? RetryUnknownAfter : FreshFor;
+            return DateTimeOffset.Now - page.FetchedAt < lifetime ? page : null;
+        }
+        catch (Exception problem) when (problem is JsonException or IOException)
+        {
+            log.Write($"Saved page for {game.Name} is unreadable", problem);
+            return null;
+        }
+    }
+
+    /// <summary>The saved page or a new one. Null when Steam can't be reached.</summary>
+    public async Task<StorePage?> GetAsync(Game game, CancellationToken cancellation)
+    {
+        if (FindSaved(game) is { } saved)
+        {
+            return saved;
+        }
+
+        try
+        {
+            var appId = await FindAppIdAsync(game, cancellation).ConfigureAwait(false);
+            var page = appId is { } id
+                ? await FetchAsync(id, cancellation).ConfigureAwait(false)
+                : new StorePage();
+            page = page with { FetchedAt = DateTimeOffset.Now };
+
+            Directory.CreateDirectory(folder);
+            await File.WriteAllTextAsync(PathFor(game), JsonSerializer.Serialize(page, Json.Options), cancellation)
+                .ConfigureAwait(false);
+            return page;
+        }
+        catch (Exception problem) when (problem is HttpRequestException or JsonException or IOException
+            or KeyNotFoundException or InvalidOperationException
+            || (problem is TaskCanceledException && !cancellation.IsCancellationRequested))
+        {
+            log.Write($"Couldn't look up {game.Name}", problem);
+            return null;
+        }
+    }
+
+    private async Task<int?> FindAppIdAsync(Game game, CancellationToken cancellation)
+    {
+        if (game.Store == StoreId.Steam)
+        {
+            // Programs the user added to Steam by hand have longer numbers and no store page.
+            return int.TryParse(game.StoreGameId, CultureInfo.InvariantCulture, out var id) ? id : null;
+        }
+
+        var term = Uri.EscapeDataString(TitleMatcher.WithoutEdition(game.Name));
+        using var result = await ReadAsync($"{Store}/storesearch/?l=english&cc=US&term={term}", cancellation)
+            .ConfigureAwait(false);
+        var found = result.RootElement.GetProperty("items").EnumerateArray()
+            .Select(item => new SearchResult(item.GetProperty("id").GetInt32(), item.Text("name") ?? ""))
+            .ToList();
+        return TitleMatcher.FindMatch(game.Name, found, item => item.Name)?.Id;
+    }
+
+    private async Task<StorePage> FetchAsync(int appId, CancellationToken cancellation)
+    {
+        using var result = await ReadAsync($"{Store}/appdetails?l=english&appids={appId}", cancellation)
+            .ConfigureAwait(false);
+        var answer = result.RootElement.GetProperty(appId.ToString(CultureInfo.InvariantCulture));
+        return answer.GetProperty("success").GetBoolean()
+            ? StorePageParser.Parse(answer.GetProperty("data")) with { SteamAppId = appId }
+            : new StorePage { SteamAppId = appId };
+    }
+
+    private async Task<JsonDocument> ReadAsync(string address, CancellationToken cancellation) =>
+        JsonDocument.Parse(await http.GetStringAsync(address, cancellation).ConfigureAwait(false));
+
+    private string PathFor(Game game) => Path.Combine(folder, $"{game.Id}.json");
+
+    private sealed record SearchResult(int Id, string Name);
+}
