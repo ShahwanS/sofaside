@@ -28,7 +28,7 @@ internal sealed partial class GameViewModel : PageViewModel
         _services = services;
         _navigator = navigator;
         _entry = entry;
-        Play = new PlayButtonViewModel(entry.Game, services.Launcher, navigator);
+        Play = new PlayButtonViewModel(entry.Game.Id, services, navigator);
         Similar = Taste.Similar(entry.Game, services.Library.Entries, SimilarGames)
             .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar.Played), navigator))
             .ToList();

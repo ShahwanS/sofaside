@@ -43,10 +43,13 @@ internal sealed partial class HomeViewModel : PageViewModel
         }
 
         var spotlights = ChooseSpotlights(library).ToList();
-        if (!spotlights.Select(entry => entry.Game.Id).SequenceEqual(Spotlights.Select(shown => shown.Game.Id)))
+        if (!spotlights.Select(entry => LookOf(entry.Game)).SequenceEqual(Spotlights.Select(s => LookOf(s.Game))))
         {
             Spotlights = spotlights
-                .Select(entry => new SpotlightViewModel(entry, _services.Launcher, _navigator))
+                .Select(entry => new SpotlightViewModel(
+                    entry,
+                    new PlayButtonViewModel(entry.Game.Id, _services, _navigator),
+                    _navigator))
                 .ToList();
             Current = null;
             if (Spotlights.Count > 0)
@@ -57,6 +60,8 @@ internal sealed partial class HomeViewModel : PageViewModel
 
         Current?.Play.Refresh();
     }
+
+    private static (Guid, (string, Artwork, Artwork)) LookOf(Game game) => (game.Id, game.Look);
 
     private static IEnumerable<LibraryEntry> ChooseSpotlights(IReadOnlyList<LibraryEntry> library)
     {

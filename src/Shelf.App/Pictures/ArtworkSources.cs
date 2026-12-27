@@ -3,16 +3,20 @@ using Shelf.Core.Games;
 
 namespace Shelf.App.Pictures;
 
-/// <summary>Where to look for each kind of picture, best first. Steam's public artwork fills the gaps.</summary>
+/// <summary>
+/// Where to look for each kind of picture, best first: the user's own, then the store's. Steam's public artwork
+/// fills the gaps.
+/// </summary>
 internal static class ArtworkSources
 {
     public static IReadOnlyList<string?> Cover(Game game) =>
-        [game.Artwork.Cover, CoverOnSteam(SteamAppId(game, null))];
+        [game.OwnArtwork.Cover, game.Artwork.Cover, CoverOnSteam(SteamAppId(game, null))];
 
     public static string? CoverOnSteam(string? appId) => OnSteam(appId, "library_600x900_2x.jpg");
 
     public static IReadOnlyList<string?> Wide(Game game, StorePage? page) =>
     [
+        game.OwnArtwork.Background,
         OnSteam(SteamAppId(game, page), "library_hero.jpg"),
         game.Artwork.Background,
         page?.Background,

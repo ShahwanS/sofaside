@@ -23,8 +23,8 @@ internal sealed class HomeRowViewModel(HomeRow row, INavigator navigator)
     public bool ShowsTheSameAs(HomeRowViewModel other) =>
         Title == other.Title && Games.Select(Describe).SequenceEqual(other.Games.Select(Describe));
 
-    private static (Guid Id, string Note, string? Cover) Describe(GameCardViewModel card) =>
-        (card.Game.Id, card.Note, card.Game.Artwork.Cover);
+    private static (Guid Id, string Note, (string, Artwork, Artwork) Look) Describe(GameCardViewModel card) =>
+        (card.Game.Id, card.Note, card.Game.Look);
 
     private static string NoteFor(HomeRowKind kind, LibraryEntry entry) => kind switch
     {

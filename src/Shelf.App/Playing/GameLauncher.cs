@@ -54,6 +54,9 @@ internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog
         _ => null,
     };
 
+    /// <summary>Only a game's own program understands options. A store's launcher would misread them.</summary>
+    public bool TakesOptions(Game game) => FindLaunchTarget(game) is { } target && StartsGameItself(game, target);
+
     public bool TryOpen(LaunchTarget target)
     {
         try
@@ -67,6 +70,12 @@ internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog
             return false;
         }
     }
+
+    private static bool StartsGameItself(Game game, LaunchTarget target) =>
+        !target.IsLink
+        && (target == game.Launch
+            || (GameFolders.FolderOf(game) is { } folder
+                && target.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)));
 
     private static ProcessStartInfo ToStartInfo(LaunchTarget target)
     {
@@ -83,7 +92,8 @@ internal sealed class GameLauncher(IReadOnlyList<IGameStore> stores, ISessionLog
 
     private string? Play(Game game)
     {
-        if (FindLaunchTarget(game) is not { } target || !TryOpen(target))
+        if (FindLaunchTarget(game) is not { } target
+            || !TryOpen(StartsGameItself(game, target) ? target.With(game.ExtraOptions) : target))
         {
             return $"Couldn't start {game.Name}. Its files may have moved.";
         }

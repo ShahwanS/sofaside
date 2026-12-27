@@ -1,15 +1,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shelf.App.Playing;
+using Shelf.App.Startup;
 using Shelf.Core.Games;
 
 namespace Shelf.App;
 
 /// <summary>The button that plays or installs a game, and says when it is already running.</summary>
-internal sealed partial class PlayButtonViewModel(Game game, GameLauncher launcher, INavigator navigator)
+internal sealed partial class PlayButtonViewModel(Guid id, AppServices services, INavigator navigator)
     : ObservableObject
 {
-    public string Text => launcher.StateOf(game) switch
+    /// <summary>Looked up each time, because the user or a store may have changed the game since.</summary>
+    private Game Game => services.Library.Find(id)!.Game;
+
+    public string Text => services.Launcher.StateOf(Game) switch
     {
         PlayState.Playing => "Playing now",
         PlayState.Starting => "Starting…",
@@ -22,7 +26,7 @@ internal sealed partial class PlayButtonViewModel(Game game, GameLauncher launch
     [RelayCommand]
     private void Press()
     {
-        if (launcher.PlayOrInstall(game) is { } message)
+        if (services.Launcher.PlayOrInstall(Game) is { } message)
         {
             navigator.Say(message);
         }

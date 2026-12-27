@@ -1,14 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shelf.App.Pictures;
-using Shelf.App.Playing;
 using Shelf.Core.Games;
 using Shelf.Core.Text;
 
 namespace Shelf.App.Home;
 
 /// <summary>One of the games that take turns in the large banner.</summary>
-internal sealed partial class SpotlightViewModel(LibraryEntry entry, GameLauncher launcher, INavigator navigator)
+internal sealed partial class SpotlightViewModel(LibraryEntry entry, PlayButtonViewModel play, INavigator navigator)
     : ObservableObject
 {
     public string Name => entry.Game.Name;
@@ -17,7 +16,7 @@ internal sealed partial class SpotlightViewModel(LibraryEntry entry, GameLaunche
 
     public IReadOnlyList<string?> Cover { get; } = ArtworkSources.Cover(entry.Game);
 
-    public PlayButtonViewModel Play { get; } = new(entry.Game, launcher, navigator);
+    public PlayButtonViewModel Play => play;
 
     public string History => (entry.IsStarted, entry.LastPlayed) switch
     {
