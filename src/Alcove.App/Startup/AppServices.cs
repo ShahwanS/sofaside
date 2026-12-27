@@ -5,6 +5,7 @@ using System.Net.Http;
 using Alcove.App.Pictures;
 using Alcove.App.Playing;
 using Alcove.Core;
+using Alcove.Core.Discovery;
 using Alcove.Core.Games;
 using Alcove.Core.Hours;
 using Alcove.Core.Stores;
@@ -38,6 +39,7 @@ internal sealed class AppServices : IDisposable
 
     private readonly SettingsStorage _settingsStorage;
     private readonly StorePages _storePages;
+    private readonly SteamWishlist _wishlists;
     private readonly SteamStore _steam = new(SteamStore.Locate());
 
     public AppServices(AppFolders folders)
@@ -49,6 +51,7 @@ internal sealed class AppServices : IDisposable
         FinishRestore();
         _settingsStorage = new SettingsStorage(database);
         _storePages = new StorePages(folders.StorePages, _http, Log);
+        _wishlists = new SteamWishlist(folders.StorePages, _http, Log);
         Settings = _settingsStorage.Load();
         Sessions = new SessionLog(database);
         Library = new Library(new LibraryStorage(database), Sessions);
@@ -78,6 +81,9 @@ internal sealed class AppServices : IDisposable
     public LibraryRefresher Refresher { get; }
     public Settings Settings { get; private set; }
 
+    /// <summary>Empty until it was read, and when the user doesn't want anything looked up online.</summary>
+    public IReadOnlyList<Wish> Wishlist { get; private set; } = [];
+
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }
 
@@ -94,6 +100,36 @@ internal sealed class AppServices : IDisposable
     public async Task<StorePage?> FindStorePageAsync(Game game) =>
         _storePages.FindSaved(game)
         ?? (Settings.LookUpGamesOnline ? await _storePages.GetAsync(game, CancellationToken.None) : null);
+
+    /// <summary>Shows the saved wishlist at once and then asks Steam for the current one.</summary>
+    /// <param name="onChange">Called each time there is something new to show.</param>
+    /// <param name="cancellation">Stops the request.</param>
+    public async Task RefreshWishlistAsync(Action onChange, CancellationToken cancellation)
+    {
+        if (!Settings.LookUpGamesOnline || FindSteamAccount() is not { } account)
+        {
+            Show([]);
+            return;
+        }
+
+        if (Wishlist.Count == 0)
+        {
+            Show(_wishlists.LoadSaved(account));
+        }
+
+        // Windows may think the user lives elsewhere, but this is how they write dates and prices.
+        var country = new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName;
+        Show(await _wishlists.FetchAsync(account, country, cancellation) ?? Wishlist);
+
+        void Show(IReadOnlyList<Wish> wishes)
+        {
+            if (!wishes.SequenceEqual(Wishlist))
+            {
+                Wishlist = wishes;
+                onChange();
+            }
+        }
+    }
 
     public void ForgetStorePage(Game game) => _storePages.Forget(game);
 
@@ -138,6 +174,19 @@ internal sealed class AppServices : IDisposable
         {
             // The library from before is still there, so open that. The backup waits for the next start.
             Log.Write("Couldn't restore the backup", problem);
+        }
+    }
+
+    private long? FindSteamAccount()
+    {
+        try
+        {
+            return _steam.FindAccount();
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            Log.Write("Couldn't read which Steam account is in use", problem);
+            return null;
         }
     }
 

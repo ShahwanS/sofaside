@@ -4,9 +4,17 @@ using Alcove.Core.Text;
 
 namespace Alcove.App.Home;
 
-internal sealed class HomeRowViewModel(HomeRow row, INavigator navigator)
+/// <summary>A titled strip of covers.</summary>
+internal sealed record HomeRowViewModel(string Title, IReadOnlyList<CardViewModel> Games)
 {
-    public string Title => row.Kind switch
+    public static HomeRowViewModel From(HomeRow row, INavigator navigator) => new(
+        TitleOf(row),
+        row.Entries.Select(entry => new GameCardViewModel(entry, NoteFor(row.Kind, entry), navigator)).ToList());
+
+    public bool ShowsTheSameAs(HomeRowViewModel other) =>
+        Title == other.Title && Games.Select(card => card.Look).SequenceEqual(other.Games.Select(card => card.Look));
+
+    private static string TitleOf(HomeRow row) => row.Kind switch
     {
         HomeRowKind.MostPlayed => "Most played",
         HomeRowKind.JumpBackIn => "Jump back in",
@@ -16,15 +24,6 @@ internal sealed class HomeRowViewModel(HomeRow row, INavigator navigator)
         HomeRowKind.HighlyRated => "Highly rated, still waiting for you",
         _ => "Been a while",
     };
-
-    public IReadOnlyList<GameCardViewModel> Games { get; } =
-        row.Entries.Select(entry => new GameCardViewModel(entry, NoteFor(row.Kind, entry), navigator)).ToList();
-
-    public bool ShowsTheSameAs(HomeRowViewModel other) =>
-        Title == other.Title && Games.Select(Describe).SequenceEqual(other.Games.Select(Describe));
-
-    private static (Guid Id, string Note, (string, Artwork, Artwork) Look) Describe(GameCardViewModel card) =>
-        (card.Game.Id, card.Note, card.Game.Look);
 
     private static string NoteFor(HomeRowKind kind, LibraryEntry entry) => kind switch
     {

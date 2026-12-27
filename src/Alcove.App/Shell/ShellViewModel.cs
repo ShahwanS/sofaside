@@ -89,6 +89,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
             Page.Refresh();
         }
 
+        await _services.RefreshWishlistAsync(() => Page.Refresh(), cancellation);
         if (await _services.FindMissingCoversAsync(cancellation))
         {
             Page.Refresh();

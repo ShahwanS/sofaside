@@ -64,7 +64,7 @@
     </Setter>
   </Style>
 
-  <DataTemplate DataType="{x:Type app:GameCardViewModel}">
+  <DataTemplate DataType="{x:Type app:CardViewModel}">
     <Button Style="{StaticResource GameCardButton}" Command="{Binding OpenCommand}"
             AutomationProperties.Name="{Binding Name}" />
   </DataTemplate>

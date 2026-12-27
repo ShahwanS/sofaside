@@ -34,8 +34,7 @@ internal sealed partial class HomeViewModel : PageViewModel
     public override void Refresh()
     {
         var library = _services.Library.Entries;
-        var rows = HomeRows.Build(library, DateTimeOffset.Now)
-            .Select(row 
+        var rows = BuildRows(library);
         if (rows.Count != Rows.Count || !rows.Zip(Rows).All(pair => pair.First.ShowsTheSameAs(pair.Second)))
         {
             Rows = rows;
@@ -58,6 +57,23 @@ internal sealed partial class HomeViewModel : PageViewModel
     }
 
     public override PlayButtonViewModel? PlayButton => Current?.Play;
+
+    /// <summary>The wishlist comes second: the most played games always stay on top.</summary>
+    private List<HomeRowViewModel> BuildRows(IReadOnlyList<LibraryEntry> library)
+    {
+        var rows = HomeRows.Build(library, DateTimeOffset.Now)
+            .Select(row => HomeRowViewModel.From(row, _navigator))
+            .ToList();
+        if (_services.Wishlist.Count > 0)
+        {
+            var wishes = _services.Wishlist
+                .Select(wish => new WishCardViewModel(wish, _services.Launcher, _navigator))
+                .ToList();
+            rows.Insert(Math.Min(1, rows.Count), new HomeRowViewModel("Your Steam wishlist", wishes));
+        }
+
+        return rows;
+    }
 
     private static (Guid, (string, Artwork, Artwork)) LookOf(Game game) => (game.Id, game.Look);
 

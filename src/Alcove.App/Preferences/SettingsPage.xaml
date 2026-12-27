@@ -82,7 +82,7 @@
 
       <TextBlock Text="Library" Style="{StaticResource Group}" />
       <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}"
-                              Tag="Descriptions and pictures from public store pages. Sends only the game's name.">
+                              Tag="Details, pictures and your wishlist from Steam. Sends game names and your Steam ID.">
         <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
                   AutomationProperties.Name="Look games up online" />
       </HeaderedContentControl>
