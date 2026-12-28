@@ -63,14 +63,19 @@
                 </Style>
               </Button.Style>
             </Button>
-            <Button Content="Edit" Command="{Binding EditCommand}" Style="{StaticResource Chip}" />
-            <Button Content="Find trailers" Command="{Binding FindTrailersCommand}" Style="{StaticResource Chip}"
-                    ToolTip="Searches YouTube"
-                    Visibility="{Binding CanSearchTrailers, Converter={StaticResource VisibleWhenTrue}}" />
-            <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Style="{StaticResource Chip}"
-                    Visibility="{Binding HasFolder, Converter={StaticResource VisibleWhenTrue}}" />
-            <Button Content="Remove" Command="{Binding RemoveCommand}"
-                    ToolTip="Takes it out of your library. Nothing is uninstalled." Style="{StaticResource Chip}" />
+            <controls:MenuButton Content="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="16"
+                                 Style="{StaticResource Chip}" ToolTip="More" AutomationProperties.Name="More">
+              <controls:MenuButton.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Edit" Command="{Binding EditCommand}" />
+                  <MenuItem Header="Find trailers on YouTube" Command="{Binding FindTrailersCommand}"
+                            Visibility="{Binding CanSearchTrailers, Converter={StaticResource VisibleWhenTrue}}" />
+                  <MenuItem Header="Open folder" Command="{Binding OpenFolderCommand}"
+                            Visibility="{Binding HasFolder, Converter={StaticResource VisibleWhenTrue}}" />
+                  <MenuItem Header="Remove from library" Command="{Binding RemoveCommand}" />
+                </ContextMenu>
+              </controls:MenuButton.ContextMenu>
+            </controls:MenuButton>
           </WrapPanel>
         </StackPanel>
 
@@ -82,11 +87,23 @@
             <ColumnDefinition Width="*" MaxWidth="760" />
             <ColumnDefinition Width="396" />
           </Grid.ColumnDefinitions>
-          <StackPanel>
+          <StackPanel Visibility="{Binding HasMoreToTell, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="About" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
             <controls:LongText Blocks="{Binding About}" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Margin="56,0,0,0">
+          <StackPanel>
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Margin" Value="56,0,0,0" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasMoreToTell}" Value="False">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Margin" Value="0" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
             <StackPanel Margin="0,0,0,24">
               <StackPanel.Style>
                 <Style TargetType="StackPanel">

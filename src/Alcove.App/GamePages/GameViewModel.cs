@@ -88,7 +88,11 @@ internal sealed partial class GameViewModel : PageViewModel
     public partial string? Summary { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMoreToTell))]
     public partial IReadOnlyList<TextBlockContent> About { get; private set; } = [];
+
+    /// <summary>False when the description only repeats the line at the top.</summary>
+    public bool HasMoreToTell => About is not [var only] || only.Text != Summary;
 
     [ObservableProperty]
     public partial IReadOnlyList<MediaViewModel> Media { get; private set; } = [];
