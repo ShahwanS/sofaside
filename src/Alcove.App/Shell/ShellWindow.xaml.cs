@@ -21,7 +21,7 @@ namespace Alcove.App.Shell;
 /// </summary>
 internal sealed partial class ShellWindow : Window
 {
-    private const double BarShadeDistance = 160;
+    private const double BarShadeDistance = 32;
     private static readonly TimeSpan BetweenHourChecks = TimeSpan.FromSeconds(3);
 
     private readonly ShellViewModel _shell;
@@ -199,7 +199,7 @@ internal sealed partial class ShellWindow : Window
     {
         if (e.OriginalSource is SmoothScrollViewer { IsSideways: false } page)
         {
-            BarShade.Opacity = Math.Clamp(page.VerticalOffset / BarShadeDistance, 0, 0.96);
+            BarShade.Opacity = Math.Clamp(page.VerticalOffset / BarShadeDistance, 0, 1);
         }
     }
 
