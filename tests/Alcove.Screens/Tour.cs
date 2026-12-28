@@ -101,6 +101,7 @@ internal sealed class Tour(
     /// <summary>Works on a copy: the tour puts a few games in made-up collections.</summary>
     private async Task CaptureCollections()
     {
+        await AddGamesCheck.RunAsync(shell, Capture);
         var chosen = services.Library.Entries.OrderByDescending(entry => entry.Played).Take(9).ToList();
         foreach (var (index, entry) in chosen.Index())
         {

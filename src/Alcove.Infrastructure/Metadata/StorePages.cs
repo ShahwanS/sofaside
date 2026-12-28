@@ -79,6 +79,23 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
         }
     }
 
+    /// <summary>How Steam writes a title, or null when it doesn't sell such a game.</summary>
+    public async Task<string?> FindTitleAsync(string name, CancellationToken cancellation)
+    {
+        try
+        {
+            var found = await SearchAsync(name, cancellation).ConfigureAwait(false);
+            return TitleMatcher.FindMatch(name, found, item => item.Name)?.Name;
+        }
+        catch (Exception problem) when (problem is HttpRequestException or JsonException or KeyNotFoundException
+            or InvalidOperationException
+            || (problem is TaskCanceledException && !cancellation.IsCancellationRequested))
+        {
+            log.Write($"Couldn't look up the title {name}", problem);
+            return null;
+        }
+    }
+
     private static bool IsFresh(StorePage page) => page.SteamAppId is null
         ? DateTimeOffset.Now - page.FetchedAt < RetryUnknownAfter
         : DateTimeOffset.Now - page.FetchedAt < FreshFor && page.Trailers is not null;
@@ -91,13 +108,18 @@ public sealed class StorePages(string folder, HttpClient http, LogFile log)
             return int.TryParse(game.StoreGameId, CultureInfo.InvariantCulture, out var id) ? id : null;
         }
 
-        var term = Uri.EscapeDataString(TitleMatcher.WithoutEdition(game.Name));
+        var found = await SearchAsync(game.Name, cancellation).ConfigureAwait(false);
+        return TitleMatcher.FindMatch(game.Name, found, item => item.Name)?.Id;
+    }
+
+    private async Task<List<SearchResult>> SearchAsync(string name, CancellationToken cancellation)
+    {
+        var term = Uri.EscapeDataString(TitleMatcher.WithoutEdition(name));
         using var result = await ReadAsync($"{Store}/storesearch/?l=english&cc=US&term={term}", cancellation)
             .ConfigureAwait(false);
-        var found = result.RootElement.GetProperty("items").EnumerateArray()
+        return result.RootElement.GetProperty("items").EnumerateArray()
             .Select(item => new SearchResult(item.GetProperty("id").GetInt32(), item.Text("name") ?? ""))
             .ToList();
-        return TitleMatcher.FindMatch(game.Name, found, item => item.Name)?.Id;
     }
 
     private async Task<StorePage> FetchAsync(int appId, CancellationToken cancellation)

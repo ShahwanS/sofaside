@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:Alcove.App.Controls"
         xmlns:local="clr-namespace:Alcove.App.Shell"
         xmlns:home="clr-namespace:Alcove.App.Home"
+        xmlns:adding="clr-namespace:Alcove.App.Adding"
         xmlns:editing="clr-namespace:Alcove.App.Editing"
         xmlns:shelves="clr-namespace:Alcove.App.Shelves"
         xmlns:games="clr-namespace:Alcove.App.GamePages"
@@ -28,6 +29,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type editing:EditGameViewModel}">
       <editing:EditGamePage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type adding:AddGamesViewModel}">
+      <adding:AddGamesPage />
     </DataTemplate>
     <DataTemplate DataType="{x:Type preferences:SettingsViewModel}">
       <preferences:SettingsPage />

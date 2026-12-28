@@ -49,6 +49,10 @@ internal sealed class TestApp : INavigator, IDisposable
     {
     }
 
+    public void AddGames()
+    {
+    }
+
     public void ShowGenre(string genre)
     {
     }

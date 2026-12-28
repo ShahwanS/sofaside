@@ -106,12 +106,12 @@ public sealed class DatabaseTests : IDisposable
     public void Settings_start_with_the_defaults_and_are_remembered()
     {
         var storage = new SettingsStorage(_database);
-        Assert.Equal(new Settings(), storage.Load());
+        Assert.Equivalent(new Settings(), storage.Load());
 
         var changed = new Settings { InstalledOnly = true, Window = new WindowPlacement(1, 2, 3, 4, true) };
         storage.Save(changed);
 
-        Assert.Equal(changed, new SettingsStorage(new AlcoveDatabase(_database.FilePath)).Load());
+        Assert.Equivalent(changed, new SettingsStorage(new AlcoveDatabase(_database.FilePath)).Load());
     }
 
     [Fact]

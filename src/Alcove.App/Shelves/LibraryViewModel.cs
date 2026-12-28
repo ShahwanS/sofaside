@@ -2,12 +2,9 @@ using Alcove.App.Controls;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
 using Alcove.Core.Ordering;
-using Alcove.Core.Stores;
 using Alcove.Core.Text;
-using Alcove.Stores.Manual;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 
 namespace Alcove.App.Shelves;
 
@@ -59,11 +56,19 @@ internal sealed partial class LibraryViewModel : PageViewModel
 
     public StoreTabViewModel Everything => _everything;
 
+    public string AddText => _services.NewGames.Count switch
+    {
+        0 => "Add games",
+        1 => "Add 1 new game",
+        var count => $"Add {count} new games",
+    };
+
     public double CoverWidth => _services.Settings.CoverWidth;
 
     public override void Refresh()
     {
         Tabs = BuildTabs();
+        OnPropertyChanged(nameof(AddText));
         Fill();
     }
 
@@ -106,28 +111,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
     private void ClearGenre() => Genre = null;
 
     [RelayCommand]
-    private async Task AddGameAsync()
-    {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Choose the program that starts the game",
-            Filter = "Programs (*.exe)|*.exe",
-            DereferenceLinks = true,
-        };
-        if (dialog.ShowDialog() != true)
-        {
-            return;
-        }
-
-        var game = ManualStore.FromProgram(dialog.FileName);
-        _services.Library.Apply(new StoreScan(StoreId.Manual, [game], ListsAllInstalled: false));
-        Refresh();
-        _navigator.Say($"Added {game.Name}.");
-        if (await _services.FindMissingCoversAsync(CancellationToken.None))
-        {
-            Refresh();
-        }
-    }
+    private void AddGames() => _navigator.AddGames();
 
     private ReorderableList<StoreTabViewModel> BuildTabs()
     {
@@ -208,7 +192,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
 
     private string DescribeNothing() => (Search.Trim(), _services.Library.Entries.Count) switch
     {
-        (_, 0) => "No games yet. Install one from any store, or add one with the button above.",
+        (_, 0) => "No games yet. Install one from any store, or add your own with the button above.",
         ("", _) => "No games match these filters. Turn off Installed only, or pick another store.",
         (var search, _) => $"Nothing called “{search}” in your library.",
     };

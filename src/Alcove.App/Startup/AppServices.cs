@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using Alcove.App.Accounts;
+using Alcove.App.Adding;
 using Alcove.App.Pictures;
 using Alcove.App.Playing;
 using Alcove.Core;
@@ -63,6 +64,7 @@ internal sealed class AppServices : IDisposable
         Installs = new InstallWatcher(Stores.OfType<IReportsInstalls>().ToList());
         Launcher = new GameLauncher(Stores, Sessions, Installs, Log);
         Refresher = new LibraryRefresher(Stores, Log);
+        NewGames = new NewGames(this, Log);
     }
 
     public event EventHandler? SettingsChanged;
@@ -82,6 +84,7 @@ internal sealed class AppServices : IDisposable
     public InstallWatcher Installs { get; }
     public GameLauncher Launcher { get; }
     public LibraryRefresher Refresher { get; }
+    public NewGames NewGames { get; }
     public Settings Settings { get; private set; }
 
     /// <summary>Empty until it was read, and when the user doesn't want anything looked up online.</summary>
@@ -148,6 +151,9 @@ internal sealed class AppServices : IDisposable
             Launcher.TryOpen(steam);
         }
     }
+
+    public Task<string?> FindTitleAsync(string name, CancellationToken cancellation) =>
+        _storePages.FindTitleAsync(name, cancellation);
 
     public void ForgetStorePage(Game game) => _storePages.Forget(game);
 

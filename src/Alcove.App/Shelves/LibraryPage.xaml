@@ -49,7 +49,8 @@
               <TextBlock Text="Installed only" />
             </StackPanel>
           </controls:ChoiceButton>
-          <Button Content="Add a game" Command="{Binding AddGameCommand}" Style="{StaticResource QuietButton}" />
+          <Button Content="{Binding AddText}" Command="{Binding AddGamesCommand}"
+                  Style="{StaticResource QuietButton}" />
         </WrapPanel>
         <controls:ChoiceButton DataContext="{Binding Everything}" Style="{StaticResource Tab}" />
         <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" controls:DragToReorder.IsOn="True"

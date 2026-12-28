@@ -1,3 +1,4 @@
+using Alcove.App.Adding;
 using Alcove.App.Editing;
 using Alcove.App.GamePages;
 using Alcove.App.Home;
@@ -62,6 +63,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         }
     }
 
+    public void AddGames() => GoTo(new AddGamesViewModel(_services, this));
+
     public void ShowGenre(string genre) => ShowFiltered(new LibraryViewModel(_services, this) { Genre = genre });
 
     public void ShowCollection(string collection) =>
@@ -86,6 +89,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
         ShowChanges();
         await AddOwnedGamesAsync(cancellation);
+        await FindNewGamesAsync(cancellation);
         await _services.RefreshWishlistAsync(() => Page.Refresh(), cancellation);
         if (await _services.FindMissingCoversAsync(cancellation))
         {
@@ -108,6 +112,20 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         }
 
         ShowChanges();
+    }
+
+    private async Task FindNewGamesAsync(CancellationToken cancellation)
+    {
+        if (!await _services.NewGames.RefreshAsync(cancellation))
+        {
+            return;
+        }
+
+        Page.Refresh();
+        if (Page is not AddGamesViewModel)
+        {
+            Say("There are new games in your folders. Add them from the library.");
+        }
     }
 
     private void ShowChanges()
