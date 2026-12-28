@@ -16,4 +16,26 @@ public sealed record StoreScan(StoreId Store, IReadOnlyList<FoundGame> Games, bo
     /// </summary>
     public IReadOnlyDictionary<string, PlayRecord> PlayRecords { get; init; } =
         new Dictionary<string, PlayRecord>();
+
+    /// <summary>
+    /// Adds what the user's account says. This PC knows best what is installed, the account knows what is owned.
+    /// </summary>
+    public StoreScan WithOwned(IReadOnlyList<FoundGame> owned)
+    {
+        var games = Games.ToDictionary(game => game.StoreGameId, StringComparer.OrdinalIgnoreCase);
+        foreach (var game in owned)
+        {
+            games[game.StoreGameId] = games.TryGetValue(game.StoreGameId, out var here)
+                ? here with
+                {
+                    Details = here.Details.FillFrom(game.Details),
+                    Artwork = here.Artwork.FillFrom(game.Artwork),
+                    Played = here.Played ?? game.Played,
+                    LastPlayed = here.LastPlayed ?? game.LastPlayed,
+                }
+                : game;
+        }
+
+        return this with { Games = games.Values.ToList() };
+    }
 }
