@@ -28,6 +28,11 @@
                   <Style TargetType="ContentPresenter">
                     <Setter Property="Width" Value="236" />
                     <Setter Property="Margin" Value="0,0,24,28" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsWide}" Value="True">
+                        <Setter Property="Width" Value="292" />
+                      </DataTrigger>
+                    </Style.Triggers>
                   </Style>
                 </ItemsControl.ItemContainerStyle>
               </ItemsControl>

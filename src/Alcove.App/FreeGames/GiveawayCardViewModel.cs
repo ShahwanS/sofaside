@@ -11,6 +11,9 @@ internal sealed class GiveawayCardViewModel(
 
     public override string Note => note;
 
+    /// <summary>The list of other shops only has banners.</summary>
+    public override bool IsWide => giveaway.Shop is not null;
+
     public override bool IsDimmed => isOwned;
 
     public override IReadOnlyList<string?> Cover { get; } = [giveaway.Cover];

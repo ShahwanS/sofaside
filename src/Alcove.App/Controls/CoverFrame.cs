@@ -3,14 +3,28 @@ using System.Windows.Controls;
 
 namespace Alcove.App.Controls;
 
-/// <summary>Keeps its content in the 2:3 shape of a game cover, whatever width it gets.</summary>
+/// <summary>Keeps its content in the shape of a game cover, whatever width it gets.</summary>
 internal sealed class CoverFrame : Decorator
 {
-    private const double HeightPerWidth = 1.5;
+    private const double Tall = 3d / 2;
+    private const double Wide = 215d / 460;
+
+    public static readonly DependencyProperty IsWideProperty = DependencyProperty.Register(
+        nameof(IsWide),
+        typeof(bool),
+        typeof(CoverFrame),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+    /// <summary>The shape of a shop's banner, for games without a real cover.</summary>
+    public bool IsWide
+    {
+        get => (bool)GetValue(IsWideProperty);
+        set => SetValue(IsWideProperty, value);
+    }
 
     protected override Size MeasureOverride(Size constraint)
     {
-        var size = new Size(constraint.Width, constraint.Width * HeightPerWidth);
+        var size = new Size(constraint.Width, constraint.Width * (IsWide ? Wide : Tall));
         Child?.Measure(size);
         return size;
     }

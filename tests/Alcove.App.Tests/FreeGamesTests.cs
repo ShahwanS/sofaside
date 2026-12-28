@@ -63,6 +63,8 @@ public sealed class FreeGamesTests : IDisposable
 
         var card = Assert.Single(page.Groups[1].Games);
         Assert.StartsWith("itch.io, until tomorrow", card.Note, StringComparison.Ordinal);
+        Assert.True(card.IsWide);
+        Assert.False(page.Groups[0].Games.Single().IsWide);
     }
 
     [Fact]

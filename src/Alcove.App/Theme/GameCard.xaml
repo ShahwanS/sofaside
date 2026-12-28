@@ -18,7 +18,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <StackPanel>
-            <controls:CoverFrame x:Name="Frame" RenderTransformOrigin="0.5,0.5">
+            <controls:CoverFrame x:Name="Frame" IsWide="{Binding IsWide}" RenderTransformOrigin="0.5,0.5">
               <Grid>
                 <Border Background="{StaticResource Panel}" CornerRadius="8">
                   <TextBlock x:Name="Placeholder" Text="{Binding Name}" Style="{StaticResource Secondary}"

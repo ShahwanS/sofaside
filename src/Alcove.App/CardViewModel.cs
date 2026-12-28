@@ -12,6 +12,9 @@ internal abstract partial class CardViewModel : ObservableObject
 
     public abstract IReadOnlyList<string?> Cover { get; }
 
+    /// <summary>True when its picture is a wide banner instead of a cover.</summary>
+    public virtual bool IsWide => false;
+
     /// <summary>Held back, as the library does for games that aren't installed.</summary>
     public virtual bool IsDimmed => false;
 
