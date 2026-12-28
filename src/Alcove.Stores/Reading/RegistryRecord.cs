@@ -11,14 +11,24 @@ public sealed record RegistryRecord(string Name, IReadOnlyDictionary<string, str
     public string? this[string value] =>
         Values.TryGetValue(value, out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
 
-    /// <summary>Windows' own uninstall list. Every store registers its games there as 32-bit programs.</summary>
-    public static IReadOnlyList<RegistryRecord> InstalledPrograms() => ReadChildren(UninstallPath);
+    /// <summary>
+    /// Windows' own uninstall list. It has three parts: 32-bit programs, 64-bit programs and those of this user only.
+    /// </summary>
+    public static IReadOnlyList<RegistryRecord> InstalledPrograms() =>
+    [
+        .. ReadChildren(UninstallPath),
+        .. ReadChildren(UninstallPath, RegistryHive.LocalMachine, RegistryView.Registry64),
+        .. ReadChildren(UninstallPath, RegistryHive.CurrentUser, RegistryView.Default),
+    ];
 
     /// <summary>Reads each key below a machine-wide 32-bit path. Empty when the path doesn't exist.</summary>
-    public static IReadOnlyList<RegistryRecord> ReadChildren(string path)
+    public static IReadOnlyList<RegistryRecord> ReadChildren(string path) =>
+        ReadChildren(path, RegistryHive.LocalMachine, RegistryView.Registry32);
+
+    private static List<RegistryRecord> ReadChildren(string path, RegistryHive hive, RegistryView view)
     {
-        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
-        using var parent = machine.OpenSubKey(path);
+        using var root = RegistryKey.OpenBaseKey(hive, view);
+        using var parent = root.OpenSubKey(path);
         if (parent is null)
         {
             return [];

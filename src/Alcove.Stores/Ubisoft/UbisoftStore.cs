@@ -18,7 +18,7 @@ public sealed class UbisoftStore(
 
     public StoreScan? Scan(CancellationToken cancellation)
     {
-        var names = readPrograms().ToDictionary(program => program.Name, program => program["DisplayName"]);
+        var names = readPrograms().ToLookup(program => program.Name, program => program["DisplayName"]);
         return new StoreScan(
             Id,
             readInstalls()
@@ -26,7 +26,7 @@ public sealed class UbisoftStore(
                 .Select(install => new FoundGame
                 {
                     StoreGameId = install.Name,
-                    Name = names.GetValueOrDefault("Uplay Install " + install.Name)
+                    Name = names["Uplay Install " + install.Name].FirstOrDefault()
                         ?? FolderName(install["InstallDir"]!),
                     IsInstalled = true,
                     InstallFolder = Path.GetFullPath(install["InstallDir"]!),

@@ -1,0 +1,55 @@
+using System.Text.RegularExpressions;
+using Alcove.Core.Games;
+using Alcove.Core.Stores;
+using Alcove.Stores.Reading;
+
+namespace Alcove.Stores.Riot;
+
+/// <summary>Finds Riot's games by their entries in Windows' uninstall list, which also say how to start them.</summary>
+public sealed partial class RiotStore(Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+{
+    public StoreId Id => StoreId.Riot;
+
+    public string DisplayName => "Riot Games";
+
+    public StoreScan? Scan(CancellationToken cancellation) => new(
+        Id,
+        Products()
+            .Where(product => Directory.Exists(product.Record["InstallLocation"]))
+            .Select(product => new FoundGame
+            {
+                StoreGameId = product.Id,
+                Name = product.Record["DisplayName"] ?? product.Id,
+                IsInstalled = true,
+                InstallFolder = Path.GetFullPath(product.Record["InstallLocation"]!),
+            })
+            .ToList());
+
+    public LaunchTarget? GetLaunchTarget(Game game) => Products()
+        .Where(product => product.Id == game.StoreGameId)
+        .Select(product => new LaunchTarget(
+            product.Client,
+            $"--launch-product={product.Name} --launch-patchline={product.Version}"))
+        .FirstOrDefault();
+
+    /// <summary>Riot's client has no link of its own, so its games are installed from there by hand.</summary>
+    public LaunchTarget? GetInstallTarget(Game game) => null;
+
+    private IEnumerable<Product> Products() =>
+        from record in readPrograms()
+        let match = UninstallCommand().Match(record["UninstallString"] ?? "")
+        where match.Success
+        select new Product(
+            record, match.Groups["client"].Value, match.Groups["name"].Value, match.Groups["version"].Value);
+
+    /// <summary>The client itself has an entry too, but without a version.</summary>
+    [GeneratedRegex(
+        @"^""(?<client>[^""]+)"" --uninstall-product=(?<name>\S+) --uninstall-patchline=(?<version>\S+)",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex UninstallCommand();
+
+    private sealed record Product(RegistryRecord Record, string Client, string Name, string Version)
+    {
+        public string Id => $"{Name}.{Version}";
+    }
+}

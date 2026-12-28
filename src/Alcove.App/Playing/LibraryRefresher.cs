@@ -1,8 +1,10 @@
 using System.IO;
 using System.Security;
 using System.Text.Json;
+using System.Xml;
 using Alcove.Core.Stores;
 using Alcove.Infrastructure;
+using Microsoft.Data.Sqlite;
 
 namespace Alcove.App.Playing;
 
@@ -17,8 +19,26 @@ internal sealed record StoreResult(IGameStore Store, StoreScan? Scan, bool Faile
 /// </summary>
 internal sealed class LibraryRefresher(IReadOnlyList<IGameStore> stores, LogFile log)
 {
-    public Task<StoreResult[]> ReadAllAsync(CancellationToken cancellation) =>
-        Task.WhenAll(stores.Select(store => Task.Run(() => Read(store, cancellation), cancellation)));
+    public async Task<IReadOnlyList<StoreResult>> ReadAllAsync(CancellationToken cancellation) =>
+        WithoutRepeats(await Task.WhenAll(
+            stores.Select(store => Task.Run(() => Read(store, cancellation), cancellation))));
+
+    /// <summary>
+    /// A game bought on Steam or Epic can also show up in its publisher's launcher. Only the first store keeps it.
+    /// </summary>
+    internal static IReadOnlyList<StoreResult> WithoutRepeats(IEnumerable<StoreResult> results)
+    {
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return results.Select(result => result.Scan is { } scan
+                ? result with { Scan = scan with { Games = scan.Games.Where(IsNew).ToList() } }
+                : result)
+            .ToList();
+
+        bool IsNew(FoundGame game) =>
+            !game.IsInstalled
+            || game.InstallFolder is not { } folder
+            || folders.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)));
+    }
 
     private StoreResult Read(IGameStore store, CancellationToken cancellation)
     {
@@ -27,7 +47,8 @@ internal sealed class LibraryRefresher(IReadOnlyList<IGameStore> stores, LogFile
             return new StoreResult(store, store.Scan(cancellation), Failed: false);
         }
         catch (Exception problem) when (problem is IOException or InvalidDataException or JsonException
-            or UnauthorizedAccessException or SecurityException or InvalidOperationException or ArgumentException)
+            or XmlException or SqliteException or UnauthorizedAccessException or SecurityException
+            or InvalidOperationException or ArgumentException)
         {
             log.Write($"Couldn't read {store.DisplayName}", problem);
             return new StoreResult(store, null, Failed: true);

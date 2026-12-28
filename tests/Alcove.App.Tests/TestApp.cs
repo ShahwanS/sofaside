@@ -3,6 +3,7 @@ using Alcove.App.Startup;
 using Alcove.Core.Games;
 using Alcove.Core.Stores;
 using Alcove.Infrastructure;
+using Alcove.Stores.Reading;
 
 namespace Alcove.App.Tests;
 
@@ -16,6 +17,9 @@ internal sealed class TestApp : INavigator, IDisposable
         Services = Open();
         Services.ChangeSettings(settings => settings with { LookUpGamesOnline = false });
     }
+
+    /// <summary>What Windows says is installed.</summary>
+    public List<RegistryRecord> Programs { get; } = [];
 
     public AppServices Services { get; private set; }
     public List<string> Messages { get; } = [];
@@ -82,5 +86,5 @@ internal sealed class TestApp : INavigator, IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
-    private AppServices Open() => new(new AppFolders(_folder));
+    private AppServices Open() => new(new AppFolders(_folder)) { InstalledPrograms = () => Programs };
 }

@@ -7,7 +7,7 @@ using Alcove.Stores.Manual;
 
 namespace Alcove.App.Adding;
 
-/// <summary>Games in the user's own folders that aren't in the library yet.</summary>
+/// <summary>Games that no store knows, and that aren't in the library yet.</summary>
 internal sealed class NewGames(AppServices services, LogFile log)
 {
     /// <summary>Steam's spelling of a title, so each folder is looked up only once.</summary>
@@ -31,15 +31,26 @@ internal sealed class NewGames(AppServices services, LogFile log)
             .ToList();
         try
         {
-            var found = await Task.Run(() => FolderScanner.Find(roots, known, cancellation), cancellation);
+            var found = await Task.Run(() => Find(roots, known, cancellation), cancellation);
             Found = await NameLikeSteamAsync(found, cancellation);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
-            log.Write("Couldn't look for games in your folders", problem);
+            log.Write("Couldn't look for new games", problem);
         }
 
         return Found.Any(game => game.LooksLikeGame && !before.Contains(game.Folder));
+    }
+
+    /// <summary>In the folders the user chose, and among the programs Windows says are installed.</summary>
+    private List<FolderGame> Find(
+        IReadOnlyList<string> roots,
+        IReadOnlyCollection<string> known,
+        CancellationToken cancellation)
+    {
+        var inFolders = FolderScanner.Find(roots, known, cancellation);
+        var seen = known.Concat(inFolders.Select(game => game.Folder)).ToList();
+        return [.. inFolders, .. InstalledGames.Find(services.InstalledPrograms(), seen, cancellation)];
     }
 
     private async Task<IReadOnlyList<FolderGame>> NameLikeSteamAsync(

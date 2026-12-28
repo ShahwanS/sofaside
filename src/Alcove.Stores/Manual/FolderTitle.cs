@@ -20,7 +20,7 @@ public static partial class FolderTitle
 
     /// <summary>A version or the name of a download site, and everything after it.</summary>
     [GeneratedRegex(
-        @"\s+(v\d+([ .]\d+)*[a-z]?|build\s*\d+|\S*(repack|ankergames|steamrip)).*$",
+        @"\s+((version\s+)?v\d+([ .]\d+)*[a-z]?|build\s*\d+|\S*(repack|ankergames|steamrip)).*$",
         RegexOptions.IgnoreCase)]
     private static partial Regex Version();
 

@@ -17,13 +17,10 @@ using Alcove.Infrastructure.Database;
 using Alcove.Infrastructure.Metadata;
 using Alcove.Infrastructure.Pictures;
 using Alcove.Infrastructure.Processes;
-using Alcove.Stores.BattleNet;
 using Alcove.Stores.Epic;
 using Alcove.Stores.Gog;
-using Alcove.Stores.Manual;
 using Alcove.Stores.Reading;
 using Alcove.Stores.Steam;
-using Alcove.Stores.Ubisoft;
 using Microsoft.Data.Sqlite;
 
 namespace Alcove.App.Startup;
@@ -60,7 +57,7 @@ internal sealed class AppServices : IDisposable
         Library = new Library(new LibraryStorage(database), Sessions);
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
-        Stores = CreateStores();
+        Stores = KnownStores.Create(_steam);
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
             [new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http)], Log);
@@ -96,6 +93,9 @@ internal sealed class AppServices : IDisposable
 
     /// <summary>Empty until it was read, and when the user doesn't want anything looked up online.</summary>
     public IReadOnlyList<Wish> Wishlist { get; private set; } = [];
+
+    /// <summary>What Windows says is installed. Tests bring their own list.</summary>
+    public Func<IReadOnlyList<RegistryRecord>> InstalledPrograms { get; init; } = RegistryRecord.InstalledPrograms;
 
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }
@@ -226,14 +226,4 @@ internal sealed class AppServices : IDisposable
         ],
         new SignInKeys(Folders.SignInKeys, Log),
         Log);
-
-    private IReadOnlyList<IGameStore> CreateStores() =>
-    [
-        _steam,
-        new EpicStore(EpicStore.DefaultDataFolder),
-        new GogStore(GogStore.ReadRegistry),
-        new UbisoftStore(UbisoftStore.ReadRegistry, RegistryRecord.InstalledPrograms),
-        new BattleNetStore(RegistryRecord.InstalledPrograms),
-        new ManualStore(),
-    ];
 }

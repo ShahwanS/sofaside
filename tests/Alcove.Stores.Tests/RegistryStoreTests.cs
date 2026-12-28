@@ -1,9 +1,9 @@
 using Alcove.Core.Games;
-using Alcove.Core.Stores;
 using Alcove.Stores.BattleNet;
 using Alcove.Stores.Gog;
 using Alcove.Stores.Reading;
 using Alcove.Stores.Ubisoft;
+using static Alcove.Stores.Tests.StoreSamples;
 
 namespace Alcove.Stores.Tests;
 
@@ -80,24 +80,11 @@ public sealed class RegistryStoreTests : IDisposable
             store.GetLaunchTarget(InstalledGame(StoreId.BattleNet, "Pro")));
     }
 
-    private static RegistryRecord Record(string name, params (string Key, string Value)[] values) =>
-        new(name, values.ToDictionary(value => value.Key, value => value.Value, StringComparer.OrdinalIgnoreCase));
-
-    private static StoreScan Scan(IGameStore store) => store.Scan(CancellationToken.None)!;
-
     private RegistryRecord Blizzard(string name, string code) => Record(
         name,
         ("DisplayName", name),
         ("InstallLocation", _disk.Path),
         ("UninstallString", $@"""C:\Battle.net\Agent\Blizzard Uninstaller.exe"" --lang=enUS --uid={code} --x"));
 
-    private Game InstalledGame(StoreId store, string id) => new()
-    {
-        Id = Guid.NewGuid(),
-        Store = store,
-        StoreGameId = id,
-        Name = "Game",
-        IsInstalled = true,
-        InstallFolder = _disk.Path,
-    };
+    private Game InstalledGame(StoreId store, string id) => InstalledIn(_disk.Path, store, id);
 }

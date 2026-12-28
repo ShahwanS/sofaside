@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Alcove.Core.Games;
 using Alcove.Core.Text;
 
 namespace Alcove.Stores.Manual;
@@ -16,6 +17,14 @@ public static partial class FolderScanner
         MaxRecursionDepth = 4,
         IgnoreInaccessible = true,
         AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint,
+    };
+
+    private static readonly EnumerationOptions NearTheTop = new()
+    {
+        RecurseSubdirectories = true,
+        MaxRecursionDepth = 2,
+        IgnoreInaccessible = true,
+        AttributesToSkip = Deep.AttributesToSkip,
     };
 
     private static readonly EnumerationOptions Shallow = new()
@@ -52,9 +61,30 @@ public static partial class FolderScanner
         return found.DistinctBy(game => game.Folder, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>
+    /// Looks at one folder that may be a game. Only near the top at first, because most programs aren't games and some
+    /// of them are huge.
+    /// </summary>
+    /// <returns>Null when it is known already, or isn't surely a game.</returns>
+    internal static FolderGame? Look(string path, IReadOnlyCollection<string> known)
+    {
+        var folder = new DirectoryInfo(path);
+        return folder.Exists
+            && !known.Any(other => Overlap(other, folder.FullName))
+            && folder.EnumerateFiles("*", NearTheTop).Any(file => GameFile().IsMatch(file.Name))
+                ? Describe(folder)
+                : null;
+    }
+
     /// <summary>The program that most likely starts the game in this folder.</summary>
     public static string? FindProgram(string gameFolder) =>
         Directory.Exists(gameFolder) ? Describe(new DirectoryInfo(gameFolder))?.Program : null;
+
+    /// <summary>Starts the game with its own program. Null when there is none, like for a browser game.</summary>
+    public static LaunchTarget? FindLaunchTarget(string? gameFolder) =>
+        gameFolder is not null && FindProgram(gameFolder) is { } program
+            ? new LaunchTarget(program, WorkingFolder: Path.GetDirectoryName(program))
+            : null;
 
     private static bool Overlap(string a, string b)
     {
@@ -133,7 +163,8 @@ public static partial class FolderScanner
     /// <summary>Windows' own folders and stores, whose games are found through the store.</summary>
     [GeneratedRegex(
         @"^(windows(apps)?|program files.*|programdata|users|\$.*|system volume information|xboxgames|steam(library)?"
-        + @"|epic games|gog galaxy|battle\.net|riot games|ubisoft.*|ea (games|desktop)|playnite|alcove)$",
+        + @"|epic games|gog galaxy|battle\.net|riot games|rockstar games|amazon games|ubisoft.*|ea (games|desktop)"
+        + @"|humble app|itch|playnite|alcove)$",
         RegexOptions.IgnoreCase)]
     private static partial Regex OtherFolder();
 }

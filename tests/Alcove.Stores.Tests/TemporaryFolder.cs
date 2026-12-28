@@ -1,9 +1,10 @@
 namespace Alcove.Stores.Tests;
 
 /// <summary>A folder that stands in for a store's own files, deleted when the test ends.</summary>
-internal sealed class TemporaryFolder : IDisposable
+internal sealed class TemporaryFolder(string? parent = null) : IDisposable
 {
-    public string Path { get; } = Directory.CreateTempSubdirectory("alcove-tests-").FullName;
+    public string Path { get; } = Directory.CreateDirectory(System.IO.Path.Combine(
+        parent ?? System.IO.Path.GetTempPath(), "alcove-tests-" + Guid.NewGuid().ToString("N"))).FullName;
 
     public string Write(string relativePath, string content = "")
     {

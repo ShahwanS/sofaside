@@ -161,7 +161,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         Page.Refresh();
         if (Page is not AddGamesViewModel)
         {
-            Say("There are new games in your folders. Add them from the library.");
+            Say("Found games that aren't in your library yet. Add them from there.");
         }
     }
 
