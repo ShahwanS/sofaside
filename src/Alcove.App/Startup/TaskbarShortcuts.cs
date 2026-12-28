@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Shell;
+using Alcove.App.Playing;
 using Alcove.Core.Games;
 using Alcove.Core.Hours;
 using Alcove.Infrastructure;
@@ -14,8 +15,7 @@ namespace Alcove.App.Startup;
 /// </summary>
 /// <param name="program">Alcove's own program.</param>
 /// <param name="options">What Alcove always has to be started with.</param>
-/// <param name="log">For problems while looking for icons.</param>
-internal sealed class TaskbarShortcuts(string program, string options, LogFile log)
+internal sealed class TaskbarShortcuts(string program, string options)
 {
     private const int MostGames = 6;
 
@@ -40,7 +40,7 @@ internal sealed class TaskbarShortcuts(string program, string options, LogFile l
         _shown = games;
         foreach (var game in games.Where(game => !_icons.ContainsKey(game.Id)))
         {
-            _icons[game.Id] = await Task.Run(() => FindIcon(game));
+            _icons[game.Id] = await Task.Run(() => GamePrograms.Find(game) ?? program);
         }
 
         var menu = new JumpList();
@@ -61,21 +61,4 @@ internal sealed class TaskbarShortcuts(string program, string options, LogFile l
         IconResourcePath = icon,
     };
 
-    /// <summary>Windows takes icons from programs, so this looks for the game's own.</summary>
-    private string FindIcon(Game game)
-    {
-        try
-        {
-            return game.Launch is { IsLink: false } launch && File.Exists(launch.Path)
-                ? launch.Path
-                : GameFolders.FolderOf(game) is { } folder && FolderScanner.FindProgram(folder) is { } found
-                    ? found
-                    : program;
-        }
-        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
-        {
-            log.Write($"Couldn't find an icon for {game.Name}", problem);
-            return program;
-        }
-    }
 }

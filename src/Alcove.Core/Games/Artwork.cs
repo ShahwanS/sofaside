@@ -5,7 +5,10 @@ public sealed record Artwork(string? Cover = null, string? Background = null, st
 {
     public static readonly Artwork None = new();
 
+    /// <summary>A cover that Alcove drew itself, used until there is a real one.</summary>
+    public string? Drawn { get; init; }
+
     /// <summary>Keeps every picture already known and takes the missing ones from <paramref name="other"/>.</summary>
     public Artwork FillFrom(Artwork other) =>
-        new(Cover ?? other.Cover, Background ?? other.Background, Logo ?? other.Logo);
+        new(Cover ?? other.Cover, Background ?? other.Background, Logo ?? other.Logo) { Drawn = Drawn ?? other.Drawn };
 }

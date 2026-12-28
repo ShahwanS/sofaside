@@ -1,12 +1,18 @@
 using System.Globalization;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
+using Alcove.App.Playing;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
+using Alcove.Stores.Gog;
 
 namespace Alcove.App.Pictures;
 
-/// <summary>Finds covers for games whose store has none on this PC.</summary>
+/// <summary>
+/// Gives every game a cover. For one that has none, it asks the game's own store, then Steam, GOG and Microsoft by
+/// name. When nobody knows the game, Alcove draws a cover itself and asks again another time.
+/// </summary>
 internal sealed class MissingCovers(AppServices services)
 {
     /// <returns>True when a cover was found.</returns>
@@ -16,22 +22,28 @@ internal sealed class MissingCovers(AppServices services)
         var games = services.Library.Entries.Select(entry => entry.Game).Where(game => game.Artwork.Cover is null);
         foreach (var game in games)
         {
-            if (cancellation.IsCancellationRequested || !services.Settings.LookUpGamesOnline)
+            if (cancellation.IsCancellationRequested)
             {
                 break;
             }
 
-            foundAny |= await DescribeAsync(game, cancellation) || await BorrowFromSteamAsync(game);
+            foundAny |= (services.Settings.LookUpGamesOnline && await LookUpAsync(game, cancellation)) || Draw(game);
         }
 
         return foundAny;
     }
 
-    private async Task<bool> DescribeAsync(Game game, CancellationToken cancellation)
+    private async Task<bool> LookUpAsync(Game game, CancellationToken cancellation) =>
+        await TryAsync(game, () => services.DescribeAsync(game, cancellation))
+        || await BorrowFromSteamAsync(game)
+        || await TryAsync(game, () => services.GogCatalog.FindByNameAsync(game.Name, cancellation))
+        || await TryAsync(game, () => services.Microsoft.FindByNameAsync(game.Name, cancellation));
+
+    private async Task<bool> TryAsync(Game game, Func<Task<GameDescription?>> ask)
     {
         try
         {
-            if (await services.DescribeAsync(game, cancellation) is not { Artwork.Cover: not null } found)
+            if (await ask() is not { Artwork.Cover: not null } found)
             {
                 return false;
             }
@@ -64,5 +76,27 @@ internal sealed class MissingCovers(AppServices services)
         services.Library.Update(
             game.Id, current => current with { Artwork = current.Artwork with { Cover = cover } });
         return true;
+    }
+
+    /// <returns>True when there is a new one.</returns>
+    private bool Draw(Game game)
+    {
+        if (game.Artwork.Drawn is not null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var drawn = services.PictureFiles.Keep(DrawnCover.Draw(game.Name, GamePrograms.Find(game)));
+            services.Library.Update(
+                game.Id, current => current with { Artwork = current.Artwork with { Drawn = drawn } });
+            return true;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            services.Log.Write($"Couldn't draw a cover for {game.Name}", problem);
+            return false;
+        }
     }
 }

@@ -5,12 +5,12 @@ namespace Alcove.App.Pictures;
 
 /// <summary>
 /// Where to look for each kind of picture, best first: the user's own, then the store's. Steam's public artwork
-/// fills the gaps.
+/// fills the gaps, and a cover that Alcove drew is better than none.
 /// </summary>
 internal static class ArtworkSources
 {
     public static IReadOnlyList<string?> Cover(Game game) =>
-        [game.OwnArtwork.Cover, game.Artwork.Cover, CoverOnSteam(SteamAppId(game, null))];
+        [game.OwnArtwork.Cover, game.Artwork.Cover, CoverOnSteam(SteamAppId(game, null)), game.Artwork.Drawn];
 
     public static string? CoverOnSteam(string? appId) => SteamPictures.Find(appId, SteamPictures.Cover);
 

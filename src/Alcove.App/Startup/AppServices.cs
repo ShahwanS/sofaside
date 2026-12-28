@@ -54,7 +54,6 @@ internal sealed class AppServices : IDisposable
     private readonly StorePages _storePages;
     private readonly SteamWishlist _wishlists;
     private readonly GamesDatabase _descriptions;
-    private readonly MicrosoftCatalog _microsoft;
     private readonly SteamStore _steam = new(SteamStore.Locate());
 
     public AppServices(AppFolders folders)
@@ -75,7 +74,8 @@ internal sealed class AppServices : IDisposable
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
         Stores = KnownStores.Create(_steam);
         _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
-        _microsoft = new MicrosoftCatalog(_http, Path.Combine(folders.Catalogue, "microsoft"));
+        GogCatalog = new GogCatalog(_http, Path.Combine(folders.Catalogue, "gog-names"));
+        Microsoft = new MicrosoftCatalog(_http, Path.Combine(folders.Catalogue, "microsoft"));
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
             [
@@ -112,6 +112,8 @@ internal sealed class AppServices : IDisposable
     public YearBook YearBook { get; }
     public Library Library { get; }
     public PictureFiles PictureFiles { get; }
+    public GogCatalog GogCatalog { get; }
+    public MicrosoftCatalog Microsoft { get; }
     public PictureLoader Pictures { get; }
     public IReadOnlyList<IGameStore> Stores { get; }
     public StoreAccounts Accounts { get; }
@@ -189,7 +191,7 @@ internal sealed class AppServices : IDisposable
         game.Store == StoreId.Riot
             ? _descriptions.FindAsync("riot", RiotStore.NameInDatabase(game), cancellation)
             : game.Store == StoreId.Xbox
-                ? _microsoft.FindAsync(game.StoreGameId, cancellation)
+                ? Microsoft.FindAsync(game.StoreGameId, cancellation)
                 : Task.FromResult<GameDescription?>(null);
 
     public Task<string?> FindTitleAsync(string name, CancellationToken cancellation) =>

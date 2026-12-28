@@ -1,3 +1,4 @@
+using Alcove.Stores.Gog;
 using Alcove.Stores.Xbox;
 
 namespace Alcove.Stores.Tests;
@@ -5,7 +6,7 @@ namespace Alcove.Stores.Tests;
 public sealed class MicrosoftCatalogTests : IDisposable
 {
     private const string Address = "https://displaycatalog.mp.microsoft.com/v7.0/products/lookup"
-        + "?alternateId=PackageFamilyName&market=US&languages=en-US&fieldsTemplate=Details&Value=Some.Game_abc";
+        + "?alternateId=PackageFamilyName&fieldsTemplate=Details&market=US&languages=en-US&Value=Some.Game_abc";
 
     private readonly TemporaryFolder _disk = new();
 
@@ -35,6 +36,49 @@ public sealed class MicrosoftCatalogTests : IDisposable
         }
 
         Assert.Null(Assert.Single(microsoft.Asked).Token);
+    }
+
+    [Theory]
+    [InlineData("LIMBO", "https://e.test/limbo?w=720")]
+    [InlineData("Limbo 2", null)]
+    public async Task Finds_a_game_from_anywhere_by_its_exact_name(string name, string? cover)
+    {
+        const string start = "https://displaycatalog.mp.microsoft.com/v7.0/";
+        var microsoft = new FakeStore()
+            .On(start + "productFamilies/autosuggest", """
+                { "Results": [
+                  { "Products": [ { "ProductId": "BOT", "Title": "Limbot" } ] },
+                  { "Products": [ { "ProductId": "LIM", "Title": "Limbo™" } ] } ] }
+                """)
+            .On(start + "products?fieldsTemplate=Details&market=US&languages=en-US&bigIds=LIM", """
+                { "Products": [ { "LocalizedProperties": [ {
+                    "Images": [ { "ImagePurpose": "Poster", "Uri": "//e.test/limbo" } ] } ] } ] }
+                """);
+        using var http = new HttpClient(microsoft);
+
+        var found = await new MicrosoftCatalog(http, _disk.Path).FindByNameAsync(name, CancellationToken.None);
+
+        Assert.Equal(cover, found?.Artwork.Cover);
+    }
+
+    [Fact]
+    public async Task Gog_is_asked_by_name_too_and_again_after_two_weeks()
+    {
+        var gog = new FakeStore().On("https://catalog.gog.com/v1/catalog", """
+            { "products": [ { "title": "Hungry Lamb", "coverVertical": "https://e.test/lamb" },
+              { "title": "Fez", "coverVertical": "https://e.test/fez" } ] }
+            """);
+        using var http = new HttpClient(gog);
+        var catalog = new GogCatalog(http, _disk.Path);
+
+        var found = await catalog.FindByNameAsync("FEZ", CancellationToken.None);
+        Assert.Equal("https://e.test/fez", found?.Artwork.Cover);
+        await catalog.FindByNameAsync("Fez", CancellationToken.None);
+        Assert.Single(gog.Asked);
+
+        File.SetLastWriteTimeUtc(Assert.Single(Directory.GetFiles(_disk.Path)), DateTime.UtcNow.AddDays(-15));
+        await catalog.FindByNameAsync("Fez", CancellationToken.None);
+        Assert.Equal(2, gog.Asked.Count);
     }
 
     [Fact]

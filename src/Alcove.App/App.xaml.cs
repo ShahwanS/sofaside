@@ -50,7 +50,7 @@ public partial class App : Application
 
         var shell = new ShellViewModel(_services)
         {
-            Shortcuts = new TaskbarShortcuts(Environment.ProcessPath!, options, _services.Log),
+            Shortcuts = new TaskbarShortcuts(Environment.ProcessPath!, options),
         };
         var window = new ShellWindow(shell, _services);
         window.Show();
