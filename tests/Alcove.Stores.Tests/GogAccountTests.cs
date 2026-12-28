@@ -33,7 +33,7 @@ public sealed class GogAccountTests : IDisposable
     [InlineData("https://login.gog.com/auth?code=abc", null)]
     [InlineData("https://embed.gog.com.example.test/on_login_success?code=abc", null)]
     public void Takes_a_code_only_from_gogs_last_page(string address, string? expected) =>
-        Assert.Equal(expected, _account.FindCode(new Uri(address), ""));
+        Assert.Equal(expected, _account.FindCode(new LastSignInPage(new Uri(address), "")));
 
     [Fact]
     public async Task Signs_in_and_learns_the_users_name()

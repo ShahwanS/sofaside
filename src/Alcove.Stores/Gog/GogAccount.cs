@@ -36,7 +36,7 @@ public sealed class GogAccount(HttpClient http, GamesDatabase database) : IStore
 
     public bool IsLastPage(Uri address) => address.GetLeftPart(UriPartial.Path) == LastPage;
 
-    public string? FindCode(Uri address, string pageText) => !IsLastPage(address) ? null : address.Query
+    public string? FindCode(LastSignInPage page) => !IsLastPage(page.Address) ? null : page.Address.Query
         .TrimStart('?')
         .Split('&')
         .Where(part => part.StartsWith("code=", StringComparison.Ordinal))

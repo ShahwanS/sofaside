@@ -35,11 +35,12 @@ public sealed class EpicAccountTests : IDisposable
     [InlineData("https://www.epicgames.com.example.test/id/api/redirect", null)]
     [InlineData("http://www.epicgames.com/id/api/redirect", null)]
     public void Takes_a_code_only_from_epics_last_page(string address, string? expected) =>
-        Assert.Equal(expected, _account.FindCode(new Uri(address), """{ "authorizationCode": "abc123" }"""));
+        Assert.Equal(expected, _account.FindCode(
+            new LastSignInPage(new Uri(address), """{ "authorizationCode": "abc123" }""")));
 
     [Fact]
-    public void There_is_no_code_before_the_user_signed_in() => Assert.Null(_account.FindCode(
-        new Uri("https://www.epicgames.com/id/api/redirect"), """{"authorizationCode":null,"sid":null}"""));
+    public void There_is_no_code_before_the_user_signed_in() => Assert.Null(_account.FindCode(new LastSignInPage(
+        new Uri("https://www.epicgames.com/id/api/redirect"), """{"authorizationCode":null,"sid":null}""")));
 
     [Fact]
     public async Task Exchanges_the_code_for_a_session()

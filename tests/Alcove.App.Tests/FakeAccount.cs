@@ -20,7 +20,7 @@ internal sealed class FakeAccount : IStoreAccount
 
     public bool IsLastPage(Uri address) => false;
 
-    public string? FindCode(Uri address, string pageText) => null;
+    public string? FindCode(LastSignInPage page) => null;
 
     public Task<StoreSession> SignInAsync(string code, CancellationToken cancellation) => Create(code);
 

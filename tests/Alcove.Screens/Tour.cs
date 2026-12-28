@@ -100,7 +100,7 @@ internal sealed class Tour(
     /// <summary>The stores' real pages have to open, with an address that Alcove would recognise at the end.</summary>
     private async Task CheckSignInPages()
     {
-        foreach (var store in new[] { StoreId.Epic, StoreId.Gog })
+        foreach (var store in new[] { StoreId.Epic, StoreId.Gog, StoreId.Steam })
         {
             var page = new SignInWindow(services.Accounts.Find(store)!, services.Folders.SignInBrowser)
             {

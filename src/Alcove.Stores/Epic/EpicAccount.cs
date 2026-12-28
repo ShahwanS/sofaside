@@ -42,8 +42,10 @@ public sealed partial class EpicAccount(HttpClient http, string cacheFolder) : I
 
     public bool IsLastPage(Uri address) => address.GetLeftPart(UriPartial.Path) == LastPage;
 
-    public string? FindCode(Uri address, string pageText) =>
-        IsLastPage(address) && Code().Match(pageText) is { Success: true } match ? match.Groups[1].Value : null;
+    public string? FindCode(LastSignInPage page) =>
+        IsLastPage(page.Address) && Code().Match(page.Text) is { Success: true } match
+            ? match.Groups[1].Value
+            : null;
 
     public Task<StoreSession> SignInAsync(string code, CancellationToken cancellation) =>
         AskForSessionAsync(new() { ["grant_type"] = "authorization_code", ["code"] = code }, cancellation);

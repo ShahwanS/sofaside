@@ -41,6 +41,13 @@ internal sealed class AppServices : IDisposable
             Timeout = TimeSpan.FromSeconds(20),
         };
 
+    /// <summary>Doesn't follow redirects or keep cookies.</summary>
+    private readonly HttpClient _plainHttp =
+        new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+        {
+            Timeout = TimeSpan.FromSeconds(20),
+        };
+
     private readonly SettingsStorage _settingsStorage;
     private readonly StorePages _storePages;
     private readonly SteamWishlist _wishlists;
@@ -66,7 +73,10 @@ internal sealed class AppServices : IDisposable
         _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
-            [new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http)], Log);
+            [
+                new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http),
+            ],
+            Log);
         OwnInstalls = new OwnInstalls(
             new GogInstallers(_http), Accounts, new FileDownloader(_http), ChooseInstallFolder, Log)
         {
@@ -205,6 +215,7 @@ internal sealed class AppServices : IDisposable
         Pictures.Dispose();
         PictureFiles.Dispose();
         _http.Dispose();
+        _plainHttp.Dispose();
     }
 
     private void FinishRestore()
@@ -237,6 +248,7 @@ internal sealed class AppServices : IDisposable
         [
             new EpicAccount(_http, Path.Combine(Folders.Catalogue, "epic")),
             new GogAccount(_http, _descriptions),
+            new SteamAccount(_plainHttp, _steam.FindUserName),
         ],
         new SignInKeys(Folders.SignInKeys, Log),
         Log);

@@ -2,7 +2,7 @@
 
 | Part | Used for | License |
 | --- | --- | --- |
-| Playnite extensions, © 2020 Josef Nemec | How Battle.net, Rockstar, Amazon and Humble games are recognised and started | MIT |
+| Playnite extensions, © 2020 Josef Nemec | How Battle.net, Rockstar, Amazon and Humble games are recognised and started, and how Steam lists the games someone owns | MIT |
 | .NET and WPF, © .NET Foundation and Contributors | The platform | MIT |
 | CommunityToolkit.Mvvm, © .NET Foundation and Contributors | View models | MIT |
 | Microsoft.Data.Sqlite, © .NET Foundation and Contributors | The database | MIT |

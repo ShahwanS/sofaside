@@ -85,10 +85,18 @@ public partial class SignInWindow : Window
         }
 
         var text = await core.ExecuteScriptAsync("document.body.innerText");
-        Code = _account.FindCode(address, JsonSerializer.Deserialize<string>(text) ?? "");
+        var cookie = _account.Cookie is { } wanted ? await ReadAsync(core, wanted) : null;
+        Code = _account.FindCode(
+            new LastSignInPage(address, JsonSerializer.Deserialize<string>(text) ?? "", cookie));
         if (Code is not null)
         {
             Close();
         }
+    }
+
+    private static async Task<string?> ReadAsync(CoreWebView2 core, SignInCookie wanted)
+    {
+        var cookies = await core.CookieManager.GetCookiesAsync(wanted.Address.AbsoluteUri);
+        return cookies.FirstOrDefault(cookie => cookie.Name == wanted.Name)?.Value;
     }
 }

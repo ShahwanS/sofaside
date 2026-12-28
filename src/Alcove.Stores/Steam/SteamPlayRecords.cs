@@ -10,12 +10,12 @@ internal sealed class SteamPlayRecords(string steamFolder)
 {
     public IReadOnlyDictionary<string, PlayRecord> Read()
     {
-        if (SteamAccount.FindLatest(steamFolder) is not { } account)
+        if (SteamUsers.FindLatest(steamFolder) is not { } account)
         {
             return new Dictionary<string, PlayRecord>();
         }
 
-        var path = Path.Combine(steamFolder, "userdata", SteamAccount.FolderName(account), "config", "localconfig.vdf");
+        var path = Path.Combine(steamFolder, "userdata", SteamUsers.FolderName(account), "config", "localconfig.vdf");
         if (!File.Exists(path))
         {
             return new Dictionary<string, PlayRecord>();

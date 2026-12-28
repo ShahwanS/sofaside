@@ -52,7 +52,10 @@ public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
     }
 
     /// <summary>The account that signed in last, or null when there is none.</summary>
-    public long? FindAccount() => folder is null ? null : SteamAccount.FindLatest(folder);
+    public long? FindAccount() => folder is null ? null : SteamUsers.FindLatest(folder);
+
+    /// <summary>The name of someone who signed in to Steam on this PC.</summary>
+    public string? FindUserName(string steamId) => folder is null ? null : SteamUsers.FindName(folder, steamId);
 
     public IReadOnlyList<InstallProgress> FindInstalls() =>
         folder is null

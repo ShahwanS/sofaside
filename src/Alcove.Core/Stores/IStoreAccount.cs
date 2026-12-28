@@ -2,6 +2,15 @@ using Alcove.Core.Games;
 
 namespace Alcove.Core.Stores;
 
+/// <summary>The page a store ends its sign-in with. Alcove reads no other.</summary>
+/// <param name="Address">Where it is.</param>
+/// <param name="Text">What it says.</param>
+/// <param name="Cookie">The one the store asked for, if it is there.</param>
+public sealed record LastSignInPage(Uri Address, string Text, string? Cookie = null);
+
+/// <summary>A cookie that takes the place of a code.</summary>
+public sealed record SignInCookie(Uri Address, string Name);
+
 /// <summary>
 /// The user's account at a store. The user signs in on the store's own page, so Alcove never sees the password.
 /// That page ends with a code that works once, which is exchanged for a session.
@@ -17,8 +26,11 @@ public interface IStoreAccount
     /// <summary>True for the page that carries the code. No other page may be read.</summary>
     bool IsLastPage(Uri address);
 
+    /// <summary>For a store without codes: the one cookie that says who signed in.</summary>
+    SignInCookie? Cookie => null;
+
     /// <summary>The code from the last page, or null when there is none.</summary>
-    string? FindCode(Uri address, string pageText);
+    string? FindCode(LastSignInPage page);
 
     /// <summary>Exchanges the code. Throws <see cref="SignInRefusedException"/> when the store says no.</summary>
     Task<StoreSession> SignInAsync(string code, CancellationToken cancellation);
