@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Threading;
 using Alcove.App.Controls;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
@@ -37,6 +38,7 @@ public partial class App : Application
         var window = new ShellWindow(new ShellViewModel(_services), _services);
         _instance.WhenAskedToShow(() => Dispatcher.BeginInvoke(window.BringToFront));
         window.Show();
+        Dispatcher.BeginInvoke(() => Task.Run(_services.StartSteamEarly), DispatcherPriority.ApplicationIdle);
     }
 
     private void Restart(string[] arguments)

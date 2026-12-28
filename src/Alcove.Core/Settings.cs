@@ -14,6 +14,7 @@ public sealed record Settings
 {
     public bool CountHoursInBackground { get; init; } = true;
     public WhenGameStarts WhenGameStarts { get; init; } = WhenGameStarts.Stay;
+    public bool StartSteamEarly { get; init; } = true;
     public bool LookUpGamesOnline { get; init; } = true;
     public bool UseController { get; init; } = true;
     public double CoverWidth { get; init; } = 158;

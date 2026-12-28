@@ -41,6 +41,12 @@ internal sealed partial class SettingsViewModel : PageViewModel
         set => _services.ChangeSettings(settings => settings with { CountHoursInBackground = value });
     }
 
+    public bool StartSteamEarly
+    {
+        get => _services.Settings.StartSteamEarly;
+        set => _services.ChangeSettings(settings => settings with { StartSteamEarly = value });
+    }
+
     public bool LookUpOnline
     {
         get => _services.Settings.LookUpGamesOnline;

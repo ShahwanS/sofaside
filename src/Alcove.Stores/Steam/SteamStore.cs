@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Alcove.Core.Games;
 using Alcove.Core.Stores;
 using Microsoft.Win32;
@@ -21,6 +22,13 @@ public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
     {
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
         return key?.GetValue("SteamPath") is string path && Directory.Exists(path) ? Path.GetFullPath(path) : null;
+    }
+
+    public static bool IsRunning()
+    {
+        var found = Process.GetProcessesByName("steam");
+        Array.ForEach(found, process => process.Dispose());
+        return found.Length > 0;
     }
 
     public StoreScan? Scan(CancellationToken cancellation)
@@ -63,8 +71,14 @@ public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
     public LaunchTarget? GetLaunchTarget(Game game)
     {
         var link = LaunchTarget.Link("steam://rungameid/", game.StoreGameId);
+        return GetBackgroundTarget()?.With(link.Path) ?? link;
+    }
+
+    /// <summary>Starts Steam without its window, or null when it isn't on this PC.</summary>
+    public LaunchTarget? GetBackgroundTarget()
+    {
         var program = Path.Combine(folder ?? "", "steam.exe");
-        return File.Exists(program) ? new LaunchTarget(program, $"-silent {link.Path}", folder) : link;
+        return File.Exists(program) ? new LaunchTarget(program, "-silent", folder) : null;
     }
 
     public LaunchTarget? GetInstallTarget(Game game) => LaunchTarget.Link("steam://install/", game.StoreGameId);

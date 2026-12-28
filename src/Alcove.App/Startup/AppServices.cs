@@ -135,6 +135,20 @@ internal sealed class AppServices : IDisposable
         }
     }
 
+    /// <summary>
+    /// Steam needs about 25 seconds to start, and its games wait for it. Starting it with Alcove hides that wait.
+    /// </summary>
+    public void StartSteamEarly()
+    {
+        var hasGames = Library.Entries.Any(entry =>
+            entry.Game.IsInstalled && entry.Game.Store == StoreId.Steam);
+        if (Settings.StartSteamEarly && hasGames && FindSteamAccount() is not null && !SteamStore.IsRunning()
+            && _steam.GetBackgroundTarget() is { } steam)
+        {
+            Launcher.TryOpen(steam);
+        }
+    }
+
     public void ForgetStorePage(Game game) => _storePages.Forget(game);
 
     /// <summary>Games from stores without pictures borrow Steam's cover, if Steam sells them too.</summary>
