@@ -208,6 +208,7 @@ internal sealed partial class ShellWindow : Window
         switch (_services.Settings.WhenGameStarts)
         {
             case WhenGameStarts.Minimise:
+            case WhenGameStarts.Close when _services.OwnInstalls.IsBusy:
                 WindowState = WindowState.Minimized;
                 break;
             case WhenGameStarts.Close:

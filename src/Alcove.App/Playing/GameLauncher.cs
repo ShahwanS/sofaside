@@ -14,6 +14,7 @@ internal sealed class GameLauncher(
     IReadOnlyList<IGameStore> stores,
     ISessionLog sessions,
     InstallWatcher installs,
+    OwnInstalls ownInstalls,
     LogFile log)
 {
     /// <summary>How long "Starting…" shows if no game appears. Steam may have to start and sign in first.</summary>
@@ -49,7 +50,7 @@ internal sealed class GameLauncher(
     {
         _ when _playing.Contains(game.Id) => PlayState.Playing,
         _ when _starting.ContainsKey(game.Id) => PlayState.Starting,
-        { IsInstalled: false } when installs.Find(game) is not null => PlayState.Installing,
+        { IsInstalled: false } when IsInstalling(game) => PlayState.Installing,
         { IsInstalled: false } => PlayState.NotInstalled,
         _ => PlayState.Ready,
     };
@@ -59,6 +60,7 @@ internal sealed class GameLauncher(
     {
         PlayState.Ready => Play(game),
         PlayState.NotInstalled => Install(game),
+        PlayState.Installing when ownInstalls.IsWorkingOn(game) => ownInstalls.Toggle(game),
         PlayState.Installing => $"{StoreName(game.Store)} is installing {game.Name}. You can pause it there.",
         _ => null,
     };
@@ -112,8 +114,15 @@ internal sealed class GameLauncher(
         return null;
     }
 
+    private bool IsInstalling(Game game) => ownInstalls.IsWorkingOn(game) || installs.Find(game) is not null;
+
     private string Install(Game game)
     {
+        if (ownInstalls.CanInstall(game))
+        {
+            return ownInstalls.Toggle(game);
+        }
+
         var store = StoreName(game.Store);
         if (StoreFor(game.Store)?.GetInstallTarget(game) is not { } target)
         {

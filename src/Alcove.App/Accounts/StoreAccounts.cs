@@ -29,6 +29,7 @@ internal sealed class StoreAccounts
     private readonly Dictionary<StoreId, StoreSession> _sessions = [];
     private readonly Dictionary<StoreId, DateTimeOffset> _lastAsked = [];
     private readonly Dictionary<StoreId, AccountState> _problems = [];
+    private readonly Dictionary<StoreId, Task<StoreSession>> _renewals = [];
 
     public StoreAccounts(IReadOnlyList<IStoreAccount> accounts, SignInKeys keys, LogFile log)
     {
@@ -96,6 +97,30 @@ internal sealed class StoreAccounts
         return answers.OfType<OwnedGames>().ToList();
     }
 
+    /// <summary>Asks a store something on behalf of the user, with a session that still works.</summary>
+    /// <exception cref="SignInRefusedException">The user has to sign in first.</exception>
+    public async Task<T> AskAsync<T>(StoreId store, Func<StoreSession, Task<T>> ask)
+    {
+        if (Find(store) is not { } account || !_sessions.TryGetValue(store, out var session))
+        {
+            throw new SignInRefusedException("The user isn't signed in.");
+        }
+
+        if (session.ExpiresAt - DateTimeOffset.Now < RenewBefore)
+        {
+            session = await RenewAsync(account, session);
+        }
+
+        try
+        {
+            return await ask(session);
+        }
+        catch (HttpRequestException problem) when (problem.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            return await ask(await RenewAsync(account, session));
+        }
+    }
+
     private static bool IsTrouble(Exception problem) => problem is HttpRequestException or JsonException
         or IOException or OperationCanceledException or InvalidOperationException or UnauthorizedAccessException;
 
@@ -108,22 +133,11 @@ internal sealed class StoreAccounts
         var session = _sessions[store];
         try
         {
-            if (session.ExpiresAt - DateTimeOffset.Now < RenewBefore)
+            var games = await AskAsync(store, current =>
             {
-                session = await RenewAsync(account, session);
-            }
-
-            IReadOnlyList<FoundGame> games;
-            try
-            {
-                games = await account.FindGamesAsync(session, cancellation);
-            }
-            catch (HttpRequestException problem) when (problem.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                session = await RenewAsync(account, session);
-                games = await account.FindGamesAsync(session, cancellation);
-            }
-
+                session = current;
+                return account.FindGamesAsync(current, cancellation);
+            });
             if (!IsCurrent(store, session))
             {
                 return null;
@@ -146,8 +160,24 @@ internal sealed class StoreAccounts
         }
     }
 
+    /// <summary>A session can be renewed only once, so whoever comes second gets the same new one.</summary>
+    private Task<StoreSession> RenewAsync(IStoreAccount account, StoreSession old)
+    {
+        if (_sessions.TryGetValue(account.Store, out var current) && current != old)
+        {
+            return Task.FromResult(current);
+        }
+
+        if (_renewals.TryGetValue(account.Store, out var running) && !running.IsCompleted)
+        {
+            return running;
+        }
+
+        return _renewals[account.Store] = RenewOnceAsync(account, old);
+    }
+
     /// <summary>Can't be cancelled: the old session is gone, so the new one has to be kept.</summary>
-    private async Task<StoreSession> RenewAsync(IStoreAccount account, StoreSession old)
+    private async Task<StoreSession> RenewOnceAsync(IStoreAccount account, StoreSession old)
     {
         var renewed = await account.RenewAsync(old, CancellationToken.None);
         if (IsCurrent(account.Store, old))

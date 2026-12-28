@@ -71,6 +71,11 @@
         <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
                   AutomationProperties.Name="Look games up online" />
       </HeaderedContentControl>
+      <HeaderedContentControl Header="Install GOG games in" Style="{StaticResource Setting}"
+                              Tag="{Binding InstallFolder}">
+        <Button Content="Change" Command="{Binding ChooseInstallFolderCommand}" Style="{StaticResource Chip}"
+                Margin="0" AutomationProperties.Name="Change where games are installed" />
+      </HeaderedContentControl>
       <accounts:StoreList DataContext="{Binding Stores}" Margin="0,8,0,0" />
       <ItemsControl ItemsSource="{Binding HiddenGames}" Focusable="False" Margin="0,8,0,0">
         <ItemsControl.ItemTemplate>

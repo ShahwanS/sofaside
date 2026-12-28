@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using Alcove.App.Accounts;
+using Alcove.App.Playing;
 using Alcove.App.Startup;
 using Alcove.Core;
 using Alcove.Core.Games;
@@ -63,6 +64,9 @@ internal sealed partial class SettingsViewModel : PageViewModel
 
     public bool Closes => _services.Settings.WhenGameStarts == WhenGameStarts.Close;
 
+    public string InstallFolder => _services.Settings.InstallFolder
+        ?? InstallLocation.Suggest(StoreId.Gog, _services.Library.Entries);
+
     public bool HasSmallCovers => _services.Settings.CoverWidth < 150;
 
     public bool HasMediumCovers => _services.Settings.CoverWidth is >= 150 and < 190;
@@ -98,6 +102,17 @@ internal sealed partial class SettingsViewModel : PageViewModel
         OnPropertyChanged(nameof(HasSmallCovers));
         OnPropertyChanged(nameof(HasMediumCovers));
         OnPropertyChanged(nameof(HasLargeCovers));
+    }
+
+    [RelayCommand]
+    private void ChooseInstallFolder()
+    {
+        var dialog = new OpenFolderDialog { Title = "Choose where new games go" };
+        if (dialog.ShowDialog() == true)
+        {
+            _services.ChangeSettings(settings => settings with { InstallFolder = dialog.FolderName });
+            OnPropertyChanged(nameof(InstallFolder));
+        }
     }
 
     [RelayCommand]

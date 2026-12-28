@@ -1,6 +1,4 @@
 using System.IO;
-using System.Net;
-using System.Net.Http;
 using Alcove.App.Accounts;
 using Alcove.Core.Games;
 using Alcove.Core.Stores;
@@ -66,6 +64,24 @@ public sealed class StoreAccountsTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_questions_at_once_renew_only_once()
+    {
+        _store.Lifetime = TimeSpan.Zero;
+        await Open().SignInAsync(_store, "code");
+        _store.Lifetime = TimeSpan.FromHours(1);
+        _store.Pause = new TaskCompletionSource();
+        var accounts = Open();
+
+        var games = accounts.FindGamesAsync(CancellationToken.None);
+        var token = accounts.AskAsync(StoreId.Gog, session => Task.FromResult(session.AccessToken));
+        _store.Pause.SetResult();
+
+        Assert.Single(await games);
+        Assert.Equal("access-2", await token);
+        Assert.Equal(["code", "refresh-1"], _store.Exchanged);
+    }
+
+    [Fact]
     public async Task Asks_the_user_to_sign_in_again_when_the_store_refuses()
     {
         _store.Lifetime = TimeSpan.Zero;
@@ -97,43 +113,5 @@ public sealed class StoreAccountsTests : IDisposable
     {
         var log = new LogFile(Path.Combine(_folder, "test.log"));
         return new StoreAccounts([_store], new SignInKeys(_folder, log), log);
-    }
-
-    private sealed class FakeAccount : IStoreAccount
-    {
-        public TimeSpan Lifetime { get; set; } = TimeSpan.FromHours(1);
-        public bool RefusesRenewal { get; set; }
-        public string? Rejected { get; set; }
-        public TaskCompletionSource? Pause { get; set; }
-        public List<string> Exchanged { get; } = [];
-
-        public StoreId Store => StoreId.Gog;
-        public string DisplayName => "GOG";
-        public Uri SignInPage => new("https://example.test");
-
-        public bool IsLastPage(Uri address) => false;
-
-        public string? FindCode(Uri address, string pageText) => null;
-
-        public Task<StoreSession> SignInAsync(string code, CancellationToken cancellation) => Create(code);
-
-        public async Task<StoreSession> RenewAsync(StoreSession session, CancellationToken cancellation)
-        {
-            await (Pause?.Task ?? Task.CompletedTask);
-            return RefusesRenewal ? throw new SignInRefusedException("no") : await Create(session.RefreshToken);
-        }
-
-        public Task<IReadOnlyList<FoundGame>> FindGamesAsync(StoreSession session, CancellationToken cancellation) =>
-            session.AccessToken == Rejected
-                ? throw new HttpRequestException("no", null, HttpStatusCode.Unauthorized)
-                : Task.FromResult<IReadOnlyList<FoundGame>>([TestApp.Found("Fez")]);
-
-        private Task<StoreSession> Create(string exchanged)
-        {
-            Exchanged.Add(exchanged);
-            var number = Exchanged.Count;
-            return Task.FromResult(new StoreSession(
-                "42", "Sam", $"access-{number}", $"refresh-{number}", DateTimeOffset.Now + Lifetime));
-        }
     }
 }

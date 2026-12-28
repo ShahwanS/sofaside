@@ -27,6 +27,12 @@ internal sealed class LibraryUpdater(AppServices services)
             services.Library.Apply(scan);
         }
 
+        if (services.Settings.InstallFolder is not null)
+        {
+            services.OwnInstalls.CleanUp(
+                services.Library.Entries.Select(entry => entry.Game).Where(game => game.IsInstalled));
+        }
+
         ShowChanges();
         await AddOwnedGamesAsync(cancellation);
         ShowChanges();

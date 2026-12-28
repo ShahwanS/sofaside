@@ -14,6 +14,7 @@ using Alcove.Core.Hours;
 using Alcove.Core.Stores;
 using Alcove.Infrastructure;
 using Alcove.Infrastructure.Database;
+using Alcove.Infrastructure.Downloads;
 using Alcove.Infrastructure.Metadata;
 using Alcove.Infrastructure.Pictures;
 using Alcove.Infrastructure.Processes;
@@ -64,8 +65,13 @@ internal sealed class AppServices : IDisposable
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
             [new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http)], Log);
-        Installs = new InstallWatcher(Stores.OfType<IReportsInstalls>().ToList());
-        Launcher = new GameLauncher(Stores, Sessions, Installs, Log);
+        OwnInstalls = new OwnInstalls(
+            new GogInstallers(_http), Accounts, new FileDownloader(_http), ChooseInstallFolder, Log)
+        {
+            RunInstaller = InstallerProgram.RunAsync,
+        };
+        Installs = new InstallWatcher([.. Stores.OfType<IReportsInstalls>(), OwnInstalls]);
+        Launcher = new GameLauncher(Stores, Sessions, Installs, OwnInstalls, Log);
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);
         Updater = new LibraryUpdater(this);
@@ -90,6 +96,7 @@ internal sealed class AppServices : IDisposable
     public StoreAccounts Accounts { get; }
     public GiveawayFinder Giveaways { get; }
     public InstallWatcher Installs { get; }
+    public OwnInstalls OwnInstalls { get; }
     public GameLauncher Launcher { get; }
     public LibraryRefresher Refresher { get; }
     public NewGames NewGames { get; }
@@ -161,6 +168,20 @@ internal sealed class AppServices : IDisposable
         _storePages.FindTitleAsync(name, cancellation);
 
     public void ForgetStorePage(Game game) => _storePages.Forget(game);
+
+    /// <summary>Remembered from the first time on, so a download that was paused is found again.</summary>
+    private string ChooseInstallFolder()
+    {
+        if (Settings.InstallFolder is null)
+        {
+            ChangeSettings(settings => settings with
+            {
+                InstallFolder = InstallLocation.Suggest(StoreId.Gog, Library.Entries),
+            });
+        }
+
+        return Settings.InstallFolder!;
+    }
 
     /// <summary>Some people use a language without a country, or one for a whole continent.</summary>
     internal static string CountryOf(CultureInfo culture)

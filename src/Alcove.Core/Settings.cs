@@ -34,6 +34,9 @@ public sealed record Settings
     public double CoverWidth { get; init; } = 158;
     public LibrarySort Sort { get; init; } = LibrarySort.MyOrder;
     public bool InstalledOnly { get; init; }
+    /// <summary>Where Alcove installs games itself. Null until the user chose it or installed the first one.</summary>
+    public string? InstallFolder { get; init; }
+
     public WindowPlacement? Window { get; init; }
 
     /// <summary>Where to look for games that don't come from a store.</summary>

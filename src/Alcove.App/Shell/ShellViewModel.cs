@@ -28,6 +28,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
             ? new WelcomeViewModel(services, this)
             : new HomeViewModel(services, this);
         services.Updater.Changed += (_, _) => Page.Refresh();
+        services.OwnInstalls.MessageShown += (_, message) => Say(message);
         services.Updater.NewGamesFound += (_, _) => TellAboutNewGames();
     }
 
