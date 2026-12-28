@@ -15,9 +15,6 @@ public sealed record Update(Version Version, Uri Address, string Sha256, long Si
 /// <summary>Asks GitHub for the newest released version. Only the downloads are public there, not the code.</summary>
 public sealed class UpdateSource(HttpClient http)
 {
-    /// <summary>For people who have to download it themselves.</summary>
-    public const string Page = "https://github.com/ShahwanS/alcove-downloads/releases/latest";
-
     internal const string Address = "https://api.github.com/repos/ShahwanS/alcove-downloads/releases/latest";
 
     /// <returns>Null when there is nothing newer.</returns>

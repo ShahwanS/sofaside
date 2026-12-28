@@ -104,6 +104,20 @@ public sealed class RecapTests : IDisposable
         Assert.True(shell.IsHome);
     }
 
+    [Fact]
+    public void The_shoulder_buttons_pass_it_around_new_year()
+    {
+        AddPlayed(3);
+        var shell = new ShellViewModel(_app.Services);
+        shell.ShowFreeGamesCommand.Execute(null);
+
+        shell.ShowNeighbouringPage(1);
+
+        Assert.Equal(YearRecap.IsSeason(DateTimeOffset.Now), shell.IsRecap);
+        shell.ShowNeighbouringPage(1);
+        Assert.True(shell.IsSettings);
+    }
+
     private RecapViewModel Open(int games)
     {
         AddPlayed(games);
