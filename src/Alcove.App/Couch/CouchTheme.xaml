@@ -44,7 +44,8 @@
             <TextBlock x:Name="Books" Text="&#xE8F1;" Style="{StaticResource Icon}" FontSize="34"
                        Foreground="{StaticResource Text}" HorizontalAlignment="Center" Visibility="Collapsed" />
             <TextBlock x:Name="Instead" Text="{Binding Name}" Style="{StaticResource Secondary}" Margin="10"
-                       TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
+                       TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                       Visibility="Collapsed" />
             <controls:Picture Sources="{Binding Cover}" Corner="14" GrowsTo="1.7" />
             <Border x:Name="Ring" BorderBrush="{StaticResource Text}" BorderThickness="3" CornerRadius="19"
                     Margin="-6" Visibility="Hidden" />
@@ -57,7 +58,9 @@
           <ControlTemplate.Triggers>
             <DataTrigger Binding="{Binding IsLibrary}" Value="True">
               <Setter TargetName="Books" Property="Visibility" Value="Visible" />
-              <Setter TargetName="Instead" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding ShowsName}" Value="True">
+              <Setter TargetName="Instead" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
               <Setter TargetName="Title" Property="Visibility" Value="Visible" />
