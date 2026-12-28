@@ -7,6 +7,7 @@
     <ResourceDictionary Source="/Alcove;component/Theme/Scrolling.xaml" />
   </ResourceDictionary.MergedDictionaries>
 
+  <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
   <ScaleTransform x:Key="CoverZoom" ScaleX="1.03" ScaleY="1.03" />
 
   <!-- A cover with the game's name and one fact below it. The library dims games that aren't installed. -->
@@ -95,6 +96,42 @@
             <ItemsPresenter />
           </controls:Strip>
         </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="HasItems" Value="False">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- The same for trailers and screenshots, which are wide. -->
+  <Style x:Key="MediaStrip" TargetType="ItemsControl" BasedOn="{StaticResource GameStrip}">
+    <Setter Property="ItemContainerStyle">
+      <Setter.Value>
+        <Style TargetType="ContentPresenter">
+          <Setter Property="Margin" Value="0,0,18,0" />
+        </Style>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <Button Command="{Binding OpenCommand}" Style="{StaticResource QuietButton}" Padding="0"
+                  AutomationProperties.Name="{Binding Name}">
+            <Border Width="426" Height="240" CornerRadius="8" Background="{StaticResource Panel}">
+              <Grid>
+                <controls:ScreenshotPicture Address="{Binding Picture}" />
+                <Grid Width="68" Height="68" ToolTip="{Binding Name}"
+                      Visibility="{Binding IsTrailer, Converter={StaticResource VisibleWhenTrue}}">
+                  <Ellipse Fill="#B308080A" />
+                  <TextBlock Text="&#xF5B0;" Style="{StaticResource Icon}" FontSize="26"
+                             Foreground="{StaticResource Text}" HorizontalAlignment="Center" />
+                </Grid>
+              </Grid>
+            </Border>
+          </Button>
+        </DataTemplate>
       </Setter.Value>
     </Setter>
   </Style>

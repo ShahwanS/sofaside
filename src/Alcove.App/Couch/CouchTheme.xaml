@@ -6,6 +6,32 @@
     <ResourceDictionary Source="/Alcove;component/Theme/Buttons.xaml" />
   </ResourceDictionary.MergedDictionaries>
 
+  <!-- Two shades over a picture that fills the screen, darker where words stand. -->
+  <Style x:Key="CouchShadeDown" TargetType="Rectangle">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Fill">
+      <Setter.Value>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Offset="0" Color="#D90E0F12" />
+          <GradientStop Offset="0.38" Color="#330E0F12" />
+          <GradientStop Offset="0.6" Color="#1A0E0F12" />
+          <GradientStop Offset="1" Color="#E60E0F12" />
+        </LinearGradientBrush>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="CouchShadeAcross" TargetType="Rectangle">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Fill">
+      <Setter.Value>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Offset="0" Color="#B30E0F12" />
+          <GradientStop Offset="0.6" Color="#000E0F12" />
+        </LinearGradientBrush>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- A cover, or the name of a game that has none. The chosen one has its name beside it, below its neighbours. -->
   <Style x:Key="CouchTile" TargetType="Button">
     <Setter Property="Cursor" Value="Hand" />

@@ -24,6 +24,12 @@
     </Style>
   </UserControl.Resources>
   <Border Padding="72,16,44,20">
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#000E0F12" />
+        <GradientStop Offset="0.6" Color="#E60E0F12" />
+      </LinearGradientBrush>
+    </Border.Background>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
       <HeaderedContentControl Header="A" Content="Select" Style="{StaticResource Hint}" />
       <HeaderedContentControl Header="B" Content="Back" Style="{StaticResource Hint}"

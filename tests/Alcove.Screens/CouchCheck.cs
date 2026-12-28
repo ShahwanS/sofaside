@@ -27,6 +27,10 @@ internal static class CouchCheck
         await capture("couch-library");
         shell.OpenGame(game);
         await capture("couch-game");
+        Press(window, Key.Down);
+        await capture("couch-game-lower");
+        Press(window, Key.Down);
+        await capture("couch-game-end");
         Console.WriteLine($"Couch mode: {window.ActualWidth} x {window.ActualHeight}, "
             + $"focus on {(Keyboard.FocusedElement as FrameworkElement)?.DataContext?.GetType().Name ?? "nothing"}");
 

@@ -1,0 +1,85 @@
+<UserControl x:Class="Alcove.App.Couch.CouchGamePage" x:Name="Self"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Alcove.App.Controls" Focusable="False">
+  <UserControl.Resources>
+    <!-- A number or name with a word above it. Gone when there is nothing to say. -->
+    <Style x:Key="Fact" TargetType="HeaderedContentControl">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="HeaderedContentControl">
+            <StackPanel Margin="0,0,64,24" MaxWidth="360">
+              <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Secondary}" />
+              <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource SectionTitle}" Margin="0,4,0,0" />
+            </StackPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Content" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+  <Grid>
+    <controls:ChangingPicture Sources="{Binding Background}" />
+    <Rectangle Style="{StaticResource CouchShadeDown}" />
+    <Rectangle Style="{StaticResource CouchShadeAcross}" />
+    <Rectangle x:Name="Dark" Fill="{StaticResource Page}" Opacity="0" IsHitTestVisible="False" />
+
+    <controls:SmoothScrollViewer Position="{Binding ScrollPosition}" ScrollChanged="OnScrolled">
+      <StackPanel Margin="0,0,0,80">
+        <Grid Height="700">
+          <StackPanel Margin="72,0,72,40" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+            <controls:GameTitle Text="{Binding Name}" Logo="{Binding Logo}" />
+            <TextBlock Text="{Binding Facts}" Style="{StaticResource Body}" FontSize="17" Margin="0,22,0,0" />
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Lead}" MaxHeight="78"
+                       TextTrimming="WordEllipsis" Margin="0,12,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+              <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
+                      Style="{StaticResource CouchPlayButton}" />
+              <Button Command="{Binding ToggleFavouriteCommand}" Width="56" Height="56" Margin="16,0,0,0">
+                <Button.Style>
+                  <Style TargetType="Button" BasedOn="{StaticResource Arrow}">
+                    <Setter Property="Tag" Value="&#xEB51;" />
+                    <Setter Property="AutomationProperties.Name" Value="Add to favourites" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsFavourite}" Value="True">
+                        <Setter Property="Tag" Value="&#xEB52;" />
+                        <Setter Property="AutomationProperties.Name" Value="Remove from favourites" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Button.Style>
+              </Button>
+              <StackPanel Margin="40,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Played}" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="Time played" Style="{StaticResource Secondary}" />
+              </StackPanel>
+              <StackPanel Margin="40,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding LastPlayed}" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="Last played" Style="{StaticResource Secondary}" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding Media}" Tag="Trailers and screenshots" Margin="16,0,0,34"
+                      Style="{StaticResource MediaStrip}" />
+        <ItemsControl ItemsSource="{Binding Similar}" Tag="More like this in your library" Margin="16,0,0,34"
+                      Style="{StaticResource GameStrip}" />
+        <WrapPanel Margin="72,8,72,0">
+          <HeaderedContentControl Header="Last two weeks" Content="{Binding PlayedLately}"
+                                  Style="{StaticResource Fact}" />
+          <HeaderedContentControl Header="Made by" Content="{Binding MadeBy}" Style="{StaticResource Fact}" />
+          <HeaderedContentControl Header="Published by" Content="{Binding PublishedBy}"
+                                  Style="{StaticResource Fact}" />
+          <HeaderedContentControl Header="Released" Content="{Binding Released}" Style="{StaticResource Fact}" />
+          <HeaderedContentControl Header="Series" Content="{Binding Series}" Style="{StaticResource Fact}" />
+        </WrapPanel>
+      </StackPanel>
+    </controls:SmoothScrollViewer>
+  </Grid>
+</UserControl>

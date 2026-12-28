@@ -39,7 +39,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsFreeGames))]
-    [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack), nameof(HasMenu))]
+    [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack), nameof(HasMenu), nameof(FillsScreen))]
     public partial PageViewModel Page { get; private set; }
 
     [ObservableProperty]
@@ -51,7 +51,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     /// <summary>Fills the screen with larger controls, for a controller and a sofa.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDeskMode))]
+    [NotifyPropertyChangedFor(nameof(IsDeskMode), nameof(FillsScreen))]
     public partial bool IsCouchMode { get; private set; }
 
     public bool IsDeskMode => !IsCouchMode;
@@ -60,6 +60,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public bool HasMenu => !_services.Settings.NeedsWelcome;
 
     public bool IsHome => Page is HomeViewModel or CouchHomeViewModel;
+
+    /// <summary>In couch mode, some pages lie on a picture as large as the screen.</summary>
+    public bool FillsScreen => IsCouchMode && Page is (CouchHomeViewModel or GameViewModel);
 
     public bool IsLibrary => Page is LibraryViewModel;
 

@@ -66,8 +66,8 @@
       <ContentControl.Style>
         <Style TargetType="ContentControl">
           <Style.Triggers>
-            <!-- In couch mode the first page is one large picture, which also goes behind the hints. -->
-            <DataTrigger Binding="{Binding IsHome}" Value="True">
+            <!-- One large picture, which also goes behind the hints. -->
+            <DataTrigger Binding="{Binding FillsScreen}" Value="True">
               <Setter Property="Grid.RowSpan" Value="2" />
             </DataTrigger>
           </Style.Triggers>

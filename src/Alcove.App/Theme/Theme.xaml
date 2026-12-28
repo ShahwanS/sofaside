@@ -8,5 +8,4 @@
     <ResourceDictionary Source="/Alcove;component/Theme/Settings.xaml" />
     <ResourceDictionary Source="/Alcove;component/Couch/CouchTheme.xaml" />
   </ResourceDictionary.MergedDictionaries>
-  <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
 </ResourceDictionary>

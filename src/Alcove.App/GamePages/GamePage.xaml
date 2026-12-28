@@ -73,40 +73,8 @@
           </WrapPanel>
         </StackPanel>
 
-        <ItemsControl ItemsSource="{Binding Media}" Tag="Trailers and screenshots">
-          <ItemsControl.Style>
-            <Style TargetType="ItemsControl" BasedOn="{StaticResource GameStrip}">
-              <Style.Triggers>
-                <Trigger Property="HasItems" Value="False">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-              </Style.Triggers>
-            </Style>
-          </ItemsControl.Style>
-          <ItemsControl.ItemContainerStyle>
-            <Style TargetType="ContentPresenter">
-              <Setter Property="Margin" Value="0,0,18,0" />
-            </Style>
-          </ItemsControl.ItemContainerStyle>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Button Command="{Binding OpenCommand}" Style="{StaticResource QuietButton}" Padding="0"
-                      AutomationProperties.Name="{Binding Name}">
-                <Border Width="426" Height="240" CornerRadius="8" Background="{StaticResource Panel}">
-                  <Grid>
-                    <controls:ScreenshotPicture Address="{Binding Picture}" />
-                    <Grid Width="68" Height="68" ToolTip="{Binding Name}"
-                          Visibility="{Binding IsTrailer, Converter={StaticResource VisibleWhenTrue}}">
-                      <Ellipse Fill="#B308080A" />
-                      <TextBlock Text="&#xF5B0;" Style="{StaticResource Icon}" FontSize="26"
-                                 Foreground="{StaticResource Text}" HorizontalAlignment="Center" />
-                    </Grid>
-                  </Grid>
-                </Border>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Media}" Tag="Trailers and screenshots"
+                      Style="{StaticResource MediaStrip}" />
 
         <Grid Margin="56,0,56,40">
           <Grid.ColumnDefinitions>
@@ -185,17 +153,8 @@
           </StackPanel>
         </Grid>
 
-        <ItemsControl ItemsSource="{Binding Similar}" Tag="More like this in your library">
-          <ItemsControl.Style>
-            <Style TargetType="ItemsControl" BasedOn="{StaticResource GameStrip}">
-              <Style.Triggers>
-                <Trigger Property="HasItems" Value="False">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-              </Style.Triggers>
-            </Style>
-          </ItemsControl.Style>
-        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Similar}" Tag="More like this in your library"
+                      Style="{StaticResource GameStrip}" />
       </StackPanel>
     </controls:TintedGrid>
   </controls:SmoothScrollViewer>
