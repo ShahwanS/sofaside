@@ -27,6 +27,9 @@ internal sealed class Picture : FrameworkElement
     public static readonly DependencyProperty AlignmentYProperty = DependencyProperty.Register(
         nameof(AlignmentY), typeof(AlignmentY), typeof(Picture), new PropertyMetadata(AlignmentY.Center));
 
+    public static readonly DependencyProperty GrowsToProperty = DependencyProperty.Register(
+        nameof(GrowsTo), typeof(double), typeof(Picture), new PropertyMetadata(1d));
+
     public const int FadeMilliseconds = 350;
 
     private SmoothScrollViewer? _page;
@@ -74,6 +77,13 @@ internal sealed class Picture : FrameworkElement
     {
         get => (AlignmentY)GetValue(AlignmentYProperty);
         set => SetValue(AlignmentYProperty, value);
+    }
+
+    /// <summary>How many times its first size it may reach. It is loaded sharp enough for that at once.</summary>
+    public double GrowsTo
+    {
+        get => (double)GetValue(GrowsToProperty);
+        set => SetValue(GrowsToProperty, value);
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -197,7 +207,7 @@ internal sealed class Picture : FrameworkElement
         var width = PresentationSource.FromVisual(this)?.RootVisual is { } window && window.IsAncestorOf(this)
             ? TransformToAncestor(window).TransformBounds(new Rect(RenderSize)).Width
             : ActualWidth;
-        return (int)(Math.Ceiling(width * VisualTreeHelper.GetDpi(this).DpiScaleX / step) * step);
+        return (int)(Math.Ceiling(width * GrowsTo * VisualTreeHelper.GetDpi(this).DpiScaleX / step) * step);
     }
 
     private void Release()

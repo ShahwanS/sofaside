@@ -3,16 +3,19 @@ using System.Windows.Controls;
 
 namespace Alcove.App.Controls;
 
-/// <summary>Wide artwork behind the top of a page. A new picture fades in over the one before it.</summary>
-public partial class Backdrop : UserControl
+/// <summary>A picture that can change: the new one fades in over the one before it.</summary>
+public partial class ChangingPicture : UserControl
 {
     public static readonly DependencyProperty SourcesProperty = DependencyProperty.Register(
-        nameof(Sources), typeof(IReadOnlyList<string>), typeof(Backdrop), new PropertyMetadata(null, OnSourcesChanged));
+        nameof(Sources),
+        typeof(IReadOnlyList<string>),
+        typeof(ChangingPicture),
+        new PropertyMetadata(null, OnSourcesChanged));
 
     private Picture _shown;
     private Picture? _incoming;
 
-    public Backdrop()
+    public ChangingPicture()
     {
         InitializeComponent();
         _shown = First;
@@ -25,7 +28,7 @@ public partial class Backdrop : UserControl
     }
 
     private static void OnSourcesChanged(DependencyObject element, DependencyPropertyChangedEventArgs e) =>
-        ((Backdrop)element).Replace((IReadOnlyList<string?>?)e.NewValue);
+        ((ChangingPicture)element).Replace((IReadOnlyList<string?>?)e.NewValue);
 
     private void Replace(IReadOnlyList<string?>? sources)
     {

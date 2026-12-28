@@ -22,9 +22,7 @@
           <GradientStop Offset="0.75" Color="#FF000000" />
         </LinearGradientBrush>
       </Grid.OpacityMask>
-      <!-- Two, so a new picture can fade in over the old one. -->
-      <controls:Picture x:Name="First" AlignmentY="Top" Settled="OnSettled" />
-      <controls:Picture x:Name="Second" AlignmentY="Top" Settled="OnSettled" />
+      <controls:ChangingPicture Sources="{Binding Sources, ElementName=Self}" />
     </Grid>
   </Grid>
 </UserControl>
