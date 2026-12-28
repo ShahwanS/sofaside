@@ -227,6 +227,31 @@ public sealed class DatabaseTests : IDisposable
         Assert.False(new Backups(_database, _folder.File("backups")).TryRestoreAtNextStart(other));
     }
 
+    [Fact]
+    public void Remembers_the_hours_at_the_start_of_each_year()
+    {
+        var marks = new YearMarks(_database);
+        var game = Guid.NewGuid();
+        Assert.Null(marks.Load(2027));
+
+        marks.Save(2027, new Dictionary<Guid, TimeSpan> { [game] = TimeSpan.FromHours(3) });
+
+        Assert.Equal(TimeSpan.FromHours(3), marks.Load(2027)?[game]);
+        Assert.Null(marks.Load(2028));
+    }
+
+    [Fact]
+    public void Finds_every_games_sessions_in_a_period()
+    {
+        var log = new SessionLog(_database);
+        var early = NewSession(Guid.NewGuid(), 0);
+        var late = NewSession(Guid.NewGuid(), 10);
+        log.Save([early, late]);
+
+        Assert.Equal([early], log.LoadSessions(early.StartedAt, late.StartedAt));
+        Assert.Equal([early, late], log.LoadSessions(early.StartedAt, late.StartedAt.AddSeconds(1)));
+    }
+
     private static FoundGame Found(string name) => new() { StoreGameId = name, Name = name, IsInstalled = true };
 
     private static PlaySession NewSession(Guid game, int minute) =>

@@ -65,6 +65,10 @@ internal sealed class TestApp : INavigator, IDisposable
     {
     }
 
+    public void ShowRecap()
+    {
+    }
+
     public void ShowGenre(string genre)
     {
     }

@@ -10,6 +10,7 @@ internal interface INavigator
     void OpenGame(Guid id);
     void EditGame(Guid id);
     void AddGames();
+    void ShowRecap();
     void ShowGenre(string genre);
     void ShowCollection(string collection);
     void ShowScreenshots(IReadOnlyList<string> screenshots, int first);

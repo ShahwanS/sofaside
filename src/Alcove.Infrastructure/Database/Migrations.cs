@@ -54,6 +54,14 @@ internal static class Migrations
             seen_at INTEGER NOT NULL
         ) WITHOUT ROWID;
         """,
+        """
+        CREATE TABLE year_starts (
+            year    INTEGER NOT NULL,
+            game_id TEXT NOT NULL,
+            seconds INTEGER NOT NULL,
+            PRIMARY KEY (year, game_id)
+        ) WITHOUT ROWID;
+        """,
     ];
 
     public static int Latest => Steps.Length;

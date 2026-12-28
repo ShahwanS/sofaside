@@ -21,6 +21,7 @@ internal sealed class LibraryUpdater(AppServices services)
 
     public async Task UpdateAsync(CancellationToken cancellation)
     {
+        services.YearBook.WriteDown(services.Library.Entries, DateTimeOffset.Now);
         Results = await services.Refresher.ReadAllAsync(cancellation);
         foreach (var scan in Results.Select(result => result.Scan).OfType<StoreScan>())
         {

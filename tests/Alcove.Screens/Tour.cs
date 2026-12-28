@@ -66,6 +66,7 @@ internal sealed class Tour(
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
         await Scroll(700, "settings-lower");
+        await RunRecapAsync();
         await RunCouchAsync();
         await CheckSignInPages();
         shell.Search = "man";
@@ -76,6 +77,8 @@ internal sealed class Tour(
         using var self = Process.GetCurrentProcess();
         Console.WriteLine($"Memory after the tour: {self.PrivateMemorySize64 / 1024 / 1024} MB");
     }
+
+    public Task RunRecapAsync() => RecapCheck.RunAsync(window, shell, output, Capture);
 
     public Task RunCouchAsync()
     {

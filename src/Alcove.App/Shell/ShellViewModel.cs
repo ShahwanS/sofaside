@@ -4,13 +4,15 @@ using Alcove.App.Editing;
 using Alcove.App.FreeGames;
 using Alcove.App.GamePages;
 using Alcove.App.Home;
-using Alcove.App.Playing;
 using Alcove.App.Preferences;
+using Alcove.App.Recaps;
 using Alcove.App.Shelves;
 using Alcove.App.Startup;
 using Alcove.App.Updates;
 using Alcove.App.Welcome;
+using Alcove.Core.Discovery;
 using Alcove.Core.Games;
+using Alcove.Core.Recaps;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -20,11 +22,12 @@ namespace Alcove.App.Shell;
 internal sealed partial class ShellViewModel : ObservableObject, INavigator
 {
     private readonly AppServices _services;
-    private readonly Stack<PageViewModel> _visited = new();
+    private readonly PageHistory _visited = new();
 
     public ShellViewModel(AppServices services)
     {
         _services = services;
+        Recap = new RecapOffer(services);
         Page = services.Settings.NeedsWelcome
             ? new WelcomeViewModel(services, this)
             : new HomeViewModel(services, this);
@@ -35,6 +38,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public UpdateViewModel Update => _services.Update;
 
+    public RecapOffer Recap { get; }
+
     /// <summary>Null in tests, which must not change the taskbar.</summary>
     public TaskbarShortcuts? Shortcuts { get; init; }
 
@@ -44,6 +49,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsFreeGames))]
     [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack), nameof(HasMenu), nameof(FillsScreen))]
+    [NotifyPropertyChangedFor(nameof(IsRecap))]
     public partial PageViewModel Page { get; private set; }
 
     [ObservableProperty]
@@ -66,15 +72,17 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public bool IsHome => Page is HomeViewModel or CouchHomeViewModel;
 
     /// <summary>In couch mode, some pages lie on a picture as large as the screen.</summary>
-    public bool FillsScreen => IsCouchMode && Page is (CouchHomeViewModel or GameViewModel);
+    public bool FillsScreen => IsCouchMode && Page is (CouchHomeViewModel or GameViewModel or RecapViewModel);
 
     public bool IsLibrary => Page is LibraryViewModel;
 
     public bool IsFreeGames => Page is FreeGamesViewModel;
 
+    public bool IsRecap => Page is RecapViewModel;
+
     public bool IsSettings => Page is SettingsViewModel;
 
-    public bool CanGoBack => _visited.Count > 0 || Viewer is not null;
+    public bool CanGoBack => !_visited.IsEmpty || Viewer is not null;
 
     /// <summary>Does what Alcove was started for, if anything.</summary>
     public void Start(StartRequest request)
@@ -114,6 +122,20 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public void AddGames() => GoTo(new AddGamesViewModel(_services, this));
 
+    [RelayCommand]
+    public void ShowRecap()
+    {
+        var recap = Recap.LookBack();
+        if (!recap.IsWorthShowing)
+        {
+            Say($"Play {YearRecap.FewestGames} games first. Then there is something to look back at.");
+        }
+        else if (!IsRecap)
+        {
+            GoTo(new RecapViewModel(recap, _services, this));
+        }
+    }
+
     public void ShowGenre(string genre) => ShowFiltered(new LibraryViewModel(_services, this) { Genre = genre });
 
     public void ShowCollection(string collection) =>
@@ -134,39 +156,13 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         UpdateShortcuts();
     }
 
-    private void UpdateShortcuts() => _ = Shortcuts?.UpdateAsync(_services.Library.Entries);
+    public void UpdateShortcuts() => _ = Shortcuts?.UpdateAsync(_services.Library.Entries);
 
     private void TellAboutNewGames()
     {
         if (Page is not AddGamesViewModel and not WelcomeViewModel)
         {
             Say("Found games that aren't in your library yet. Add them from there.");
-        }
-    }
-
-    /// <summary>Called every few seconds while the window is visible.</summary>
-    public async Task RefreshInstallsAsync(CancellationToken cancellation)
-    {
-        switch (await _services.Installs.RefreshAsync())
-        {
-            case InstallChange.Games:
-                await RefreshLibraryAsync(cancellation);
-                break;
-            case InstallChange.Progress:
-                Page.PlayButton?.Refresh();
-                break;
-        }
-    }
-
-    /// <summary>Called every few seconds while the window is visible.</summary>
-    /// <param name="wasAway">True after a break, when a game may have come and gone unnoticed.</param>
-    public void RefreshHours(bool wasAway = false)
-    {
-        if (_services.Launcher.RefreshPlaying() || wasAway)
-        {
-            _services.Library.RefreshHours();
-            Page.Refresh();
-            UpdateShortcuts();
         }
     }
 
@@ -204,7 +200,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         {
             Viewer = null;
         }
-        else if (_visited.TryPop(out var previous))
+        else if (_visited.Leave() is { } previous)
         {
             Page = previous;
             Page.Refresh();
@@ -215,12 +211,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [RelayCommand]
     private void SurpriseMe()
     {
-        var games = _services.Library.Entries.Where(entry => !entry.Game.IsSoftware).ToList();
-        var unexplored = games.Where(entry => entry.Played < TimeSpan.FromHours(1)).ToList();
-        var pool = unexplored.Count > 0 ? unexplored : games;
-        if (pool.Count > 0)
+        if (Surprise.Choose(_services.Library.Entries, Random.Shared) is { } game)
         {
-            OpenGame(pool[Random.Shared.Next(pool.Count)].Game.Id);
+            OpenGame(game.Id);
         }
     }
 
@@ -230,9 +223,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     /// <summary>Couch mode has a first page of its own, also for someone who goes back to it later.</summary>
     partial void OnIsCouchModeChanged(bool value)
     {
-        var visited = _visited.Reverse().Select(ForThisMode).ToList();
-        _visited.Clear();
-        visited.ForEach(_visited.Push);
+        _visited.Replace(ForThisMode);
         Page = ForThisMode(Page);
 
         PageViewModel ForThisMode(PageViewModel page) =>
@@ -271,7 +262,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     private void GoTo(PageViewModel page)
     {
         Viewer = null;
-        _visited.Push(Page);
+        _visited.Add(Page);
         Page = page;
     }
 

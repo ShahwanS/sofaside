@@ -26,6 +26,8 @@
                   Tag="Details, pictures, wishlist and free games." Style="{StaticResource CouchSwitch}" />
         <CheckBox Content="Use a controller" IsChecked="{Binding UseController}"
                   Tag="Switching it off leaves the keyboard." Style="{StaticResource CouchSwitch}" />
+        <Button Content="Your year in games" Tag="What you played, how long, and what you liked best."
+                Command="{Binding ShowRecapCommand}" Style="{StaticResource CouchRow}" />
         <Button DataContext="{Binding Update}" Content="{Binding Version}" Tag="{Binding Status}"
                 Command="{Binding PressCommand}" Style="{StaticResource CouchRow}" />
         <TextBlock Text="When a game starts, Alcove should" Style="{StaticResource Body}" FontSize="19"

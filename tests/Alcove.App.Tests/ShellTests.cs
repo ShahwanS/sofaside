@@ -77,7 +77,8 @@ public sealed class ShellTests : IDisposable
         _app.Services.Sessions.Save(
             [new PlaySession(Guid.NewGuid(), portal, end.AddHours(-1), end, TimeSpan.FromHours(1))]);
 
-        shell.RefreshHours(wasAway: true);
+        using var heartbeat = new Heartbeat(shell, _app.Services);
+        heartbeat.RefreshHours(wasAway: true);
 
         Assert.Equal(TimeSpan.FromHours(10), _app.Services.Library.Find(portal)!.Played);
     }

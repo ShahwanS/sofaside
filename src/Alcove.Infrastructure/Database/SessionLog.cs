@@ -1,4 +1,5 @@
 using Alcove.Core.Hours;
+using Microsoft.Data.Sqlite;
 
 namespace Alcove.Infrastructure.Database;
 
@@ -64,18 +65,33 @@ public sealed class SessionLog(AlcoveDatabase database) : ISessionLog
         using var connection = database.Open();
         return connection.Query(
             """
-            SELECT id, started_at, ended_at, seconds FROM sessions
+            SELECT id, game_id, started_at, ended_at, seconds FROM sessions
             WHERE game_id = $game AND started_at >= $since ORDER BY started_at
             """,
-            row => new PlaySession(
-                row.GetGuid(0),
-                gameId,
-                Moment(row.GetInt64(1)),
-                Moment(row.GetInt64(2)),
-                TimeSpan.FromSeconds(row.GetInt64(3))),
+            Read,
             ("$game", gameId),
             ("$since", since.ToUnixTimeSeconds()));
     }
+
+    public IReadOnlyList<PlaySession> LoadSessions(DateTimeOffset from, DateTimeOffset until)
+    {
+        using var connection = database.Open();
+        return connection.Query(
+            """
+            SELECT id, game_id, started_at, ended_at, seconds FROM sessions
+            WHERE started_at >= $from AND started_at < $until ORDER BY started_at
+            """,
+            Read,
+            ("$from", from.ToUnixTimeSeconds()),
+            ("$until", until.ToUnixTimeSeconds()));
+    }
+
+    private static PlaySession Read(SqliteDataReader row) => new(
+        row.GetGuid(0),
+        row.GetGuid(1),
+        Moment(row.GetInt64(2)),
+        Moment(row.GetInt64(3)),
+        TimeSpan.FromSeconds(row.GetInt64(4)));
 
     private static DateTimeOffset Moment(long unixSeconds) => DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
 }

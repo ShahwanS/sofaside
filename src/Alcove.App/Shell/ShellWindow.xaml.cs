@@ -5,14 +5,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using Alcove.App.Controls;
 using Alcove.App.Couch;
 using Alcove.App.Input;
 using Alcove.App.Startup;
 using Alcove.Core;
 using Alcove.Infrastructure.Processes;
-using Microsoft.Data.Sqlite;
 
 namespace Alcove.App.Shell;
 
@@ -22,15 +20,11 @@ namespace Alcove.App.Shell;
 internal sealed partial class ShellWindow : Window
 {
     private const double BarShadeDistance = 32;
-    private static readonly TimeSpan BetweenHourChecks = TimeSpan.FromSeconds(3);
 
     private readonly ShellViewModel _shell;
     private readonly AppServices _services;
     private readonly DirectionalInput _input;
-    private readonly DispatcherTimer _hoursTimer;
-
-    /// <summary>Never disposed: work that is still finishing may ask for its token after the window closed.</summary>
-    private readonly CancellationTokenSource _closing = new();
+    private readonly Heartbeat _heartbeat;
     private bool? _countsHours;
 
     public ShellWindow(ShellViewModel shell, AppServices services)
@@ -44,19 +38,14 @@ internal sealed partial class ShellWindow : Window
 
         _input = new DirectionalInput(this, pressed => ControllerCommands.Run(shell, pressed));
         CouchMode = new CouchMode(this, Root, PageHost, shell);
-        _hoursTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = BetweenHourChecks };
-        _hoursTimer.Tick += (_, _) =>
-        {
-            RefreshHours(wasAway: false);
-            CheckInstalls();
-        };
+        _heartbeat = new Heartbeat(shell, services);
 
         shell.MessageShown += (_, message) => ShowMessage(message);
         shell.PropertyChanged += OnShellChanged;
         services.SettingsChanged += (_, _) => ApplySettings();
         services.Launcher.GameStarted += (_, _) => GetOutOfTheWay();
         PageHost.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnPageScrolled));
-        IsVisibleChanged += (_, _) => UpdateTimer();
+        IsVisibleChanged += (_, _) => UpdateHeartbeat();
         StateChanged += (_, _) => OnStateChanged();
         ContentRendered += OnFirstShown;
         ApplySettings();
@@ -125,36 +114,17 @@ internal sealed partial class ShellWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        _closing.Cancel();
+        _heartbeat.Dispose();
         if ((CouchMode.Before ?? this.ReadPlacement()) is { } placement)
         {
             _services.ChangeSettings(settings => settings with { Window = placement });
         }
     }
 
-    protected override void OnClosed(EventArgs e)
-    {
-        base.OnClosed(e);
-        _hoursTimer.Stop();
-    }
-
-    private async void OnFirstShown(object? sender, EventArgs e)
+    private void OnFirstShown(object? sender, EventArgs e)
     {
         ContentRendered -= OnFirstShown;
-        try
-        {
-            _services.Launcher.RefreshPlaying();
-            await _shell.RefreshLibraryAsync(_closing.Token);
-            await Task.Run(() => _services.Backups.KeepDaily(DateOnly.FromDateTime(DateTime.Now)), _closing.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // The window was closed before everything was read. Nothing to do.
-        }
-        catch (Exception problem) when (problem is IOException or SqliteException)
-        {
-            _services.Log.Write("Couldn't finish starting up", problem);
-        }
+        _ = _heartbeat.StartAsync();
     }
 
     private void ApplySettings()
@@ -223,58 +193,11 @@ internal sealed partial class ShellWindow : Window
         const double hiddenEdge = 7;
         Root.Margin = new Thickness(
             WindowState == WindowState.Maximized && !_shell.IsCouchMode ? hiddenEdge : 0);
-        UpdateTimer();
+        UpdateHeartbeat();
     }
 
-    private void UpdateTimer()
-    {
-        var isLookedAt = IsVisible && WindowState != WindowState.Minimized;
-        if (isLookedAt && !_hoursTimer.IsEnabled)
-        {
-            RefreshHours(wasAway: true);
-            LookForUpdate();
-        }
-
-        _hoursTimer.IsEnabled = isLookedAt;
-    }
-
-    private void RefreshHours(bool wasAway)
-    {
-        try
-        {
-            _shell.RefreshHours(wasAway);
-        }
-        catch (SqliteException problem)
-        {
-            // The helper was writing for too long. The next check is seconds away.
-            _services.Log.Write("Couldn't read the hours", problem);
-        }
-    }
-
-    private async void CheckInstalls()
-    {
-        try
-        {
-            await _shell.RefreshInstallsAsync(_closing.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // The window was closed. Nothing to do.
-        }
-        catch (SqliteException problem)
-        {
-            _services.Log.Write("Couldn't save what the stores reported", problem);
-        }
-    }
-
-    /// <summary>Some people never close Alcove, so it also looks when they come back to it.</summary>
-    private void LookForUpdate()
-    {
-        if (_services.UpdatesItself && _services.Settings.LookUpGamesOnline && _services.Updates.IsDue)
-        {
-            _ = _services.Updates.LookAsync(_closing.Token);
-        }
-    }
+    private void UpdateHeartbeat() =>
+        _heartbeat.Rest(!IsVisible || WindowState == WindowState.Minimized);
 
     private void ShowMessage(string message)
     {

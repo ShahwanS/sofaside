@@ -1,0 +1,127 @@
+using System.IO;
+using System.Windows.Threading;
+using Alcove.App.Playing;
+using Alcove.App.Startup;
+using Microsoft.Data.Sqlite;
+
+namespace Alcove.App.Shell;
+
+/// <summary>
+/// Keeps the window up to date while someone looks at it: which games run, how far installs are, and whether there
+/// is a new Alcove. It rests while the window is hidden.
+/// </summary>
+internal sealed class Heartbeat : IDisposable
+{
+    private static readonly TimeSpan BetweenBeats = TimeSpan.FromSeconds(3);
+
+    private readonly ShellViewModel _shell;
+    private readonly AppServices _services;
+    private readonly DispatcherTimer _timer;
+
+    private readonly CancellationTokenSource _closing = new();
+
+    /// <summary>Kept apart, because work that is still finishing may ask for it after the window closed.</summary>
+    private readonly CancellationToken _untilClosed;
+
+    public Heartbeat(ShellViewModel shell, AppServices services)
+    {
+        (_shell, _services) = (shell, services);
+        _untilClosed = _closing.Token;
+        _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = BetweenBeats };
+        _timer.Tick += (_, _) =>
+        {
+            RefreshHours(wasAway: false);
+            CheckInstalls();
+        };
+    }
+
+    /// <summary>Reads everything for the first time.</summary>
+    public async Task StartAsync()
+    {
+        try
+        {
+            _services.Launcher.RefreshPlaying();
+            await _shell.RefreshLibraryAsync(_untilClosed);
+            await Task.Run(() => _services.Backups.KeepDaily(DateOnly.FromDateTime(DateTime.Now)), _untilClosed);
+        }
+        catch (OperationCanceledException)
+        {
+            // The window was closed before everything was read. Nothing to do.
+        }
+        catch (Exception problem) when (problem is IOException or SqliteException)
+        {
+            _services.Log.Write("Couldn't finish starting up", problem);
+        }
+    }
+
+    /// <summary>Some people never close Alcove, so it also looks for a new version when they come back to it.</summary>
+    public void Rest(bool isResting)
+    {
+        if (!isResting && !_timer.IsEnabled)
+        {
+            RefreshHours(wasAway: true);
+            LookForUpdate();
+        }
+
+        _timer.IsEnabled = !isResting;
+    }
+
+    /// <summary>The window closes.</summary>
+    public void Dispose()
+    {
+        _timer.Stop();
+        _closing.Cancel();
+        _closing.Dispose();
+    }
+
+    /// <param name="wasAway">True after a break, when a game may have come and gone unnoticed.</param>
+    public void RefreshHours(bool wasAway)
+    {
+        try
+        {
+            if (_services.Launcher.RefreshPlaying() || wasAway)
+            {
+                _services.Library.RefreshHours();
+                _shell.Page.Refresh();
+                _shell.UpdateShortcuts();
+            }
+        }
+        catch (SqliteException problem)
+        {
+            // The helper was writing for too long. The next check is seconds away.
+            _services.Log.Write("Couldn't read the hours", problem);
+        }
+    }
+
+    private async void CheckInstalls()
+    {
+        try
+        {
+            switch (await _services.Installs.RefreshAsync())
+            {
+                case InstallChange.Games:
+                    await _shell.RefreshLibraryAsync(_untilClosed);
+                    break;
+                case InstallChange.Progress:
+                    _shell.Page.PlayButton?.Refresh();
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The window was closed. Nothing to do.
+        }
+        catch (SqliteException problem)
+        {
+            _services.Log.Write("Couldn't save what the stores reported", problem);
+        }
+    }
+
+    private void LookForUpdate()
+    {
+        if (_services.UpdatesItself && _services.Settings.LookUpGamesOnline && _services.Updates.IsDue)
+        {
+            _ = _services.Updates.LookAsync(_untilClosed);
+        }
+    }
+}
