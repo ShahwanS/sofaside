@@ -52,6 +52,12 @@ internal sealed class StoreAccounts
         ? new AccountStatus(_problems.GetValueOrDefault(store, AccountState.SignedIn), session.Name)
         : new AccountStatus(AccountState.SignedOut, null);
 
+    /// <summary>The names of the stores that wait for a sign-in.</summary>
+    public IReadOnlyList<string> SignedOut => _accounts
+        .Where(account => StatusOf(account.Store).State is AccountState.SignedOut or AccountState.Ended)
+        .Select(account => account.DisplayName)
+        .ToList();
+
     /// <returns>True when the store accepted the code from its sign-in page.</returns>
     public async Task<bool> SignInAsync(IStoreAccount account, string code)
     {

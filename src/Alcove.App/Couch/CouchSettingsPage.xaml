@@ -26,7 +26,7 @@
                   Tag="Details, pictures, wishlist and free games." Style="{StaticResource CouchSwitch}" />
         <CheckBox Content="Use a controller" IsChecked="{Binding UseController}"
                   Tag="Switching it off leaves the keyboard." Style="{StaticResource CouchSwitch}" />
-        <Button Content="Your year in games" Tag="What you played, how long, and what you liked best."
+        <Button Content="Look back" Tag="What you played, how long, and what you liked best."
                 Command="{Binding ShowRecapCommand}" Style="{StaticResource CouchRow}" />
         <Button DataContext="{Binding Update}" Content="{Binding Version}" Tag="{Binding Status}"
                 Command="{Binding PressCommand}" Style="{StaticResource CouchRow}" />
@@ -46,6 +46,9 @@
       </StackPanel>
       <StackPanel Grid.Column="1" Margin="72,14,0,0">
         <TextBlock Text="Your stores" Style="{StaticResource SectionTitle}" FontSize="24" Margin="0,0,0,14" />
+        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,0,18"
+                   Visibility="{Binding Stores.ExplainsSignIn, Converter={StaticResource VisibleWhenTrue}}"
+                   Text="Sign in to a store to see every game you own there. You need a mouse for that." />
         <ItemsControl ItemsSource="{Binding Stores.Stores}" Focusable="False">
           <ItemsControl.ItemTemplate>
             <DataTemplate>

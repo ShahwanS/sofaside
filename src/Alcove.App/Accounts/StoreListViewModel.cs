@@ -10,6 +10,10 @@ namespace Alcove.App.Accounts;
 /// <summary>What was found in each store, with the sign-ins. Stores without anything to say share one line.</summary>
 internal sealed partial class StoreListViewModel : ObservableObject
 {
+    public const string WhySignIn = "Without it, Alcove only sees the games on this PC. Sign in, and every game you "
+        + "own in that store shows up, with the hours you played. You sign in on the store's own page, and Alcove "
+        + "doesn't keep your password.";
+
     private readonly AppServices _services;
     private readonly INavigator _navigator;
 
@@ -27,12 +31,17 @@ internal sealed partial class StoreListViewModel : ObservableObject
     [ObservableProperty]
     public partial string? AlsoKnown { get; private set; }
 
+    /// <summary>Gone once the user is signed in everywhere.</summary>
+    [ObservableProperty]
+    public partial bool ExplainsSignIn { get; private set; }
+
     public void Refresh()
     {
         var results = _services.Updater.Results.Where(result => result.Store.Id != StoreId.Manual).ToList();
         var shown = results.Where(result => HasSomethingToSay(result)).ToList();
         var others = results.Except(shown).Select(result => result.Store.DisplayName).ToList();
         Stores = shown.Select(Describe).ToList();
+        ExplainsSignIn = _services.Accounts.SignedOut.Count > 0;
         AlsoKnown = others.Count > 0 ? $"Nothing found from {string.Join(", ", others)}." : null;
     }
 
