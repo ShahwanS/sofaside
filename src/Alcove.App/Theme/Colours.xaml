@@ -3,6 +3,7 @@
   <Color x:Key="PageColour">#0E0F12</Color>
   <SolidColorBrush x:Key="Page" Color="{StaticResource PageColour}" />
   <SolidColorBrush x:Key="Panel" Color="#1B1D22" />
+  <SolidColorBrush x:Key="Card" Color="#16181C" />
   <SolidColorBrush x:Key="Raised" Color="#2A2C33" />
   <SolidColorBrush x:Key="Text" Color="#F3F3F5" />
   <SolidColorBrush x:Key="Muted" Color="#A6A9B3" />

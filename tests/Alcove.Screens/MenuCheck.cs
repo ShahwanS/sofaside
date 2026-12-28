@@ -33,6 +33,7 @@ internal static class MenuCheck
 
         shell.ShowSettingsCommand.Execute(null);
         var removed = ((SettingsViewModel)shell.Page).RemovedGames.Single(row => row.Name == game.Name);
+        ((SettingsViewModel)shell.Page).ShowTabCommand.Execute(SettingsTab.Library);
         await capture("settings-removed");
         removed.PutBackCommand.Execute(null);
         shell.OpenGame(game.Id);

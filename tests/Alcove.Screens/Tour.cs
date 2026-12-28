@@ -12,6 +12,7 @@ using Alcove.App.Editing;
 using Alcove.App.GamePages;
 using Alcove.App.Home;
 using Alcove.App.Input;
+using Alcove.App.Preferences;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
 using Alcove.App.Welcome;
@@ -51,6 +52,9 @@ internal sealed class Tour(
             await TrailerCheck.RunAsync(window, (GameViewModel)shell.Page, output, showsFullScreen, Capture);
             ((GameViewModel)shell.Page).ToggleFavouriteCommand.Execute(null);
             await Capture("game-favourite-" + name);
+            ((GameViewModel)shell.Page).ToggleReadingCommand.Execute(null);
+            await Capture("game-reading-" + name);
+            ((GameViewModel)shell.Page).ToggleReadingCommand.Execute(null);
             await Scroll(700, "game-lower-" + name);
         }
 
@@ -67,7 +71,12 @@ internal sealed class Tour(
         await Capture("whats-new");
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
-        await Scroll(700, "settings-lower");
+        foreach (var tab in Enum.GetValues<SettingsTab>().Skip(1))
+        {
+            ((SettingsViewModel)shell.Page).ShowTabCommand.Execute(tab);
+            await Capture($"settings-{tab}");
+        }
+
         await RunMenusAsync();
         await RunCouchAsync();
         await CheckSignInPages();

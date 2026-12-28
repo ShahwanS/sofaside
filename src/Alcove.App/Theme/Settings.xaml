@@ -4,22 +4,42 @@
     <ResourceDictionary Source="/Alcove;component/Theme/Text.xaml" />
   </ResourceDictionary.MergedDictionaries>
 
-  <!-- One setting: its name and what it does on the left, the control on the right. -->
+  <!-- Settings that belong together. -->
+  <Style x:Key="SettingCard" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource Card}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="24,4" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+
+  <!-- One setting: its name and what it does on the left, the control on the right. The first has no line above. -->
   <Style x:Key="Setting" TargetType="HeaderedContentControl">
     <Setter Property="Focusable" Value="False" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="HeaderedContentControl">
-          <DockPanel Margin="0,12">
-            <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center" Margin="32,0,0,0" />
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Body}" />
-              <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Label}" Margin="0,2,0,0" />
-            </StackPanel>
-          </DockPanel>
+          <Border BorderBrush="{StaticResource Hover}" BorderThickness="{TemplateBinding BorderThickness}">
+            <DockPanel Margin="0,16" MinHeight="36">
+              <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center" Margin="32,0,0,0" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Body}" />
+                <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Label}" Margin="0,2,0,0" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!-- The same for a list of rows. -->
+  <Style x:Key="SettingRow" TargetType="HeaderedContentControl" BasedOn="{StaticResource Setting}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+        <Setter Property="BorderThickness" Value="0" />
+      </DataTrigger>
+    </Style.Triggers>
   </Style>
 
   <!-- How much of something is done. -->

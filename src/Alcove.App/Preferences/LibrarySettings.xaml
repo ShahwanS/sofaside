@@ -1,0 +1,36 @@
+<UserControl x:Class="Alcove.App.Preferences.LibrarySettings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Focusable="False">
+  <StackPanel>
+    <Border Style="{StaticResource SettingCard}">
+      <StackPanel>
+        <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}" BorderThickness="0"
+                                Tag="Details, pictures, wishlist, free games. Sends game names, Steam ID and country.">
+          <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
+                    AutomationProperties.Name="Look games up online" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Header="Install GOG games in" Style="{StaticResource Setting}"
+                                Tag="{Binding InstallFolder}">
+          <Button Content="Change" Command="{Binding ChooseInstallFolderCommand}" Style="{StaticResource Chip}"
+                  Margin="0" AutomationProperties.Name="Change where games are installed" />
+        </HeaderedContentControl>
+      </StackPanel>
+    </Border>
+    <TextBlock Text="Removed games" Style="{StaticResource Group}"
+               Visibility="{Binding HasRemovedGames, Converter={StaticResource VisibleWhenTrue}}" />
+    <Border Style="{StaticResource SettingCard}" Margin="0,8,0,0"
+            Visibility="{Binding HasRemovedGames, Converter={StaticResource VisibleWhenTrue}}">
+      <ItemsControl ItemsSource="{Binding RemovedGames}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <HeaderedContentControl Header="{Binding Name}" Tag="Not uninstalled, only hidden."
+                                    Style="{StaticResource SettingRow}">
+              <Button Content="Put back" Command="{Binding PutBackCommand}" Style="{StaticResource Chip}"
+                      Margin="0" />
+            </HeaderedContentControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+  </StackPanel>
+</UserControl>

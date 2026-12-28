@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 namespace Alcove.App.Preferences;
 
-/// <summary>One short page. Every change is saved at once, so there is no Save button.</summary>
+/// <summary>A few short tabs. Every change is saved at once, so there is no Save button.</summary>
 internal sealed partial class SettingsViewModel : PageViewModel
 {
     private readonly AppServices _services;
@@ -26,6 +26,18 @@ internal sealed partial class SettingsViewModel : PageViewModel
         Stores = new StoreListViewModel(services, navigator);
         RemovedGames = ListRemoved();
     }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsLibrary), nameof(IsStores), nameof(IsBackup))]
+    public partial SettingsTab Tab { get; private set; }
+
+    public bool IsGeneral => Tab == SettingsTab.General;
+
+    public bool IsLibrary => Tab == SettingsTab.Library;
+
+    public bool IsStores => Tab == SettingsTab.Stores;
+
+    public bool IsBackup => Tab == SettingsTab.Backup;
 
     public UpdateViewModel Update => _services.Update;
 
@@ -82,6 +94,9 @@ internal sealed partial class SettingsViewModel : PageViewModel
         _services.Library.Update(game.Id, removed => removed with { IsHidden = false });
         RemovedGames = ListRemoved();
     }
+
+    [RelayCommand]
+    private void ShowTab(SettingsTab tab) => Tab = tab;
 
     [RelayCommand]
     private void ChooseWhenGameStarts(WhenGameStarts choice)

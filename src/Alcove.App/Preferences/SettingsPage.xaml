@@ -3,111 +3,41 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:accounts="clr-namespace:Alcove.App.Accounts"
              xmlns:controls="clr-namespace:Alcove.App.Controls"
-             xmlns:core="clr-namespace:Alcove.Core;assembly=Alcove.Core"
-             xmlns:sys="clr-namespace:System;assembly=System.Runtime" Focusable="False">
+             xmlns:local="clr-namespace:Alcove.App.Preferences" Focusable="False">
   <controls:SmoothScrollViewer Position="{Binding ScrollPosition}">
-    <StackPanel Margin="56,96,56,50" MaxWidth="760">
-      <TextBlock Text="Settings" Style="{StaticResource PageTitle}" FontSize="34" />
-
-      <TextBlock Text="Playing" Style="{StaticResource Group}" Margin="0,24,0,6" />
-      <HeaderedContentControl Header="Count hours in the background" Style="{StaticResource Setting}"
-                              Tag="A small helper starts with Windows and counts even when Alcove is closed.">
-        <CheckBox IsChecked="{Binding CountHours}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Count hours in the background" />
-      </HeaderedContentControl>
-      <HeaderedContentControl Header="When a game starts" Style="{StaticResource Setting}"
-                              Tag="What this window does.">
-        <StackPanel Orientation="Horizontal">
-          <controls:ChoiceButton Content="Stay open" IsSelected="{Binding StaysOpen}"
-                                 Style="{StaticResource Choice}" Command="{Binding ChooseWhenGameStartsCommand}"
-                                 CommandParameter="{x:Static core:WhenGameStarts.Stay}" />
-          <controls:ChoiceButton Content="Minimise" IsSelected="{Binding Minimises}"
-                                 Style="{StaticResource Choice}" Command="{Binding ChooseWhenGameStartsCommand}"
-                                 CommandParameter="{x:Static core:WhenGameStarts.Minimise}" />
-          <controls:ChoiceButton Content="Close" IsSelected="{Binding Closes}"
-                                 Style="{StaticResource Choice}" Command="{Binding ChooseWhenGameStartsCommand}"
-                                 CommandParameter="{x:Static core:WhenGameStarts.Close}" />
-        </StackPanel>
-      </HeaderedContentControl>
-
-      <TextBlock Text="Look and controls" Style="{StaticResource Group}" />
-      <HeaderedContentControl Header="Cover size" Style="{StaticResource Setting}" Tag="In the library.">
-        <StackPanel Orientation="Horizontal">
-          <controls:ChoiceButton Content="Small" IsSelected="{Binding HasSmallCovers}"
-                                 Style="{StaticResource Choice}" Command="{Binding ChooseCoverWidthCommand}">
-            <controls:ChoiceButton.CommandParameter>
-              <sys:Double>128</sys:Double>
-            </controls:ChoiceButton.CommandParameter>
-          </controls:ChoiceButton>
-          <controls:ChoiceButton Content="Medium" IsSelected="{Binding HasMediumCovers}"
-                                 Style="{StaticResource Choice}" Command="{Binding ChooseCoverWidthCommand}">
-            <controls:ChoiceButton.CommandParameter>
-              <sys:Double>158</sys:Double>
-            </controls:ChoiceButton.CommandParameter>
-          </controls:ChoiceButton>
-          <controls:ChoiceButton Content="Large" IsSelected="{Binding HasLargeCovers}"
-                                 Style="{StaticResource Choice}" Command="{Binding ChooseCoverWidthCommand}">
-            <controls:ChoiceButton.CommandParameter>
-              <sys:Double>210</sys:Double>
-            </controls:ChoiceButton.CommandParameter>
-          </controls:ChoiceButton>
-        </StackPanel>
-      </HeaderedContentControl>
-      <HeaderedContentControl Header="Use a controller" Style="{StaticResource Setting}"
-                              Tag="A opens, B goes back, LB and RB switch pages, Menu fills the screen.">
-        <CheckBox IsChecked="{Binding UseController}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Use a controller" />
-      </HeaderedContentControl>
-
-      <TextBlock Text="Library" Style="{StaticResource Group}" />
-      <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}"
-                              Tag="Details, pictures, wishlist and free games. Sends game names, Steam ID and country.">
-        <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Look games up online" />
-      </HeaderedContentControl>
-      <HeaderedContentControl Header="Install GOG games in" Style="{StaticResource Setting}"
-                              Tag="{Binding InstallFolder}">
-        <Button Content="Change" Command="{Binding ChooseInstallFolderCommand}" Style="{StaticResource Chip}"
-                Margin="0" AutomationProperties.Name="Change where games are installed" />
-      </HeaderedContentControl>
-      <TextBlock Text="Stores" Style="{StaticResource Group}" />
-      <accounts:StoreList DataContext="{Binding Stores}" />
-      <TextBlock Text="Removed games" Style="{StaticResource Group}"
-                 Visibility="{Binding HasRemovedGames, Converter={StaticResource VisibleWhenTrue}}" />
-      <ItemsControl ItemsSource="{Binding RemovedGames}" Focusable="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <DockPanel Margin="0,4">
-              <Button Content="Put back" Command="{Binding PutBackCommand}" Style="{StaticResource Chip}"
-                      Margin="0" DockPanel.Dock="Right" />
-              <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" VerticalAlignment="Center" />
-            </DockPanel>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <TextBlock Text="Your data" Style="{StaticResource Group}" />
-      <HeaderedContentControl Header="Backups" Style="{StaticResource Setting}"
-                              Tag="Alcove keeps one copy a day for a week: games, hours, order and settings.">
-        <StackPanel Orientation="Horizontal">
-          <Button Content="Restore" Command="{Binding RestoreBackupCommand}" Style="{StaticResource Chip}"
-                  Margin="0,0,8,0" AutomationProperties.Name="Restore a backup" />
-          <Button Content="Open folder" Command="{Binding OpenBackupsCommand}" Style="{StaticResource Chip}"
-                  Margin="0" />
-        </StackPanel>
-      </HeaderedContentControl>
-      <HeaderedContentControl Header="{Binding Update.Version}" Tag="{Binding Update.Status}"
-                              Style="{StaticResource Setting}">
-        <StackPanel Orientation="Horizontal">
-          <Button Content="What's new" Command="{Binding ShowWhatsNewCommand}" Style="{StaticResource Chip}"
-                  Margin="0,0,8,0" />
-          <Button Content="{Binding Update.Action}" Command="{Binding Update.PressCommand}"
-                  Style="{StaticResource Chip}" Margin="0" />
-        </StackPanel>
-      </HeaderedContentControl>
-      <ProgressBar DataContext="{Binding Update}" Value="{Binding Progress, Mode=OneWay}"
-                   Style="{StaticResource ProgressLine}" AutomationProperties.Name="Getting the new version"
-                   Visibility="{Binding IsDownloading, Converter={StaticResource VisibleWhenTrue}}" />
-    </StackPanel>
+    <Grid Margin="56,96,56,50" MaxWidth="980">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition />
+      </Grid.RowDefinitions>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="230" />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="Settings" Style="{StaticResource PageTitle}" FontSize="34" Margin="0,0,0,24"
+                 Grid.ColumnSpan="2" />
+      <StackPanel Grid.Row="1" Margin="-14,0,32,0">
+        <controls:ChoiceButton Content="General" Tag="&#xE713;" IsSelected="{Binding IsGeneral}"
+                               Style="{StaticResource SideTab}" Command="{Binding ShowTabCommand}"
+                               CommandParameter="{x:Static local:SettingsTab.General}" />
+        <controls:ChoiceButton Content="Library" Tag="&#xE8F1;" IsSelected="{Binding IsLibrary}"
+                               Style="{StaticResource SideTab}" Command="{Binding ShowTabCommand}"
+                               CommandParameter="{x:Static local:SettingsTab.Library}" />
+        <controls:ChoiceButton Content="Stores" Tag="&#xE719;" IsSelected="{Binding IsStores}"
+                               Style="{StaticResource SideTab}" Command="{Binding ShowTabCommand}"
+                               CommandParameter="{x:Static local:SettingsTab.Stores}" />
+        <controls:ChoiceButton Content="Updates and backups" Tag="&#xE895;" IsSelected="{Binding IsBackup}"
+                               Style="{StaticResource SideTab}" Command="{Binding ShowTabCommand}"
+                               CommandParameter="{x:Static local:SettingsTab.Backup}" />
+      </StackPanel>
+      <Grid Grid.Row="1" Grid.Column="1">
+        <local:GeneralSettings Visibility="{Binding IsGeneral, Converter={StaticResource VisibleWhenTrue}}" />
+        <local:LibrarySettings Visibility="{Binding IsLibrary, Converter={StaticResource VisibleWhenTrue}}" />
+        <Grid Visibility="{Binding IsStores, Converter={StaticResource VisibleWhenTrue}}">
+          <accounts:StoreList DataContext="{Binding Stores}" />
+        </Grid>
+        <local:BackupSettings Visibility="{Binding IsBackup, Converter={StaticResource VisibleWhenTrue}}" />
+      </Grid>
+    </Grid>
   </controls:SmoothScrollViewer>
 </UserControl>

@@ -6,20 +6,19 @@
     <TextBlock Text="{x:Static local:StoreListViewModel.WhySignIn}" Style="{StaticResource Secondary}"
                TextWrapping="Wrap" Margin="0,0,0,14"
                Visibility="{Binding ExplainsSignIn, Converter={StaticResource VisibleWhenTrue}}" />
-    <ItemsControl ItemsSource="{Binding Stores}" Focusable="False">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <DockPanel Margin="0,4" MinHeight="34">
-            <Button Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource Chip}"
-                    Margin="16,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center"
-                    Visibility="{Binding HasAction, Converter={StaticResource VisibleWhenTrue}}" />
-            <TextBlock Text="{Binding Status}" Style="{StaticResource Secondary}" DockPanel.Dock="Right"
-                       VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" VerticalAlignment="Center" />
-          </DockPanel>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-    <TextBlock Text="{Binding AlsoKnown}" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,8,0,0" />
+    <Border Style="{StaticResource SettingCard}">
+      <ItemsControl ItemsSource="{Binding Stores}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <HeaderedContentControl Header="{Binding Name}" Tag="{Binding Status}"
+                                    Style="{StaticResource SettingRow}">
+              <Button Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource Chip}" Margin="0"
+                      Visibility="{Binding HasAction, Converter={StaticResource VisibleWhenTrue}}" />
+            </HeaderedContentControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+    <TextBlock Text="{Binding AlsoKnown}" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,12,0,0" />
   </StackPanel>
 </UserControl>
