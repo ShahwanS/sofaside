@@ -1,11 +1,11 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Everything pages need. Each file builds on the one before: Colours, Text, Buttons, Scrolling, GameCard.
-       Settings only builds on Text,
-       and couch mode on Buttons. -->
+       Settings only builds on Text, and couch mode on Buttons. -->
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="/Alcove;component/Theme/GameCard.xaml" />
     <ResourceDictionary Source="/Alcove;component/Theme/Settings.xaml" />
     <ResourceDictionary Source="/Alcove;component/Couch/CouchTheme.xaml" />
+    <ResourceDictionary Source="/Alcove;component/Couch/CouchRows.xaml" />
   </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

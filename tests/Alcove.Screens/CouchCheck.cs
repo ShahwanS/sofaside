@@ -34,6 +34,15 @@ internal static class CouchCheck
         Console.WriteLine($"Couch mode: {window.ActualWidth} x {window.ActualHeight}, "
             + $"focus on {(Keyboard.FocusedElement as FrameworkElement)?.DataContext?.GetType().Name ?? "nothing"}");
 
+        shell.ShowFreeGamesCommand.Execute(null);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await capture("couch-free-games");
+        shell.ShowSettingsCommand.Execute(null);
+        await capture("couch-settings");
+        Press(window, Key.Down);
+        Press(window, Key.Down);
+        Press(window, Key.Down);
+        await capture("couch-settings-lower");
         shell.ToggleCouchModeCommand.Execute(null);
         await Task.Delay(300);
         var after = new Rect(window.Left, window.Top, window.Width, window.Height);
