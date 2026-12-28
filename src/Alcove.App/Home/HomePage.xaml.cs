@@ -6,7 +6,7 @@ using Alcove.App.Controls;
 
 namespace Alcove.App.Home;
 
-/// <summary>Turns the banner to the next game now and then, unless someone is busy with it or can't see it.</summary>
+/// <summary>Turns the banner to the next game now and then, unless a game is on or someone is busy with it.</summary>
 public partial class HomePage : UserControl
 {
     private static readonly TimeSpan BetweenGames = TimeSpan.FromSeconds(8);
@@ -30,9 +30,10 @@ public partial class HomePage : UserControl
     private void ShowNext()
     {
         // Someone who switched off animations in Windows doesn't want a page that moves by itself.
-        if (Motion.IsOn && IsBannerInView && !IsBannerInUse)
+        if (Motion.IsOn && IsBannerInView && !IsBannerInUse
+            && DataContext is HomeViewModel { MayTurnByItself: true } home)
         {
-            ((HomeViewModel)DataContext).NextCommand.Execute(null);
+            home.NextCommand.Execute(null);
         }
     }
 

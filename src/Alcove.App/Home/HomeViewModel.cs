@@ -58,6 +58,9 @@ internal sealed partial class HomeViewModel : PageViewModel
 
     public override PlayButtonViewModel? PlayButton => Current?.Play;
 
+    /// <summary>Someone who just pressed Play wants to see that game start, not the next one.</summary>
+    public bool MayTurnByItself => !_services.Launcher.IsBusy;
+
     /// <summary>The wishlist comes second: the most played games always stay on top.</summary>
     private List<HomeRowViewModel> BuildRows(IReadOnlyList<LibraryEntry> library)
     {

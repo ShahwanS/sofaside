@@ -1,3 +1,4 @@
+using System.IO;
 using Alcove.App.Home;
 using Alcove.App.Playing;
 using Alcove.Core.Games;
@@ -29,6 +30,28 @@ public sealed class HomeTests : IDisposable
 
         Assert.Same(first, home.Current);
         Assert.Single(home.Spotlights, spotlight => spotlight.IsSelected);
+    }
+
+    [Fact]
+    public void The_banner_stays_put_from_pressing_play_until_the_game_closes()
+    {
+        // A Windows program that does nothing and closes at once stands in for the game.
+        var program = new LaunchTarget(Path.Combine(Environment.SystemDirectory, "rundll32.exe"));
+        var id = _app.Find("Portal").Id;
+        _app.Services.Library.Update(id, game => game with { Launch = program });
+        var home = new HomeViewModel(_app.Services, _app);
+        Assert.True(home.MayTurnByItself);
+
+        home.Current!.Play.PressCommand.Execute(null);
+        Assert.False(home.MayTurnByItself);
+
+        _app.Services.Sessions.ReportPlaying(new HashSet<Guid> { id }, DateTimeOffset.Now);
+        _app.Services.Launcher.RefreshPlaying();
+        Assert.False(home.MayTurnByItself);
+
+        _app.Services.Sessions.ReportPlaying(new HashSet<Guid>(), DateTimeOffset.Now);
+        _app.Services.Launcher.RefreshPlaying();
+        Assert.True(home.MayTurnByItself);
     }
 
     [Fact]

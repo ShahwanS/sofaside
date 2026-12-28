@@ -25,6 +25,9 @@ internal sealed class GameLauncher(
     /// <summary>Raised after a game was started, so the window can get out of the way.</summary>
     public event EventHandler? GameStarted;
 
+    /// <summary>True from the moment a game is started until it closes.</summary>
+    public bool IsBusy => _starting.Count > 0 || _playing.Count > 0;
+
     public string StoreName(StoreId store) => StoreFor(store)?.DisplayName ?? store.Value;
 
     /// <returns>True when a game started or stopped since the last look.</returns>
