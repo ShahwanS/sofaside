@@ -58,7 +58,7 @@ internal static class CoverArrangements
             used += gap + widths[fitting++];
         }
 
-        var x = area.X + ((area.Width - used) / 2);
+        var x = area.X;
         var places = new List<CoverPlacement>();
         foreach (var (index, width) in widths.Index())
         {

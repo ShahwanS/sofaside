@@ -2,42 +2,47 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:accounts="clr-namespace:Alcove.App.Accounts"
-             xmlns:controls="clr-namespace:Alcove.App.Controls" Focusable="False">
-  <controls:SmoothScrollViewer Position="{Binding ScrollPosition}">
-    <StackPanel Margin="56,96,56,50" MaxWidth="760">
-      <TextBlock Text="Welcome to Alcove" Style="{StaticResource PageTitle}" FontSize="34" />
-      <TextBlock Text="{Binding Message}" Style="{StaticResource Lead}" FontSize="17" Margin="0,8,0,22"
-                 TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+             xmlns:controls="clr-namespace:Alcove.App.Controls"
+             xmlns:local="clr-namespace:Alcove.App.Welcome" Focusable="False">
+  <Grid>
+    <local:WelcomeIntro Visibility="{Binding IsIntroducing, Converter={StaticResource VisibleWhenTrue}}" />
+    <controls:SmoothScrollViewer Position="{Binding ScrollPosition}"
+                                 Visibility="{Binding IsSettingUp, Converter={StaticResource VisibleWhenTrue}}">
+      <StackPanel Margin="56,96,56,50" MaxWidth="760">
+        <TextBlock Text="Set up Alcove" Style="{StaticResource PageTitle}" FontSize="34" />
+        <TextBlock Text="{Binding Message}" Style="{StaticResource Lead}" FontSize="17" Margin="0,8,0,22"
+                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
 
-      <accounts:StoreList DataContext="{Binding Stores}" />
-      <HeaderedContentControl Header="{Binding OtherGames}" Tag="{Binding OtherGamesHint}"
-                              Style="{StaticResource Setting}" Margin="0,10,0,0">
-        <Button Content="Add games" Command="{Binding ShowOtherGamesCommand}" Style="{StaticResource Chip}"
-                Margin="0" />
-      </HeaderedContentControl>
+        <accounts:StoreList DataContext="{Binding Stores}" />
+        <HeaderedContentControl Header="{Binding OtherGames}" Tag="{Binding OtherGamesHint}"
+                                Style="{StaticResource Setting}" Margin="0,10,0,0">
+          <Button Content="Add games" Command="{Binding ShowOtherGamesCommand}" Style="{StaticResource Chip}"
+                  Margin="0" />
+        </HeaderedContentControl>
 
-      <TextBlock Text="Set up" Style="{StaticResource Group}" />
-      <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}"
-                              Tag="Descriptions, pictures and free games. Sends game names, Steam ID and country.">
-        <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Look games up online" />
-      </HeaderedContentControl>
-      <HeaderedContentControl Header="Count hours in the background" Style="{StaticResource Setting}"
-                              Tag="A small helper starts with Windows and counts even when Alcove is closed.">
-        <CheckBox IsChecked="{Binding CountHours}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Count hours in the background" />
-      </HeaderedContentControl>
-      <HeaderedContentControl Header="Add Alcove to the Start menu" Style="{StaticResource Setting}"
-                              Visibility="{Binding CanAddToStartMenu, Converter={StaticResource VisibleWhenTrue}}"
-                              Tag="So you can find it again.">
-        <CheckBox IsChecked="{Binding AddToStartMenu}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Add Alcove to the Start menu" />
-      </HeaderedContentControl>
+        <TextBlock Text="Your choices" Style="{StaticResource Group}" />
+        <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}"
+                                Tag="Descriptions, pictures and free games. Sends game names, Steam ID and country.">
+          <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
+                    AutomationProperties.Name="Look games up online" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Header="Count hours in the background" Style="{StaticResource Setting}"
+                                Tag="A small helper starts with Windows and counts even when Alcove is closed.">
+          <CheckBox IsChecked="{Binding CountHours}" Style="{StaticResource Switch}"
+                    AutomationProperties.Name="Count hours in the background" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Header="Add Alcove to the Start menu" Style="{StaticResource Setting}"
+                                Visibility="{Binding CanAddToStartMenu, Converter={StaticResource VisibleWhenTrue}}"
+                                Tag="So you can find it again.">
+          <CheckBox IsChecked="{Binding AddToStartMenu}" Style="{StaticResource Switch}"
+                    AutomationProperties.Name="Add Alcove to the Start menu" />
+        </HeaderedContentControl>
 
-      <Button Content="Show my games" Command="{Binding FinishCommand}" Style="{StaticResource PlayButton}"
-              HorizontalAlignment="Left" Margin="0,26,0,0" />
-      <TextBlock Text="You can change all of this later in Settings." Style="{StaticResource Label}"
-                 Margin="0,12,0,0" />
-    </StackPanel>
-  </controls:SmoothScrollViewer>
+        <Button Content="Show my games" Command="{Binding FinishCommand}" Style="{StaticResource PlayButton}"
+                HorizontalAlignment="Left" Margin="0,26,0,0" />
+        <TextBlock Text="You can change all of this later in Settings." Style="{StaticResource Label}"
+                   Margin="0,12,0,0" />
+      </StackPanel>
+    </controls:SmoothScrollViewer>
+  </Grid>
 </UserControl>

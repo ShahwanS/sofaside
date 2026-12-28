@@ -1,0 +1,44 @@
+namespace Alcove.App.WhatsNew;
+
+/// <summary>One thing that changed.</summary>
+/// <param name="Icon">A character of Windows' icon font.</param>
+/// <param name="Title">What it is.</param>
+/// <param name="Text">What someone can do with it.</param>
+internal sealed record ReleaseNote(string Icon, string Title, string Text);
+
+/// <summary>What a version brought.</summary>
+internal sealed record Release(Version Version, IReadOnlyList<ReleaseNote> Notes);
+
+/// <summary>
+/// What Alcove tells after an update. Add a release here when there is something people will notice; after one
+/// without news Alcove just opens.
+/// </summary>
+internal static class ReleaseNotes
+{
+    /// <summary>The newest first.</summary>
+    public static IReadOnlyList<Release> All { get; } =
+    [
+        new(new Version(0, 2, 0),
+        [
+            new("\uE787", "Your year in games",
+                "Look back at what you played. It's in the menu until the end of January."),
+            new("\uE895", "Updates by themselves",
+                "New versions are fetched while you play and installed when you close Alcove."),
+            new("\uE77B", "Steam sign-in",
+                "Sign in to Steam in Settings, and games you haven't installed show up too."),
+            new("\uE719", "More free games",
+                "Giveaways from itch.io, IndieGala and other shops, next to Epic, GOG and Steam."),
+            new("\uE7F4", "More of couch mode",
+                "Free games and Settings now work from the sofa as well."),
+        ]),
+    ];
+
+    /// <summary>Whether the version that runs now brought something the user hasn't been told.</summary>
+    /// <param name="last">The version that ran before, or null when nobody noted it.</param>
+    /// <param name="current">The version that runs now.</param>
+    public static bool HasNewsSince(string? last, Version current)
+    {
+        var told = Version.TryParse(last, out var version) ? version : new Version(0, 0, 0);
+        return All.Any(release => release.Version > told && release.Version <= current);
+    }
+}

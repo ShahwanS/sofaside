@@ -63,6 +63,8 @@ internal sealed class Tour(
         await CaptureCollections();
         shell.ShowFreeGamesCommand.Execute(null);
         await Capture("free-games");
+        shell.ShowWhatsNew();
+        await Capture("whats-new");
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
         await Scroll(700, "settings-lower");
@@ -89,6 +91,9 @@ internal sealed class Tour(
     /// <summary>What someone sees who has just downloaded Alcove.</summary>
     public async Task RunFirstStartAsync()
     {
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        await Capture("welcome-intro");
+        ((WelcomeViewModel)shell.Page).GetStartedCommand.Execute(null);
         await Capture("welcome");
         ((WelcomeViewModel)shell.Page).ShowOtherGamesCommand.Execute(null);
         await Capture("welcome-add-games");

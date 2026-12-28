@@ -3,7 +3,10 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
+using Alcove.App.Shell;
+using Alcove.App.Startup;
 using Alcove.App.Updates;
+using Alcove.App.WhatsNew;
 using Alcove.Infrastructure.Updates;
 
 namespace Alcove.App.Tests;
@@ -55,6 +58,23 @@ public sealed class UpdateTests : IDisposable
         var handover = UpdateHandover.From(arguments.Split('|'));
 
         Assert.Equal(expected ? new UpdateHandover(@"C:\Games\Alcove\", @"D:\data", 42, true) : null, handover);
+    }
+
+    [Fact]
+    public void Tells_what_is_new_once_and_only_to_someone_who_had_an_older_version()
+    {
+        Assert.True(ReleaseNotes.HasNewsSince(null, new Version(0, 2, 0)));
+        Assert.True(ReleaseNotes.HasNewsSince("0.1.0", new Version(0, 2, 1)));
+        Assert.False(ReleaseNotes.HasNewsSince("0.2.0", new Version(0, 2, 1)));
+        Assert.False(ReleaseNotes.HasNewsSince("0.1.0", new Version(0, 1, 1)));
+
+        _app.Services.ChangeSettings(settings => settings with { SeenVersion = "0.1.0" });
+        var shell = new ShellViewModel(_app.Services);
+        shell.Start(new StartRequest(null, false));
+        Assert.IsType<WhatsNewViewModel>(shell.Page);
+        shell.GoBackCommand.Execute(null);
+        shell.Start(new StartRequest(null, false));
+        Assert.True(shell.IsHome);
     }
 
     private AppUpdates Updates(HttpClient http) => new(

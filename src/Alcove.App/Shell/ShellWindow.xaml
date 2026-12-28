@@ -12,6 +12,7 @@
         xmlns:games="clr-namespace:Alcove.App.GamePages"
         xmlns:preferences="clr-namespace:Alcove.App.Preferences"
         xmlns:recaps="clr-namespace:Alcove.App.Recaps"
+        xmlns:news="clr-namespace:Alcove.App.WhatsNew"
         xmlns:welcome="clr-namespace:Alcove.App.Welcome"
         Title="Alcove" Icon="/Alcove;component/alcove.ico" Background="{StaticResource Page}"
         Foreground="{StaticResource Text}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="15"
@@ -48,6 +49,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type welcome:WelcomeViewModel}">
       <welcome:WelcomePage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type news:WhatsNewViewModel}">
+      <news:WhatsNewPage />
     </DataTemplate>
     <DataTemplate DataType="{x:Type local:ScreenshotViewModel}">
       <controls:ScreenshotPicture Address="{Binding Address}" ShowWhole="True" />

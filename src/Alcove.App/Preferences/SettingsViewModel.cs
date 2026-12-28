@@ -154,6 +154,9 @@ internal sealed partial class SettingsViewModel : PageViewModel
     private void ShowRecap() => _navigator.ShowRecap();
 
     [RelayCommand]
+    private void ShowWhatsNew() => _navigator.ShowWhatsNew();
+
+    [RelayCommand]
     private void OpenBackups()
     {
         try

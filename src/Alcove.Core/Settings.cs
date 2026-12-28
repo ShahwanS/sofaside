@@ -23,6 +23,9 @@ public sealed record Settings
     /// <summary>True until the user went through the welcome page.</summary>
     public bool NeedsWelcome { get; init; }
 
+    /// <summary>The version whose news the user has seen.</summary>
+    public string? SeenVersion { get; init; }
+
     public bool CountHoursInBackground { get; init; } = true;
     public WhenGameStarts WhenGameStarts { get; init; } = WhenGameStarts.Stay;
     public bool LookUpGamesOnline { get; init; } = true;

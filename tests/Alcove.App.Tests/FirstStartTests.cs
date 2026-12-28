@@ -44,6 +44,24 @@ public sealed class FirstStartTests : IDisposable
     }
 
     [Fact]
+    public void First_shows_the_games_it_found_and_deals_them_only_once()
+    {
+        var welcome = new WelcomeViewModel(_app.Services, _app);
+        _app.Add(StoreId.Steam, TestApp.Found("Portal", hours: 9), TestApp.Found("Hades"));
+
+        welcome.Refresh();
+        var covers = welcome.Covers;
+        welcome.Refresh();
+
+        Assert.True(welcome.IsIntroducing);
+        Assert.Equal(["Portal", "Hades"], covers.Select(cover => cover.Name));
+        Assert.Equal(covers.Count, welcome.Shelf.Count);
+        Assert.Same(covers, welcome.Covers);
+        welcome.GetStartedCommand.Execute(null);
+        Assert.True(welcome.IsSettingUp);
+    }
+
+    [Fact]
     public void Finishing_the_welcome_page_keeps_what_the_user_chose()
     {
         var welcome = new WelcomeViewModel(_app.Services, _app) { LookUpOnline = false };

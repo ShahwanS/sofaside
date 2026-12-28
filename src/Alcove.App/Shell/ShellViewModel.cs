@@ -10,6 +10,7 @@ using Alcove.App.Shelves;
 using Alcove.App.Startup;
 using Alcove.App.Updates;
 using Alcove.App.Welcome;
+using Alcove.App.WhatsNew;
 using Alcove.Core.Discovery;
 using Alcove.Core.Games;
 using Alcove.Core.Recaps;
@@ -90,6 +91,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         IsCouchMode |= request.CouchMode;
         if (request.Game is not { } id)
         {
+            TellWhatsNew();
             return;
         }
 
@@ -102,6 +104,17 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         _services.Launcher.RefreshPlaying();
         OpenGame(id);
         Page.PlayButton?.PressCommand.Execute(null);
+    }
+
+    /// <summary>Once after each update with news. Someone who came to play a game sees it later.</summary>
+    private void TellWhatsNew()
+    {
+        var settings = _services.Settings;
+        if (!settings.NeedsWelcome && ReleaseNotes.HasNewsSince(settings.SeenVersion, AppUpdates.Current))
+        {
+            ShowWhatsNew();
+            _services.ChangeSettings(before => before with { SeenVersion = AppUpdates.Current.ToString() });
+        }
     }
 
     public void OpenGame(Guid id)
@@ -121,6 +134,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     }
 
     public void AddGames() => GoTo(new AddGamesViewModel(_services, this));
+
+    public void ShowWhatsNew() => GoTo(new WhatsNewViewModel(this));
 
     [RelayCommand]
     public void ShowRecap()

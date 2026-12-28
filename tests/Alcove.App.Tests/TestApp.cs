@@ -16,7 +16,7 @@ internal sealed class TestApp : INavigator, IDisposable
     public TestApp()
     {
         Services = Open();
-        Services.ChangeSettings(_ => new Settings { LookUpGamesOnline = false });
+        Services.ChangeSettings(_ => new Settings { LookUpGamesOnline = false, SeenVersion = "99.0" });
     }
 
     /// <summary>What Windows says is installed.</summary>
@@ -66,6 +66,10 @@ internal sealed class TestApp : INavigator, IDisposable
     }
 
     public void ShowRecap()
+    {
+    }
+
+    public void ShowWhatsNew()
     {
     }
 
