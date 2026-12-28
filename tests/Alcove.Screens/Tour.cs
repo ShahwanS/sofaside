@@ -73,6 +73,10 @@ internal sealed class Tour(
         await CheckSignInPages();
         shell.Search = "man";
         await Capture("search");
+        FindAll<Button>(window).Single(button => button.Name == "ClearSearch")
+            .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Console.WriteLine($"The X {(shell.Search.Length == 0 ? "clears" : "DOESN'T CLEAR")} the search");
+        await Capture("search-cleared");
         shell.Search = "zzzz";
         await Capture("search-nothing");
 

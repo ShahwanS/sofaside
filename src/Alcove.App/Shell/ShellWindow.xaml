@@ -142,7 +142,7 @@
                     Style="{StaticResource Chip}" Margin="0,0,16,0" VerticalAlignment="Center"
                     ToolTip="{Binding Status}"
                     Visibility="{Binding IsReady, Converter={StaticResource VisibleWhenTrue}}" />
-            <Border Background="{StaticResource Field}" CornerRadius="8" Padding="12,0,8,0" Height="36">
+            <Border Background="{StaticResource Field}" CornerRadius="8" Padding="12,0,4,0" Height="36">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0" />
                 <Grid VerticalAlignment="Center">
@@ -163,6 +163,19 @@
                     </TextBlock.Style>
                   </TextBlock>
                 </Grid>
+                <Button x:Name="ClearSearch" Click="OnClearSearch" Padding="8,6" Margin="2,0,0,0"
+                        VerticalAlignment="Center" ToolTip="Clear (Esc)" AutomationProperties.Name="Clear the search">
+                  <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Search}" Value="">
+                          <Setter Property="Visibility" Value="Hidden" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                  <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11" />
+                </Button>
               </StackPanel>
             </Border>
             <Button Content="Surprise me" Command="{Binding SurpriseMeCommand}" Style="{StaticResource QuietButton}"

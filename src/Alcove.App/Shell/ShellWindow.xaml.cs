@@ -63,6 +63,13 @@ internal sealed partial class ShellWindow : Window
         Activate();
     }
 
+    /// <summary>The next search can be typed right away.</summary>
+    private void OnClearSearch(object sender, RoutedEventArgs e)
+    {
+        _shell.Search = "";
+        SearchBox.Focus();
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
