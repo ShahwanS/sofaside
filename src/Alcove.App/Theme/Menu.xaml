@@ -24,9 +24,17 @@
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
           <Border x:Name="Back" Background="Transparent" CornerRadius="5" Padding="12,8,20,8">
-            <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Body}" FontSize="14" />
+            <DockPanel>
+              <TextBlock x:Name="Check" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12"
+                         Foreground="{StaticResource Text}"
+                         DockPanel.Dock="Right" Margin="24,2,-8,0" Visibility="Collapsed" />
+              <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Body}" FontSize="14" />
+            </DockPanel>
           </Border>
           <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+            </Trigger>
             <Trigger Property="IsHighlighted" Value="True">
               <Setter TargetName="Back" Property="Background" Value="{StaticResource Hover}" />
             </Trigger>

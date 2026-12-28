@@ -33,7 +33,10 @@ internal sealed partial class LibraryViewModel : PageViewModel
     public partial IReadOnlyList<StoreShelfViewModel> Shelves { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortName))]
     public partial IReadOnlyList<SortOptionViewModel> SortOptions { get; private set; } = [];
+
+    public string SortName => SortOptions.FirstOrDefault(option => option.IsSelected)?.Name ?? "";
 
     /// <summary>Set instead of shelves when nothing matches.</summary>
     [ObservableProperty]
@@ -63,12 +66,16 @@ internal sealed partial class LibraryViewModel : PageViewModel
         var count => $"Add {count} new games",
     };
 
+    /// <summary>Beside the plus, and only while there is something to add.</summary>
+    public string NewText => _services.NewGames.Count is > 0 and var count ? $"  {count} new" : "";
+
     public double CoverWidth => _services.Settings.CoverWidth;
 
     public override void Refresh()
     {
         Tabs = BuildTabs();
         OnPropertyChanged(nameof(AddText));
+        OnPropertyChanged(nameof(NewText));
         Fill();
     }
 

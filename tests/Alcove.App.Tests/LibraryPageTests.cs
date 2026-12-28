@@ -70,6 +70,7 @@ public sealed class LibraryPageTests : IDisposable
         Assert.All(page.Shelves, shelf => Assert.True(shelf.Games.CanReorder));
 
         page.SortByCommand.Execute(page.SortOptions.Single(option => option.Name == "Most played"));
+        Assert.Equal("Most played", page.SortName);
 
         Assert.All(page.Shelves, shelf => Assert.False(shelf.Games.CanReorder));
         Assert.Contains("Steam: Hades, Portal, Control", Shown(page));

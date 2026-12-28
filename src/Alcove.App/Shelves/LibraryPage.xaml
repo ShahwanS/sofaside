@@ -14,44 +14,40 @@
   </UserControl.Resources>
   <controls:SmoothScrollViewer Position="{Binding ScrollPosition}">
     <StackPanel Margin="56,96,56,30">
-      <DockPanel Margin="-13,0,0,14">
-        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <ItemsControl ItemsSource="{Binding SortOptions}" Focusable="False">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <controls:ChoiceButton Content="{Binding Name}" IsSelected="{Binding IsSelected}"
-                                       Command="{Binding DataContext.SortByCommand, ElementName=Self}"
-                                       CommandParameter="{Binding}" Style="{StaticResource Choice}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <controls:ChoiceButton x:Name="Installed" IsSelected="{Binding InstalledOnly}"
+      <DockPanel Margin="-13,0,-13,18">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,0,0,0">
+          <controls:ChoiceButton Content="Installed" IsSelected="{Binding InstalledOnly}" FontSize="17"
                                  Command="{Binding ToggleInstalledOnlyCommand}" Style="{StaticResource Choice}"
-                                 Margin="14,0,0,0" AutomationProperties.Name="Installed only">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Margin="0,1,8,0">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
-                    <Setter Property="Text" Value="&#xE739;" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding InstalledOnly}" Value="True">
-                        <Setter Property="Text" Value="&#xE73A;" />
-                      </DataTrigger>
-                    </Style.Triggers>
+                                 ToolTip="Show installed games only" AutomationProperties.Name="Installed only" />
+          <controls:MenuButton Style="{StaticResource QuietButton}" FontSize="17"
+                               AutomationProperties.Name="{Binding SortName, StringFormat=Sorted by {0}}">
+            <controls:MenuButton.ContextMenu>
+              <ContextMenu ItemsSource="{Binding SortOptions}">
+                <ContextMenu.ItemContainerStyle>
+                  <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+                    <Setter Property="Command"
+                            Value="{Binding DataContext.SortByCommand,
+                                    RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <Setter Property="CommandParameter" Value="{Binding}" />
                   </Style>
-                </TextBlock.Style>
-              </TextBlock>
-              <TextBlock Text="Installed only" />
+                </ContextMenu.ItemContainerStyle>
+              </ContextMenu>
+            </controls:MenuButton.ContextMenu>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding SortName}" />
+              <TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="11" Margin="8,2,0,0" />
             </StackPanel>
-          </controls:ChoiceButton>
-          <Button Content="{Binding AddText}" Command="{Binding AddGamesCommand}"
-                  Style="{StaticResource QuietButton}" />
-        </WrapPanel>
+          </controls:MenuButton>
+          <Button Command="{Binding AddGamesCommand}" Style="{StaticResource QuietButton}" FontSize="17"
+                  ToolTip="{Binding AddText}" AutomationProperties.Name="{Binding AddText}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="16" Margin="0,3,0,2" />
+              <TextBlock Text="{Binding NewText}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
         <controls:ChoiceButton DataContext="{Binding Everything}" Style="{StaticResource Tab}"
                                VerticalAlignment="Top" />
         <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" controls:DragToReorder.IsOn="True"
