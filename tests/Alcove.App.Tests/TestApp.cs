@@ -67,6 +67,8 @@ internal sealed class TestApp : INavigator, IDisposable
     {
     }
 
+    public Task RefreshLibraryAsync(CancellationToken cancellation = default) => Task.CompletedTask;
+
     public void Say(string message) => Messages.Add(message);
 
     public void Dispose()

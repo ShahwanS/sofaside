@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Alcove.App.Accounts;
 using Alcove.App.Controls;
 using Alcove.App.Editing;
 using Alcove.App.GamePages;
@@ -14,6 +15,7 @@ using Alcove.App.Home;
 using Alcove.App.Input;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
+using Alcove.Core.Games;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -62,6 +64,7 @@ internal sealed class Tour(
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
         await Scroll(700, "settings-lower");
+        await CheckSignInPages();
         shell.Search = "man";
         await Capture("search");
         shell.Search = "zzzz";
@@ -69,6 +72,30 @@ internal sealed class Tour(
 
         using var self = Process.GetCurrentProcess();
         Console.WriteLine($"Memory after the tour: {self.PrivateMemorySize64 / 1024 / 1024} MB");
+    }
+
+    /// <summary>The stores' real pages have to open, with an address that Alcove would recognise at the end.</summary>
+    private async Task CheckSignInPages()
+    {
+        foreach (var store in new[] { StoreId.Epic, StoreId.Gog })
+        {
+            var page = new SignInWindow(services.Accounts.Find(store)!, services.Folders.SignInBrowser)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -20000,
+                ShowActivated = false,
+            };
+            page.Show();
+            await Task.Delay(TimeSpan.FromSeconds(7));
+            var browser = FindAll<WebView2>(page).Single();
+            Console.WriteLine($"Sign-in page of {store}: {browser.Source.Host}");
+            using (var file = File.Create(Path.Combine(output, $"sign-in-{store}.png")))
+            {
+                await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
+            }
+
+            page.Close();
+        }
     }
 
     /// <summary>Works on a copy: the tour puts a few games in made-up collections.</summary>

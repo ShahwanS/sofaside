@@ -89,9 +89,14 @@
       <ItemsControl ItemsSource="{Binding Stores}" Focusable="False" Margin="0,8,0,0">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <DockPanel Margin="0,6">
-              <TextBlock Text="{Binding Status}" Style="{StaticResource Secondary}" DockPanel.Dock="Right" />
-              <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" />
+            <DockPanel Margin="0,4" MinHeight="34">
+              <Button Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource Chip}"
+                      Margin="16,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center"
+                      ToolTip="Signing in adds the games you own but haven't installed"
+                      Visibility="{Binding HasAction, Converter={StaticResource VisibleWhenTrue}}" />
+              <TextBlock Text="{Binding Status}" Style="{StaticResource Secondary}" DockPanel.Dock="Right"
+                         VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" VerticalAlignment="Center" />
             </DockPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

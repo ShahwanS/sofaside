@@ -13,4 +13,7 @@ internal interface INavigator
     void ShowTrailers(IReadOnlyList<Trailer> trailers, int first);
     void Say(string message);
     void GoBack();
+
+    /// <summary>Reads the stores again and shows what changed.</summary>
+    Task RefreshLibraryAsync(CancellationToken cancellation = default);
 }

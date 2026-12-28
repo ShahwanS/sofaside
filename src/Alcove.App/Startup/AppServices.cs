@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using Alcove.App.Accounts;
 using Alcove.App.Pictures;
 using Alcove.App.Playing;
 using Alcove.Core;
@@ -58,6 +59,7 @@ internal sealed class AppServices : IDisposable
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
         Stores = CreateStores();
+        Accounts = CreateAccounts();
         Installs = new InstallWatcher(Stores.OfType<IReportsInstalls>().ToList());
         Launcher = new GameLauncher(Stores, Sessions, Installs, Log);
         Refresher = new LibraryRefresher(Stores, Log);
@@ -76,6 +78,7 @@ internal sealed class AppServices : IDisposable
     public PictureFiles PictureFiles { get; }
     public PictureLoader Pictures { get; }
     public IReadOnlyList<IGameStore> Stores { get; }
+    public StoreAccounts Accounts { get; }
     public InstallWatcher Installs { get; }
     public GameLauncher Launcher { get; }
     public LibraryRefresher Refresher { get; }
@@ -190,6 +193,14 @@ internal sealed class AppServices : IDisposable
             return null;
         }
     }
+
+    private StoreAccounts CreateAccounts() => new(
+        [
+            new EpicAccount(_http, Path.Combine(Folders.Catalogue, "epic")),
+            new GogAccount(_http, Path.Combine(Folders.Catalogue, "gog")),
+        ],
+        new SignInKeys(Folders.SignInKeys, Log),
+        Log);
 
     private IReadOnlyList<IGameStore> CreateStores() =>
     [

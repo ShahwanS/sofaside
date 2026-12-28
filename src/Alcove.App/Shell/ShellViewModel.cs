@@ -76,7 +76,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public void Say(string message) => MessageShown?.Invoke(this, message);
 
     /// <summary>Reads every store again and shows what changed.</summary>
-    public async Task RefreshLibraryAsync(CancellationToken cancellation)
+    public async Task RefreshLibraryAsync(CancellationToken cancellation = default)
     {
         _lastResults = await _services.Refresher.ReadAllAsync(cancellation);
         foreach (var scan in _lastResults.Select(result => result.Scan).OfType<Core.Stores.StoreScan>())
@@ -84,17 +84,39 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
             _services.Library.Apply(scan);
         }
 
-        if (Page is SettingsViewModel)
-        {
-            Page = new SettingsViewModel(_services, this, _lastResults);
-        }
-        else
+        ShowChanges();
+        await AddOwnedGamesAsync(cancellation);
+        await _services.RefreshWishlistAsync(() => Page.Refresh(), cancellation);
+        if (await _services.FindMissingCoversAsync(cancellation))
         {
             Page.Refresh();
         }
+    }
 
-        await _services.RefreshWishlistAsync(() => Page.Refresh(), cancellation);
-        if (await _services.FindMissingCoversAsync(cancellation))
+    /// <summary>What is on this PC shows at once. What the user's accounts say comes a moment later.</summary>
+    private async Task AddOwnedGamesAsync(CancellationToken cancellation)
+    {
+        foreach (var owned in await _services.Accounts.FindGamesAsync(cancellation))
+        {
+            // Without knowing what is installed, taking these in would make every game look uninstalled.
+            var local = _lastResults.First(result => result.Store.Id == owned.Store);
+            if (!local.Failed)
+            {
+                var scan = local.Scan ?? new Core.Stores.StoreScan(owned.Store, []);
+                _services.Library.Apply(scan.WithOwned(owned.Games));
+            }
+        }
+
+        ShowChanges();
+    }
+
+    private void ShowChanges()
+    {
+        if (Page is SettingsViewModel)
+        {
+            Page = new SettingsViewModel(_services, this, _lastResults) { ScrollPosition = Page.ScrollPosition };
+        }
+        else
         {
             Page.Refresh();
         }
