@@ -9,7 +9,6 @@ namespace Alcove.App.Home;
 /// <summary>The first page: one game in the spotlight, then rows starting with the most played.</summary>
 internal sealed partial class HomeViewModel : PageViewModel
 {
-    private const int RecentInSpotlight = 3;
     private const int SpotlightSize = 5;
     private readonly AppServices _services;
     private readonly INavigator _navigator;
@@ -89,6 +88,7 @@ internal sealed partial class HomeViewModel : PageViewModel
 
     private static (Guid, (string, Artwork, Artwork)) LookOf(Game game) => (game.Id, game.Look);
 
+    /// <summary>What was played last comes first. Untouched games only fill a library without a past.</summary>
     private static IEnumerable<LibraryEntry> ChooseSpotlights(IReadOnlyList<LibraryEntry> library)
     {
         var games = library.Where(entry => !entry.Game.IsSoftware).ToList();
@@ -96,9 +96,9 @@ internal sealed partial class HomeViewModel : PageViewModel
         var fresh = games
             .Where(e => e.Game.IsInstalled && e.IsUntouched)
             .OrderByDescending(e => e.Game.Facts.BestScore);
-        return recent.Where(e => e.Game.IsInstalled).Take(RecentInSpotlight)
-            .Concat(fresh.Take(SpotlightSize - RecentInSpotlight))
+        return recent.Where(e => e.Game.IsInstalled)
             .Concat(recent)
+            .Concat(fresh)
             .Distinct()
             .Take(SpotlightSize);
     }

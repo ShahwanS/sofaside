@@ -33,6 +33,19 @@ public sealed class HomeTests : IDisposable
     }
 
     [Fact]
+    public void The_banner_starts_with_what_was_played_last()
+    {
+        _app.Add(
+            StoreId.Epic,
+            TestApp.Found("Untouched"),
+            TestApp.Found("Gone", isInstalled: false, hours: 3) with { LastPlayed = DateTimeOffset.Now });
+
+        var home = new HomeViewModel(_app.Services, _app);
+
+        Assert.Equal(["Portal", "Hades", "Gone", "Untouched"], home.Spotlights.Select(spotlight => spotlight.Name));
+    }
+
+    [Fact]
     public void The_banner_stays_put_from_pressing_play_until_the_game_closes()
     {
         // A Windows program that does nothing and closes at once stands in for the game.
