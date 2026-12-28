@@ -6,8 +6,8 @@ using Alcove.App.Controls;
 namespace Alcove.App.Couch;
 
 /// <summary>
-/// Lays squares out in a row in which the chosen one is larger. One number, the position, says which that is. While
-/// it glides from 2 to 3, the third square shrinks, the fourth grows and the row slides along.
+/// Lays covers out in a row in which the chosen one is larger. One number, the position, says which that is. While
+/// it glides from 2 to 3, the third cover shrinks, the fourth grows and the row slides along.
 /// </summary>
 internal sealed class TileRow : Panel
 {
@@ -22,10 +22,14 @@ internal sealed class TileRow : Panel
 
     private const double Small = 92;
     private const double Large = 148;
+
+    /// <summary>The shape of a cover. Any other would cut off the title of some games.</summary>
+    private const double HeightPerWidth = 1.5;
+
     private const double Gap = 14;
     private const int GlideMilliseconds = 220;
 
-    /// <summary>How many squares stay visible to the left of the chosen one.</summary>
+    /// <summary>How many covers stay visible to the left of the chosen one.</summary>
     private const int KeptBefore = 1;
 
     public int SelectedIndex
@@ -40,10 +44,10 @@ internal sealed class TileRow : Panel
     {
         foreach (var (index, child) in InternalChildren.Cast<UIElement>().Index())
         {
-            child.Measure(new Size(SideOf(index), SideOf(index)));
+            child.Measure(new Size(WidthOf(index), WidthOf(index) * HeightPerWidth));
         }
 
-        return new Size(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, Large);
+        return new Size(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, Large * HeightPerWidth);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -51,9 +55,9 @@ internal sealed class TileRow : Panel
         var left = -Math.Max(0, Position - KeptBefore) * (Small + Gap);
         foreach (var (index, child) in InternalChildren.Cast<UIElement>().Index())
         {
-            var side = SideOf(index);
-            child.Arrange(new Rect(left, 0, side, side));
-            left += side + Gap;
+            var width = WidthOf(index);
+            child.Arrange(new Rect(left, 0, width, width * HeightPerWidth));
+            left += width + Gap;
         }
 
         return finalSize;
@@ -71,5 +75,5 @@ internal sealed class TileRow : Panel
             });
     }
 
-    private double SideOf(int index) => Small + ((Large - Small) * Math.Max(0, 1 - Math.Abs(index - Position)));
+    private double WidthOf(int index) => Small + ((Large - Small) * Math.Max(0, 1 - Math.Abs(index - Position)));
 }

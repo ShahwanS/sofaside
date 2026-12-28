@@ -16,7 +16,7 @@ public partial class CouchHomePage : UserControl, IHandlesArrows
 
     public CouchHomePage() => InitializeComponent();
 
-    /// <summary>Left and right turn the row, whether or not the next square is on the screen yet.</summary>
+    /// <summary>Left and right turn the row, whether or not the next cover is on the screen yet.</summary>
     bool IHandlesArrows.TryMove(FocusNavigationDirection direction)
     {
         var step = direction switch
@@ -46,7 +46,7 @@ public partial class CouchHomePage : UserControl, IHandlesArrows
 
     private void OnGameChanged(object? sender, DataTransferEventArgs e) => Words.FadeIn(FadeMilliseconds);
 
-    /// <summary>The squares are new after a game was played or installed. The controller stays in the row.</summary>
+    /// <summary>The covers are new after a game was played or installed. The controller stays in the row.</summary>
     private void OnTilesChanged(object? sender, DataTransferEventArgs e)
     {
         Dispatcher.BeginInvoke(KeepFocus, DispatcherPriority.Input);

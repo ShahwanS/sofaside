@@ -6,7 +6,7 @@
     <ResourceDictionary Source="/Alcove;component/Theme/Buttons.xaml" />
   </ResourceDictionary.MergedDictionaries>
 
-  <!-- A square with the middle of the cover. The chosen one has its name beside it, below its neighbours. -->
+  <!-- A cover, or the name of a game that has none. The chosen one has its name beside it, below its neighbours. -->
   <Style x:Key="CouchTile" TargetType="Button">
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -17,6 +17,8 @@
             <Border Background="{StaticResource Raised}" CornerRadius="14" />
             <TextBlock x:Name="Books" Text="&#xE8F1;" Style="{StaticResource Icon}" FontSize="34"
                        Foreground="{StaticResource Text}" HorizontalAlignment="Center" Visibility="Collapsed" />
+            <TextBlock x:Name="Instead" Text="{Binding Name}" Style="{StaticResource Secondary}" Margin="10"
+                       TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
             <controls:Picture Sources="{Binding Cover}" Corner="14" GrowsTo="1.7" />
             <Border x:Name="Ring" BorderBrush="{StaticResource Text}" BorderThickness="3" CornerRadius="19"
                     Margin="-6" Visibility="Hidden" />
@@ -29,6 +31,7 @@
           <ControlTemplate.Triggers>
             <DataTrigger Binding="{Binding IsLibrary}" Value="True">
               <Setter TargetName="Books" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Instead" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
               <Setter TargetName="Title" Property="Visibility" Value="Visible" />

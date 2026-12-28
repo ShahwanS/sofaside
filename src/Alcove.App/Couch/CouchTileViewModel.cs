@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Alcove.App.Couch;
 
-/// <summary>One square in the row of couch mode: a game, or the way to the library at the end.</summary>
+/// <summary>One cover in the row of couch mode: a game, or the way to the library at the end.</summary>
 /// <param name="spotlight">The game, or null for the library.</param>
 internal sealed partial class CouchTileViewModel(SpotlightViewModel? spotlight) : ObservableObject
 {
