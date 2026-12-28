@@ -39,6 +39,16 @@ internal static class PictureTools
         (byte)(from.G + ((to.G - from.G) * amount)),
         (byte)(from.B + ((to.B - from.B) * amount)));
 
+    /// <summary>Some stores have a banner where the logo should be. A real logo has gaps between its letters.</summary>
+    public static bool IsBanner(BitmapSource trimmedLogo)
+    {
+        const byte solid = 250;
+        const double fewestGaps = 0.04;
+        var pixels = ReadPixels(trimmedLogo, out var width, out var height);
+        var gaps = Enumerable.Range(0, width * height).Count(index => pixels[(index * BytesPerPixel) + 3] < solid);
+        return gaps < fewestGaps * width * height;
+    }
+
     /// <summary>Cuts the empty border off a logo, so it lines up with the text below it.</summary>
     public static BitmapSource TrimEmptyBorder(BitmapSource logo)
     {

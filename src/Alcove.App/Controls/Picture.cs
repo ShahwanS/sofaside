@@ -189,9 +189,15 @@ internal sealed class Picture : FrameworkElement
             return;
         }
 
+        if (bitmap is not null && Fit == PictureFit.Logo)
+        {
+            bitmap = PictureTools.TrimEmptyBorder(bitmap);
+            bitmap = PictureTools.IsBanner(bitmap) ? null : bitmap;
+        }
+
         if (bitmap is not null)
         {
-            _bitmap = Fit == PictureFit.Logo ? PictureTools.TrimEmptyBorder(bitmap) : bitmap;
+            _bitmap = bitmap;
             IsShowing = true;
             InvalidateVisual();
             this.FadeIn(FadeMilliseconds);
