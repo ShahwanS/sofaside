@@ -29,7 +29,6 @@ public sealed class HomeTests : IDisposable
         home.NextCommand.Execute(null);
 
         Assert.Same(first, home.Current);
-        Assert.Single(home.Spotlights, spotlight => spotlight.IsSelected);
     }
 
     [Fact]

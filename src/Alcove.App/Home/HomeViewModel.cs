@@ -124,18 +124,12 @@ internal sealed partial class HomeViewModel : PageViewModel
 
     private void Select(SpotlightViewModel spotlight)
     {
-        if (Current is not null)
-        {
-            Current.IsSelected = false;
-        }
-
         // First the description: when it is already saved, the banner goes straight from one picture to the next.
         if (spotlight.Background is null)
         {
             _ = DescribeAsync(spotlight);
         }
 
-        spotlight.IsSelected = true;
         Current = spotlight;
     }
 

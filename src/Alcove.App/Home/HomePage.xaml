@@ -30,39 +30,13 @@
                       FontSize="16" Padding="24,13" Margin="12,0,0,0" />
             </StackPanel>
           </StackPanel>
-          <!-- In the middle, because the row below has its own arrows on the right. -->
-          <StackPanel Orientation="Horizontal" Margin="0,0,0,42" HorizontalAlignment="Center"
-                      VerticalAlignment="Bottom"
-                      Visibility="{Binding HasSeveral, Converter={StaticResource VisibleWhenTrue}}">
-            <Button Command="{Binding PreviousCommand}" Style="{StaticResource Arrow}" Tag="&#xE76B;"
-                    Width="52" Height="52" Margin="0" AutomationProperties.Name="Previous game" />
-            <ItemsControl ItemsSource="{Binding Spotlights}" Focusable="False" VerticalAlignment="Center"
-                          Margin="14,0">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Ellipse Width="8" Height="8" Margin="4,0">
-                    <Ellipse.Style>
-                      <Style TargetType="Ellipse">
-                        <Setter Property="Fill" Value="#4DFFFFFF" />
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                            <Setter Property="Fill" Value="{StaticResource Text}" />
-                          </DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </Ellipse.Style>
-                  </Ellipse>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button Command="{Binding NextCommand}" Style="{StaticResource Arrow}" Tag="&#xE76C;"
-                    Width="52" Height="52" Margin="0" AutomationProperties.Name="Next game" />
-          </StackPanel>
+          <!-- In the free edges beside the text, so they never lie on a game's title. -->
+          <Grid Visibility="{Binding HasSeveral, Converter={StaticResource VisibleWhenTrue}}">
+            <Button Command="{Binding PreviousCommand}" Style="{StaticResource EdgeArrow}" Tag="&#xE76B;"
+                    HorizontalAlignment="Left" Margin="5,0,0,0" AutomationProperties.Name="Previous game" />
+            <Button Command="{Binding NextCommand}" Style="{StaticResource EdgeArrow}" Tag="&#xE76C;"
+                    HorizontalAlignment="Right" Margin="0,0,14,0" AutomationProperties.Name="Next game" />
+          </Grid>
         </Grid>
         <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
           <ItemsControl.ItemTemplate>

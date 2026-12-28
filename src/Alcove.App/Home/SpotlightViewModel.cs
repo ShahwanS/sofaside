@@ -24,9 +24,6 @@ internal sealed partial class SpotlightViewModel(LibraryEntry entry, PlayButtonV
         (false, var last) => $"Last played {Ago(last)}",
     };
 
-    [ObservableProperty]
-    public partial bool IsSelected { get; set; }
-
     /// <summary>Null until the store page is known, so the banner doesn't swap pictures halfway.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<string?>? Background { get; private set; }

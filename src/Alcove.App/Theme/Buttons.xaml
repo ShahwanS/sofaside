@@ -134,6 +134,38 @@
     </Setter>
   </Style>
 
+  <!-- A tall arrow at the edge of something as wide as the window. -->
+  <Style x:Key="EdgeArrow" TargetType="Button">
+    <Setter Property="Width" Value="46" />
+    <Setter Property="Height" Value="112" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Back" Background="#40000000" BorderBrush="Transparent" BorderThickness="2"
+                  CornerRadius="10">
+            <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" FontSize="28"
+                       Foreground="{StaticResource Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Back" Property="Background" Value="#4DFFFFFF" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsKeyboardFocused" Value="True" />
+                <Condition Property="input:FocusRing.IsShown" Value="True" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Back" Property="BorderBrush" Value="{StaticResource Text}" />
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
     <Setter Property="Background" Value="{StaticResource Text}" />
     <Setter Property="Foreground" Value="{StaticResource Page}" />
