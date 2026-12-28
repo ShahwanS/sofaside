@@ -1,8 +1,7 @@
-using Alcove.App.Accounts;
 using Alcove.App.Playing;
 using CommunityToolkit.Mvvm.Input;
 
-namespace Alcove.App.Preferences;
+namespace Alcove.App.Accounts;
 
 /// <summary>One line about a store: what Alcove found there, and whether the user is signed in.</summary>
 /// <param name="Name">The store.</param>
@@ -42,7 +41,12 @@ internal sealed record StoreStatusViewModel(string Name, string Status, string? 
         { Failed: true } => "Couldn't be read. Showing the last known games.",
         { Scan: null } => "Not on this PC",
         { Scan.Games: var games } when games.Count(game => game.IsInstalled) is var installed =>
-            installed == 1 ? "1 game installed" : $"{installed} games installed",
+            installed switch
+            {
+                0 => "Nothing installed",
+                1 => "1 game installed",
+                _ => $"{installed} games installed",
+            },
         _ => "",
     };
 }

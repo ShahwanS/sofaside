@@ -27,12 +27,12 @@ public partial class App : Application
 
         var folders = AppFolders.FromArguments(e.Args);
         var options = e.Args.Contains("--data") ? $"--data \"{folders.Data}\"" : "";
+        DispatcherUnhandledException += (_, problem) => Explain(problem.Exception, folders);
         _services = new AppServices(folders)
         {
             HoursHelper = new HoursHelper(AppContext.BaseDirectory, folders),
+            StartMenu = new StartMenuShortcut(StartMenuShortcut.DefaultFolder, Environment.ProcessPath!),
         };
-        DispatcherUnhandledException += (_, problem) =>
-            _services.Log.Write("Alcove stopped because of an unexpected problem", problem.Exception);
         TaskScheduler.UnobservedTaskException += (_, problem) =>
             _services.Log.Write("Something in the background failed", problem.Exception);
         _services.RestartNeeded += (_, _) => Restart(e.Args);
@@ -52,6 +52,18 @@ public partial class App : Application
             shell.Start(StartRequest.From(arguments));
         });
         Dispatcher.BeginInvoke(() => Task.Run(_services.StartSteamEarly), DispatcherPriority.ApplicationIdle);
+    }
+
+    /// <summary>Alcove closes after this, and without a word that looks like nothing happened.</summary>
+    private static void Explain(Exception problem, AppFolders folders)
+    {
+        var path = folders.LogFile("alcove");
+        new LogFile(path).Write("Alcove stopped because of an unexpected problem", problem);
+        MessageBox.Show(
+            $"Alcove ran into a problem and has to close. Your library is safe.\n\nDetails are in {path}",
+            "Alcove",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
     }
 
     private void Restart(string[] arguments)

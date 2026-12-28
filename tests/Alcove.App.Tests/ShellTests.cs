@@ -124,7 +124,7 @@ public sealed class ShellTests : IDisposable
         game.HideCommand.Execute(null);
         Assert.DoesNotContain(_app.Services.Library.Entries, entry => entry.Game.Name == "Portal");
 
-        var settings = new SettingsViewModel(_app.Services, _app, []);
+        var settings = new SettingsViewModel(_app.Services, _app);
         settings.HiddenGames.Single().ShowAgainCommand.Execute(null);
 
         Assert.Empty(settings.HiddenGames);

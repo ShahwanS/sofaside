@@ -85,7 +85,17 @@ internal sealed class DirectionalInput
     private void Pause()
     {
         _timer.Stop();
-        Mouse.OverrideCursor = null;
+        ShowPointer(true);
+    }
+
+    /// <summary>While it is hidden, nothing may light up under it either.</summary>
+    private void ShowPointer(bool isShown)
+    {
+        Mouse.OverrideCursor = isShown ? null : Cursors.None;
+        if (_window.Content is UIElement content)
+        {
+            content.IsHitTestVisible = isShown;
+        }
     }
 
     private void Poll()
@@ -99,7 +109,7 @@ internal sealed class DirectionalInput
         }
 
         // A pointer lying still in the middle of the screen is only in the way.
-        Mouse.OverrideCursor = Cursors.None;
+        ShowPointer(false);
         if (_onCommand(pressed))
         {
             return;
@@ -148,7 +158,7 @@ internal sealed class DirectionalInput
         if ((position - _lastMouse).Length > 2)
         {
             FocusRing.SetIsShown(_window, false);
-            Mouse.OverrideCursor = null;
+            ShowPointer(true);
         }
 
         _lastMouse = position;

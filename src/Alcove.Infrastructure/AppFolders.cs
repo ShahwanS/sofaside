@@ -7,8 +7,27 @@ public sealed record AppFolders(string Data)
     public static AppFolders FromArguments(IReadOnlyList<string> arguments)
     {
         var folder = arguments.SkipWhile(argument => argument != "--data").ElementAtOrDefault(1)
-            ?? Path.Combine(AppContext.BaseDirectory, "data");
+            ?? NextTo(AppContext.BaseDirectory);
         return new AppFolders(Path.GetFullPath(folder));
+    }
+
+    /// <summary>Programs may not write to their own folder in Program Files, so the data goes to the user's.</summary>
+    internal static string NextTo(string programFolder)
+    {
+        var folder = Path.Combine(programFolder, "data");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            using var probe = new FileStream(
+                Path.Combine(folder, ".write-test"), FileMode.Create, FileAccess.Write, FileShare.None, 1,
+                FileOptions.DeleteOnClose);
+            return folder;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alcove");
+        }
     }
 
     public string Database => Path.Combine(Data, "alcove.db");

@@ -5,6 +5,7 @@ namespace Alcove.App;
 /// <summary>How pages send the user somewhere else without knowing each other.</summary>
 internal interface INavigator
 {
+    void ShowHome();
     void OpenGame(Guid id);
     void EditGame(Guid id);
     void AddGames();

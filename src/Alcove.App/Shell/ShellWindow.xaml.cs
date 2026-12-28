@@ -38,6 +38,7 @@ internal sealed partial class ShellWindow : Window
         _services = services;
         DataContext = shell;
         InitializeComponent();
+        this.FitOnScreen();
         this.GoTo(services.Settings.Window);
 
         _input = new DirectionalInput(this, pressed => ControllerCommands.Run(shell, pressed));
@@ -159,7 +160,7 @@ internal sealed partial class ShellWindow : Window
     {
         _input.UseController = _services.Settings.UseController;
         var countHours = _services.Settings.CountHoursInBackground;
-        if (_services.HoursHelper is null || countHours == _countsHours)
+        if (_services.HoursHelper is null || _services.Settings.NeedsWelcome || countHours == _countsHours)
         {
             return;
         }

@@ -12,6 +12,18 @@ public enum WhenGameStarts
 /// <summary>Everything the user can choose. The defaults are the app's opinion of what's sensible.</summary>
 public sealed record Settings
 {
+    /// <summary>Until the user has chosen, nothing is looked up online and nothing starts with Windows.</summary>
+    public static readonly Settings ForFirstStart = new()
+    {
+        NeedsWelcome = true,
+        CountHoursInBackground = false,
+        LookUpGamesOnline = false,
+        StartSteamEarly = false,
+    };
+
+    /// <summary>True until the user went through the welcome page.</summary>
+    public bool NeedsWelcome { get; init; }
+
     public bool CountHoursInBackground { get; init; } = true;
     public WhenGameStarts WhenGameStarts { get; init; } = WhenGameStarts.Stay;
     public bool StartSteamEarly { get; init; } = true;

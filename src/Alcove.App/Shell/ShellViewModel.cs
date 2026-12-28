@@ -7,6 +7,7 @@ using Alcove.App.Playing;
 using Alcove.App.Preferences;
 using Alcove.App.Shelves;
 using Alcove.App.Startup;
+using Alcove.App.Welcome;
 using Alcove.Core.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,12 +19,15 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 {
     private readonly AppServices _services;
     private readonly Stack<PageViewModel> _visited = new();
-    private IReadOnlyList<StoreResult> _lastResults = [];
 
     public ShellViewModel(AppServices services)
     {
         _services = services;
-        Page = new HomeViewModel(services, this);
+        Page = services.Settings.NeedsWelcome
+            ? new WelcomeViewModel(services, this)
+            : new HomeViewModel(services, this);
+        services.Updater.Changed += (_, _) => Page.Refresh();
+        services.Updater.NewGamesFound += (_, _) => TellAboutNewGames();
     }
 
     /// <summary>Null in tests, which must not change the taskbar.</summary>
@@ -34,7 +38,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsFreeGames))]
-    [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack))]
+    [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack), nameof(HasMenu))]
     public partial PageViewModel Page { get; private set; }
 
     [ObservableProperty]
@@ -50,6 +54,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public partial bool IsCouchMode { get; private set; }
 
     public bool IsDeskMode => !IsCouchMode;
+
+    /// <summary>The first start has one path, so nothing leads away from it.</summary>
+    public bool HasMenu => !_services.Settings.NeedsWelcome;
 
     public bool IsHome => Page is HomeViewModel;
 
@@ -115,65 +122,17 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     /// <summary>Reads every store again and shows what changed.</summary>
     public async Task RefreshLibraryAsync(CancellationToken cancellation = default)
     {
-        _lastResults = await _services.Refresher.ReadAllAsync(cancellation);
-        foreach (var scan in _lastResults.Select(result => result.Scan).OfType<Core.Stores.StoreScan>())
-        {
-            _services.Library.Apply(scan);
-        }
-
-        ShowChanges();
-        await AddOwnedGamesAsync(cancellation);
-        await FindNewGamesAsync(cancellation);
-        await _services.RefreshWishlistAsync(() => Page.Refresh(), cancellation);
-        if (await _services.FindMissingCoversAsync(cancellation))
-        {
-            Page.Refresh();
-        }
-    }
-
-    /// <summary>What is on this PC shows at once. What the user's accounts say comes a moment later.</summary>
-    private async Task AddOwnedGamesAsync(CancellationToken cancellation)
-    {
-        foreach (var owned in await _services.Accounts.FindGamesAsync(cancellation))
-        {
-            // Without knowing what is installed, taking these in would make every game look uninstalled.
-            var local = _lastResults.First(result => result.Store.Id == owned.Store);
-            if (!local.Failed)
-            {
-                var scan = local.Scan ?? new Core.Stores.StoreScan(owned.Store, []);
-                _services.Library.Apply(scan.WithOwned(owned.Games));
-            }
-        }
-
-        ShowChanges();
+        await _services.Updater.UpdateAsync(cancellation);
         UpdateShortcuts();
     }
 
     private void UpdateShortcuts() => _ = Shortcuts?.UpdateAsync(_services.Library.Entries);
 
-    private async Task FindNewGamesAsync(CancellationToken cancellation)
+    private void TellAboutNewGames()
     {
-        if (!await _services.NewGames.RefreshAsync(cancellation))
-        {
-            return;
-        }
-
-        Page.Refresh();
-        if (Page is not AddGamesViewModel)
+        if (Page is not AddGamesViewModel and not WelcomeViewModel)
         {
             Say("Found games that aren't in your library yet. Add them from there.");
-        }
-    }
-
-    private void ShowChanges()
-    {
-        if (Page is SettingsViewModel)
-        {
-            Page = new SettingsViewModel(_services, this, _lastResults) { ScrollPosition = Page.ScrollPosition };
-        }
-        else
-        {
-            Page.Refresh();
         }
     }
 
@@ -205,6 +164,11 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public void ShowNeighbouringPage(int step)
     {
+        if (!HasMenu)
+        {
+            return;
+        }
+
         Action[] pages = [ShowHome, ShowLibrary, ShowFreeGames, ShowSettings];
         var current = IsSettings ? 3 : IsFreeGames ? 2 : IsLibrary ? 1 : 0;
         pages[Math.Clamp(current + step, 0, pages.Length - 1)]();
@@ -214,7 +178,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     private void ToggleCouchMode() => IsCouchMode = !IsCouchMode;
 
     [RelayCommand]
-    private void ShowHome() => StartAt(new HomeViewModel(_services, this));
+    public void ShowHome() => StartAt(new HomeViewModel(_services, this));
 
     [RelayCommand]
     private void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
@@ -223,7 +187,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     private void ShowFreeGames() => StartAt(new FreeGamesViewModel(_services, this));
 
     [RelayCommand]
-    private void ShowSettings() => StartAt(new SettingsViewModel(_services, this, _lastResults));
+    private void ShowSettings() => StartAt(new SettingsViewModel(_services, this));
 
     [RelayCommand]
     public void GoBack()

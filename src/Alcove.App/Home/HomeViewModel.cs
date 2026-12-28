@@ -54,7 +54,16 @@ internal sealed partial class HomeViewModel : PageViewModel
         }
 
         Current?.Play.Refresh();
+        OnPropertyChanged(nameof(HasSpotlight));
+        OnPropertyChanged(nameof(HasSeveral));
+        OnPropertyChanged(nameof(IsEmpty));
     }
+
+    public bool HasSpotlight => Spotlights.Count > 0;
+
+    public bool HasSeveral => Spotlights.Count > 1;
+
+    public bool IsEmpty => _services.Library.Entries.Count == 0;
 
     public override PlayButtonViewModel? PlayButton => Current?.Play;
 
@@ -93,6 +102,9 @@ internal sealed partial class HomeViewModel : PageViewModel
             .Distinct()
             .Take(SpotlightSize);
     }
+
+    [RelayCommand]
+    private void AddGames() => _navigator.AddGames();
 
     [RelayCommand]
     private void Next() => Turn(1);

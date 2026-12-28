@@ -1,5 +1,6 @@
 using System.IO;
 using Alcove.App.Startup;
+using Alcove.Core;
 using Alcove.Core.Games;
 using Alcove.Core.Stores;
 using Alcove.Infrastructure;
@@ -15,7 +16,7 @@ internal sealed class TestApp : INavigator, IDisposable
     public TestApp()
     {
         Services = Open();
-        Services.ChangeSettings(settings => settings with { LookUpGamesOnline = false });
+        Services.ChangeSettings(_ => new Settings { LookUpGamesOnline = false });
     }
 
     /// <summary>What Windows says is installed.</summary>
@@ -23,6 +24,7 @@ internal sealed class TestApp : INavigator, IDisposable
 
     public AppServices Services { get; private set; }
     public List<string> Messages { get; } = [];
+    public bool WentHome { get; private set; }
     public bool WentBack { get; private set; }
     public Guid? OpenedGame { get; private set; }
 
@@ -46,6 +48,8 @@ internal sealed class TestApp : INavigator, IDisposable
     }
 
     public Game Find(string name) => Services.Library.Entries.Single(entry => entry.Game.Name == name).Game;
+
+    public void ShowHome() => WentHome = true;
 
     public void OpenGame(Guid id) => OpenedGame = id;
 

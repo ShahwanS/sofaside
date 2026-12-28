@@ -10,7 +10,7 @@ public sealed class SettingsStorage(AlcoveDatabase database) : ISettingsStorage
         using var connection = database.Open();
         return connection.Value("SELECT content FROM settings") is string json
             ? Json.Read<Settings>(json)
-            : new Settings();
+            : Settings.ForFirstStart;
     }
 
     public void Save(Settings settings)

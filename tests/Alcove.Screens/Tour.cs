@@ -14,6 +14,7 @@ using Alcove.App.Home;
 using Alcove.App.Input;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
+using Alcove.App.Welcome;
 using Alcove.Core.Games;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -75,6 +76,20 @@ internal sealed class Tour(
 
         using var self = Process.GetCurrentProcess();
         Console.WriteLine($"Memory after the tour: {self.PrivateMemorySize64 / 1024 / 1024} MB");
+    }
+
+    /// <summary>What someone sees who has just downloaded Alcove.</summary>
+    public async Task RunFirstStartAsync()
+    {
+        await Capture("welcome");
+        ((WelcomeViewModel)shell.Page).ShowOtherGamesCommand.Execute(null);
+        await Capture("welcome-add-games");
+        shell.GoBackCommand.Execute(null);
+        ((WelcomeViewModel)shell.Page).FinishCommand.Execute(null);
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        await Capture("welcome-home");
+        shell.ShowSettingsCommand.Execute(null);
+        await Scroll(500, "welcome-settings");
     }
 
     /// <summary>The stores' real pages have to open, with an address that Alcove would recognise at the end.</summary>

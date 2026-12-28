@@ -65,6 +65,7 @@ internal sealed class AppServices : IDisposable
         Launcher = new GameLauncher(Stores, Sessions, Installs, Log);
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);
+        Updater = new LibraryUpdater(this);
     }
 
     public event EventHandler? SettingsChanged;
@@ -73,7 +74,7 @@ internal sealed class AppServices : IDisposable
     public event EventHandler? RestartNeeded;
 
     /// <summary>Windows may think the user lives elsewhere, but this is how they write dates and prices.</summary>
-    public static string Country => new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName;
+    public static string Country => CountryOf(CultureInfo.CurrentCulture);
 
     public AppFolders Folders { get; }
     public LogFile Log { get; }
@@ -89,6 +90,7 @@ internal sealed class AppServices : IDisposable
     public GameLauncher Launcher { get; }
     public LibraryRefresher Refresher { get; }
     public NewGames NewGames { get; }
+    public LibraryUpdater Updater { get; }
     public Settings Settings { get; private set; }
 
     /// <summary>Empty until it was read, and when the user doesn't want anything looked up online.</summary>
@@ -99,6 +101,9 @@ internal sealed class AppServices : IDisposable
 
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }
+
+    /// <summary>Null in tests, which must not add anything to the Start menu.</summary>
+    public StartMenuShortcut? StartMenu { get; init; }
 
     public void ChangeSettings(Func<Settings, Settings> change)
     {
@@ -184,6 +189,14 @@ internal sealed class AppServices : IDisposable
         }
 
         return foundAny;
+    }
+
+    /// <summary>Some people use a language without a country, or one for a whole continent.</summary>
+    internal static string CountryOf(CultureInfo culture)
+    {
+        var written = culture.Name.Split('-')[^1];
+        var isCountry = !culture.IsNeutralCulture && written.Length == 2 && written.All(char.IsAsciiLetterUpper);
+        return isCountry ? written : RegionInfo.CurrentRegion.TwoLetterISORegionName;
     }
 
     public void Dispose()

@@ -6,7 +6,16 @@
     <Grid>
       <controls:Backdrop Sources="{Binding Current.Background}" Height="620" VerticalAlignment="Top" />
       <StackPanel>
-        <Grid x:Name="Banner" Height="560" Background="Transparent">
+        <StackPanel Margin="56,220,56,0" HorizontalAlignment="Left"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="No games yet" Style="{StaticResource PageTitle}" FontSize="34" />
+          <TextBlock Text="Install one from any store and it shows up here, or add the ones you have."
+                     Style="{StaticResource Lead}" FontSize="16" Margin="0,10,0,26" />
+          <Button Content="Add games" Command="{Binding AddGamesCommand}" Style="{StaticResource PlayButton}"
+                  HorizontalAlignment="Left" />
+        </StackPanel>
+        <Grid x:Name="Banner" Height="560" Background="Transparent"
+              Visibility="{Binding HasSpotlight, Converter={StaticResource VisibleWhenTrue}}">
           <StackPanel x:Name="Words" DataContext="{Binding Current, NotifyOnTargetUpdated=True}"
                       Binding.TargetUpdated="OnSpotlightChanged" Margin="56,90,56,40" VerticalAlignment="Bottom"
                       HorizontalAlignment="Left">
@@ -22,7 +31,8 @@
             </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,56,44" HorizontalAlignment="Right"
-                      VerticalAlignment="Bottom">
+                      VerticalAlignment="Bottom"
+                      Visibility="{Binding HasSeveral, Converter={StaticResource VisibleWhenTrue}}">
             <ItemsControl ItemsSource="{Binding Spotlights}" Focusable="False" VerticalAlignment="Center"
                           Margin="0,0,12,0">
               <ItemsControl.ItemsPanel>

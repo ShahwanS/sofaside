@@ -12,6 +12,15 @@ internal static class WindowPlacementExtensions
                 bounds.X, bounds.Y, bounds.Width, bounds.Height, window.WindowState == WindowState.Maximized)
             : null;
 
+    /// <summary>The usual size is too large for a small laptop.</summary>
+    public static void FitOnScreen(this Window window)
+    {
+        window.MinWidth = Math.Min(window.MinWidth, SystemParameters.WorkArea.Width);
+        window.MinHeight = Math.Min(window.MinHeight, SystemParameters.WorkArea.Height);
+        window.Width = Math.Min(window.Width, SystemParameters.WorkArea.Width);
+        window.Height = Math.Min(window.Height, SystemParameters.WorkArea.Height);
+    }
+
     public static void GoTo(this Window window, WindowPlacement? saved)
     {
         if (saved is null)
