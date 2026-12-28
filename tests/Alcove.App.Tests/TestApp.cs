@@ -51,6 +51,10 @@ internal sealed class TestApp : INavigator, IDisposable
 
     public void ShowHome() => WentHome = true;
 
+    public void ShowLibrary()
+    {
+    }
+
     public void OpenGame(Guid id) => OpenedGame = id;
 
     public void EditGame(Guid id)

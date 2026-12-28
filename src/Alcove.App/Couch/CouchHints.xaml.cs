@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace Alcove.App.Shell;
+namespace Alcove.App.Couch;
 
 public partial class CouchHints : UserControl
 {

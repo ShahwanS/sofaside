@@ -6,6 +6,7 @@ namespace Alcove.App;
 internal interface INavigator
 {
     void ShowHome();
+    void ShowLibrary();
     void OpenGame(Guid id);
     void EditGame(Guid id);
     void AddGames();

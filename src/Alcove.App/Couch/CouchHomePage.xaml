@@ -1,0 +1,88 @@
+<UserControl x:Class="Alcove.App.Couch.CouchHomePage" x:Name="Self"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Alcove.App.Controls"
+             xmlns:couch="clr-namespace:Alcove.App.Couch" Focusable="False">
+  <Grid>
+    <controls:ChangingPicture Sources="{Binding Background}" />
+    <ItemsControl ItemsSource="{Binding Wall}" Focusable="False" IsHitTestVisible="False" Opacity="0.5"
+                  Visibility="{Binding Current.IsLibrary, Converter={StaticResource VisibleWhenTrue}}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Rows="2" Margin="-40,-20" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <controls:Picture Sources="{Binding}" Corner="10" Margin="7" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <!-- Darker where words stand: at the top, on the left and at the bottom. -->
+    <Rectangle IsHitTestVisible="False">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Offset="0" Color="#D90E0F12" />
+          <GradientStop Offset="0.38" Color="#330E0F12" />
+          <GradientStop Offset="0.6" Color="#1A0E0F12" />
+          <GradientStop Offset="1" Color="#E60E0F12" />
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle IsHitTestVisible="False">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Offset="0" Color="#B30E0F12" />
+          <GradientStop Offset="0.6" Color="#000E0F12" />
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+
+    <ItemsControl x:Name="Row" ItemsSource="{Binding Tiles, NotifyOnTargetUpdated=True}"
+                  Binding.TargetUpdated="OnTilesChanged" Focusable="False" Margin="72,104,0,0"
+                  VerticalAlignment="Top">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <couch:TileRow SelectedIndex="{Binding CurrentIndex}" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Style="{StaticResource CouchTile}" Focusable="{Binding IsSelected}" CommandParameter="{Binding}"
+                  Command="{Binding DataContext.PressCommand, ElementName=Self}"
+                  AutomationProperties.Name="{Binding Name}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <StackPanel x:Name="Words" DataContext="{Binding Current.Spotlight, NotifyOnTargetUpdated=True}"
+                Binding.TargetUpdated="OnGameChanged" Margin="72,0,72,92" VerticalAlignment="Bottom"
+                HorizontalAlignment="Left">
+      <StackPanel.Style>
+        <Style TargetType="StackPanel">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </StackPanel.Style>
+      <controls:GameTitle Text="{Binding Name}" Logo="{Binding Logo}" />
+      <TextBlock Text="{Binding History}" Style="{StaticResource Body}" FontSize="17" Margin="0,22,0,0" />
+      <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+        <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
+                Style="{StaticResource CouchPlayButton}" />
+        <Button Command="{Binding OpenCommand}" Style="{StaticResource Arrow}" Tag="&#xE712;" Width="56"
+                Height="56" Margin="16,0,0,0" AutomationProperties.Name="See more" />
+      </StackPanel>
+    </StackPanel>
+
+    <StackPanel Margin="72,0,72,92" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                Visibility="{Binding Current.IsLibrary, Converter={StaticResource VisibleWhenTrue}}">
+      <TextBlock Text="Library" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="{Binding LibrarySize}" Style="{StaticResource Body}" FontSize="17" Margin="0,22,0,0" />
+      <Button Content="Show all games" Command="{Binding ShowLibraryCommand}" Margin="0,24,0,0"
+              Style="{StaticResource CouchPlayButton}" HorizontalAlignment="Left" />
+    </StackPanel>
+  </Grid>
+</UserControl>

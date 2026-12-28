@@ -66,8 +66,7 @@ internal sealed class Tour(
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
         await Scroll(700, "settings-lower");
-        var played = services.Library.Entries.MaxBy(entry => entry.Played)!;
-        await CouchCheck.RunAsync(window, shell, played.Game.Id, showsFullScreen, Capture);
+        await RunCouchAsync();
         await CheckSignInPages();
         shell.Search = "man";
         await Capture("search");
@@ -76,6 +75,12 @@ internal sealed class Tour(
 
         using var self = Process.GetCurrentProcess();
         Console.WriteLine($"Memory after the tour: {self.PrivateMemorySize64 / 1024 / 1024} MB");
+    }
+
+    public Task RunCouchAsync()
+    {
+        var played = services.Library.Entries.MaxBy(entry => entry.Played)!;
+        return CouchCheck.RunAsync(window, shell, played.Game.Id, showsFullScreen, Capture);
     }
 
     /// <summary>What someone sees who has just downloaded Alcove.</summary>

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Alcove.App.Controls;
+using Alcove.App.Couch;
 using Alcove.App.Input;
 using Alcove.App.Startup;
 using Alcove.Core;

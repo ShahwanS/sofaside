@@ -9,9 +9,10 @@ using System.Windows.Threading;
 using Alcove.App.GamePages;
 using Alcove.App.Home;
 using Alcove.App.Input;
+using Alcove.App.Shell;
 using Alcove.Core;
 
-namespace Alcove.App.Shell;
+namespace Alcove.App.Couch;
 
 /// <summary>
 /// The window's side of couch mode: it covers the screen, draws everything larger, and always keeps something in
@@ -21,6 +22,8 @@ internal sealed class CouchMode
 {
     /// <summary>The page is laid out as if the screen had this size, and then enlarged.</summary>
     private static readonly Size Layout = new(1440, 810);
+
+    private static readonly Uri Pages = new("/Alcove;component/Couch/CouchPages.xaml", UriKind.Relative);
 
     private readonly Window _window;
     private readonly FrameworkElement _root;
@@ -85,7 +88,9 @@ internal sealed class CouchMode
 
         Enlarge();
 
-        // Pictures are read at the size they were first shown, so the page starts over at the new size.
+        // Some pages look different in couch mode. The page also starts over because pictures are read at the size
+        // they were first shown.
+        _pageHost.Resources = _shell.IsCouchMode ? new ResourceDictionary { Source = Pages } : [];
         _pageHost.SetCurrentValue(ContentControl.ContentProperty, null);
         _pageHost.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();
         if (_shell.IsCouchMode)
@@ -150,7 +155,7 @@ internal sealed class CouchMode
 
     /// <summary>A new page starts at its first game, not at the sorting and filters above it.</summary>
     private static bool IsAboutGame(ButtonBase button) =>
-        button.DataContext is CardViewModel or SpotlightViewModel or GameViewModel;
+        button.DataContext is CouchTileViewModel or CardViewModel or SpotlightViewModel or GameViewModel;
 
     private IEnumerable<ButtonBase> Buttons() => FindButtons(_pageHost)
         .Where(button => button is { IsVisible: true, IsEnabled: true, Focusable: true });

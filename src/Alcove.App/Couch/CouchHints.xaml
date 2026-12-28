@@ -1,4 +1,4 @@
-<UserControl x:Class="Alcove.App.Shell.CouchHints"
+<UserControl x:Class="Alcove.App.Couch.CouchHints"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Focusable="False" IsHitTestVisible="False">
   <UserControl.Resources>
@@ -23,10 +23,11 @@
       </Setter>
     </Style>
   </UserControl.Resources>
-  <Border Background="{StaticResource Page}" Padding="56,12">
-    <StackPanel Orientation="Horizontal">
-      <HeaderedContentControl Header="A" Content="Open" Style="{StaticResource Hint}" />
-      <HeaderedContentControl Header="B" Content="Back" Style="{StaticResource Hint}" />
+  <Border Padding="72,16,44,20">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <HeaderedContentControl Header="A" Content="Select" Style="{StaticResource Hint}" />
+      <HeaderedContentControl Header="B" Content="Back" Style="{StaticResource Hint}"
+                              Visibility="{Binding CanGoBack, Converter={StaticResource VisibleWhenTrue}}" />
       <HeaderedContentControl Header="Y" Content="Surprise me" Style="{StaticResource Hint}" />
       <HeaderedContentControl Header="LB  RB" Content="Change page" Style="{StaticResource Hint}" />
       <HeaderedContentControl Header="&#x2630;" Content="Leave couch mode" Style="{StaticResource Hint}" />

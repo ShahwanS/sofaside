@@ -1,4 +1,5 @@
 using Alcove.App.Adding;
+using Alcove.App.Couch;
 using Alcove.App.Editing;
 using Alcove.App.FreeGames;
 using Alcove.App.GamePages;
@@ -58,7 +59,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     /// <summary>The first start has one path, so nothing leads away from it.</summary>
     public bool HasMenu => !_services.Settings.NeedsWelcome;
 
-    public bool IsHome => Page is HomeViewModel;
+    public bool IsHome => Page is HomeViewModel or CouchHomeViewModel;
 
     public bool IsLibrary => Page is LibraryViewModel;
 
@@ -178,10 +179,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     private void ToggleCouchMode() => IsCouchMode = !IsCouchMode;
 
     [RelayCommand]
-    public void ShowHome() => StartAt(new HomeViewModel(_services, this));
+    public void ShowHome() => StartAt(NewHome());
 
     [RelayCommand]
-    private void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
+    public void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
 
     [RelayCommand]
     private void ShowFreeGames() => StartAt(new FreeGamesViewModel(_services, this));
@@ -214,6 +215,21 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         {
             OpenGame(pool[Random.Shared.Next(pool.Count)].Game.Id);
         }
+    }
+
+    private PageViewModel NewHome() =>
+        IsCouchMode ? new CouchHomeViewModel(_services, this) : new HomeViewModel(_services, this);
+
+    /// <summary>Couch mode has a first page of its own, also for someone who goes back to it later.</summary>
+    partial void OnIsCouchModeChanged(bool value)
+    {
+        var visited = _visited.Reverse().Select(ForThisMode).ToList();
+        _visited.Clear();
+        visited.ForEach(_visited.Push);
+        Page = ForThisMode(Page);
+
+        PageViewModel ForThisMode(PageViewModel page) =>
+            page is HomeViewModel or CouchHomeViewModel ? NewHome() : page;
     }
 
     partial void OnSearchChanged(string value)

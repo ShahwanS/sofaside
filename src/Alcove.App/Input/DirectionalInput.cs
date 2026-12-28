@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Alcove.App.Input;
@@ -45,12 +46,27 @@ internal sealed class DirectionalInput
         FocusRing.SetIsShown(_window, true);
         if (Keyboard.FocusedElement is UIElement focused && focused != _window)
         {
+            if (FindArrowHandler(focused)?.TryMove(direction) == true)
+            {
+                return;
+            }
+
             focused.MoveFocus(new TraversalRequest(direction));
         }
         else
         {
             _window.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         }
+    }
+
+    private static IHandlesArrows? FindArrowHandler(DependencyObject? element)
+    {
+        while (element is not null and not IHandlesArrows)
+        {
+            element = VisualTreeHelper.GetParent(element);
+        }
+
+        return (IHandlesArrows?)element;
     }
 
     public static void Press(ButtonBase button)

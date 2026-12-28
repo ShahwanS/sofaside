@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:couch="clr-namespace:Alcove.App.Couch"
+                    xmlns:shelves="clr-namespace:Alcove.App.Shelves">
+  <!-- Pages that look different in couch mode. The others are only enlarged. -->
+  <DataTemplate DataType="{x:Type couch:CouchHomeViewModel}">
+    <couch:CouchHomePage />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type shelves:LibraryViewModel}">
+    <couch:CouchLibraryPage />
+  </DataTemplate>
+</ResourceDictionary>
