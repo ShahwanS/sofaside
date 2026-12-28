@@ -33,6 +33,14 @@ public sealed class HomeTests : IDisposable
     }
 
     [Fact]
+    public void The_banner_does_not_mix_up_all_hours_with_the_last_time()
+    {
+        var home = new HomeViewModel(_app.Services, _app);
+
+        Assert.Equal("9 hours in total. Last played today.", home.Current!.History);
+    }
+
+    [Fact]
     public void The_banner_starts_with_what_was_played_last()
     {
         _app.Add(

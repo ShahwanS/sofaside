@@ -30,11 +30,14 @@
                       FontSize="16" Padding="24,13" Margin="12,0,0,0" />
             </StackPanel>
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Margin="0,0,56,44" HorizontalAlignment="Right"
+          <!-- In the middle, because the row below has its own arrows on the right. -->
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,42" HorizontalAlignment="Center"
                       VerticalAlignment="Bottom"
                       Visibility="{Binding HasSeveral, Converter={StaticResource VisibleWhenTrue}}">
+            <Button Command="{Binding PreviousCommand}" Style="{StaticResource Arrow}" Tag="&#xE76B;"
+                    Width="52" Height="52" Margin="0" AutomationProperties.Name="Previous game" />
             <ItemsControl ItemsSource="{Binding Spotlights}" Focusable="False" VerticalAlignment="Center"
-                          Margin="0,0,12,0">
+                          Margin="14,0">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Orientation="Horizontal" />
@@ -57,10 +60,8 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Button Command="{Binding PreviousCommand}" Style="{StaticResource Arrow}" Tag="&#xE76B;"
-                    Width="60" Height="60" AutomationProperties.Name="Previous game" />
             <Button Command="{Binding NextCommand}" Style="{StaticResource Arrow}" Tag="&#xE76C;"
-                    Width="60" Height="60" AutomationProperties.Name="Next game" />
+                    Width="52" Height="52" Margin="0" AutomationProperties.Name="Next game" />
           </StackPanel>
         </Grid>
         <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
