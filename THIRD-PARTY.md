@@ -1,0 +1,28 @@
+# Other people's work in Alcove
+
+| Part | Used for | License |
+| --- | --- | --- |
+| Playnite extensions, © 2020 Josef Nemec | How Battle.net, Rockstar, Amazon and Humble games are recognised and started | MIT |
+| .NET and WPF, © .NET Foundation and Contributors | The platform | MIT |
+| CommunityToolkit.Mvvm, © .NET Foundation and Contributors | View models | MIT |
+| Microsoft.Data.Sqlite, © .NET Foundation and Contributors | The database | MIT |
+| SQLitePCLRaw, © SourceGear | The database | Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0 |
+| SQLite | The database | Public domain |
+| Microsoft Edge WebView2, © Microsoft Corporation | Trailers and sign-in pages | https://www.nuget.org/packages/Microsoft.Web.WebView2/ |
+
+Alcove isn't connected to any of the stores it reads. Their names and pictures belong to them.
+
+## MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

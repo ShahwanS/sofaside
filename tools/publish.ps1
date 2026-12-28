@@ -1,6 +1,7 @@
 # Builds Alcove and its hours helper into one folder that can be run or copied as it is.
 # Usage: powershell -File tools\publish.ps1 -To E:\Somewhere\Alcove
-param([Parameter(Mandatory)][string]$To)
+# With -WithDotNet it also runs on a PC without .NET, and is much larger.
+param([Parameter(Mandatory)][string]$To, [switch]$WithDotNet)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -18,7 +19,8 @@ if ($running) {
 
 foreach ($project in 'Alcove.App', 'Alcove.Tracker') {
     # ReadyToRun compiles ahead of time, which is what makes the first window appear quickly.
-    dotnet publish "$root\src\$project" --configuration Release --runtime win-x64 --no-self-contained `
+    dotnet publish "$root\src\$project" --configuration Release --runtime win-x64 `
+        --self-contained $WithDotNet.IsPresent.ToString().ToLower() `
         -p:PublishReadyToRun=true -p:DebugType=none -p:SatelliteResourceLanguages=en --output $To -v quiet -nologo
     if ($LASTEXITCODE -ne 0) { throw "Couldn't publish $project." }
 }
