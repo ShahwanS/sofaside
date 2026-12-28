@@ -18,7 +18,7 @@ public sealed class GogAccountTests : IDisposable
     public GogAccountTests()
     {
         _http = new HttpClient(_gog);
-        _account = new GogAccount(_http, _cache.Path);
+        _account = new GogAccount(_http, new GamesDatabase(_http, _cache.Path));
     }
 
     public void Dispose()

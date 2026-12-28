@@ -1,3 +1,4 @@
+using Alcove.App.Pictures;
 using Alcove.App.Startup;
 using Alcove.Core.Stores;
 
@@ -36,7 +37,7 @@ internal sealed class LibraryUpdater(AppServices services)
         }
 
         await services.RefreshWishlistAsync(ShowChanges, cancellation);
-        if (await services.FindMissingCoversAsync(cancellation))
+        if (await new MissingCovers(services).FindAsync(cancellation))
         {
             ShowChanges();
         }

@@ -8,7 +8,7 @@ internal sealed class AnswerCache(string folder)
     public async Task<JsonElement?> GetAsync(string id, Func<Task<JsonElement?>> ask)
     {
         // The id becomes a file name, and it comes from outside.
-        if (!id.All(char.IsAsciiLetterOrDigit))
+        if (id.Length == 0 || !id.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
         {
             return await ask().ConfigureAwait(false);
         }

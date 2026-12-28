@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Alcove.App.Pictures;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
 using Alcove.Core.Stores;
@@ -119,7 +120,7 @@ internal sealed partial class AddGamesViewModel : PageViewModel
         _services.Library.Apply(new StoreScan(StoreId.Manual, games, ListsAllInstalled: false));
         _navigator.Say(games.Count == 1 ? $"Added {games[0].Name}." : $"Added {games.Count} games.");
         await LookAsync();
-        await _services.FindMissingCoversAsync(CancellationToken.None);
+        await new MissingCovers(_services).FindAsync(CancellationToken.None);
     }
 
     private void Ignore(FoundGameViewModel row)

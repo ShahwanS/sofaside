@@ -20,6 +20,7 @@ using Alcove.Infrastructure.Processes;
 using Alcove.Stores.Epic;
 using Alcove.Stores.Gog;
 using Alcove.Stores.Reading;
+using Alcove.Stores.Riot;
 using Alcove.Stores.Steam;
 using Microsoft.Data.Sqlite;
 
@@ -40,6 +41,7 @@ internal sealed class AppServices : IDisposable
     private readonly SettingsStorage _settingsStorage;
     private readonly StorePages _storePages;
     private readonly SteamWishlist _wishlists;
+    private readonly GamesDatabase _descriptions;
     private readonly SteamStore _steam = new(SteamStore.Locate());
 
     public AppServices(AppFolders folders)
@@ -58,6 +60,7 @@ internal sealed class AppServices : IDisposable
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
         Stores = KnownStores.Create(_steam);
+        _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
             [new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http)], Log);
@@ -148,34 +151,16 @@ internal sealed class AppServices : IDisposable
         }
     }
 
+    /// <summary>Riot's games aren't on Steam, but GOG's public list knows them.</summary>
+    public Task<GameDescription?> DescribeAsync(Game game, CancellationToken cancellation) =>
+        game.Store == StoreId.Riot
+            ? _descriptions.FindAsync("riot", RiotStore.NameInDatabase(game), cancellation)
+            : Task.FromResult<GameDescription?>(null);
+
     public Task<string?> FindTitleAsync(string name, CancellationToken cancellation) =>
         _storePages.FindTitleAsync(name, cancellation);
 
     public void ForgetStorePage(Game game) => _storePages.Forget(game);
-
-    /// <summary>Games from stores without pictures borrow Steam's cover, if Steam sells them too.</summary>
-    /// <returns>True when a cover was found.</returns>
-    public async Task<bool> FindMissingCoversAsync(CancellationToken cancellation)
-    {
-        var foundAny = false;
-        foreach (var game in Library.Entries.Select(entry => entry.Game).Where(game => game.Artwork.Cover is null))
-        {
-            if (cancellation.IsCancellationRequested || !Settings.LookUpGamesOnline)
-            {
-                break;
-            }
-
-            var appId = (await FindStorePageAsync(game))?.SteamAppId;
-            var cover = ArtworkSources.CoverOnSteam(appId?.ToString(CultureInfo.InvariantCulture));
-            if (cover is not null && await PictureFiles.GetAsync(cover, mayDownload: true) is not null)
-            {
-                Library.Update(game.Id, current => current with { Artwork = current.Artwork with { Cover = cover } });
-                foundAny = true;
-            }
-        }
-
-        return foundAny;
-    }
 
     /// <summary>Some people use a language without a country, or one for a whole continent.</summary>
     internal static string CountryOf(CultureInfo culture)
@@ -221,7 +206,7 @@ internal sealed class AppServices : IDisposable
     private StoreAccounts CreateAccounts() => new(
         [
             new EpicAccount(_http, Path.Combine(Folders.Catalogue, "epic")),
-            new GogAccount(_http, Path.Combine(Folders.Catalogue, "gog")),
+            new GogAccount(_http, _descriptions),
         ],
         new SignInKeys(Folders.SignInKeys, Log),
         Log);
