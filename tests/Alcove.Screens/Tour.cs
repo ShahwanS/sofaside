@@ -158,7 +158,8 @@ internal sealed class Tour(
             await CheckFullScreen(browser);
         }
 
-        await browser.CoreWebView2.CallDevToolsProtocolMethodAsync(
+        // Not awaited: the key closes the browser, which then may never answer.
+        _ = browser.CoreWebView2.CallDevToolsProtocolMethodAsync(
             "Input.dispatchKeyEvent", """{ "type": "keyDown", "key": "Escape", "windowsVirtualKeyCode": 27 }""");
         await Task.Delay(700);
         if (FindAll<WebView2>(window).Any())

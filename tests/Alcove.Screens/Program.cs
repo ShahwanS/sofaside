@@ -63,7 +63,7 @@ internal static class Program
             app.Shutdown();
         };
         window.Show();
-        System.Windows.Threading.Dispatcher.Run();
+        app.Run();
         return exitCode;
     }
 
