@@ -54,6 +54,18 @@ public sealed class FreeGamesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_list_of_other_shops_repeats_nothing_and_says_where()
+    {
+        _epic.Games = [Free("Fez")];
+        _gog.Games = [Free("FEZ"), Free("Moth", until: Now.AddDays(1)) with { Shop = "itch.io" }];
+
+        var page = await OpenAsync(Finder());
+
+        var card = Assert.Single(page.Groups[1].Games);
+        Assert.StartsWith("itch.io, until tomorrow", card.Note, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Asks_nobody_when_looking_things_up_is_switched_off()
     {
         _app.Services.ChangeSettings(settings => settings with { LookUpGamesOnline = false });

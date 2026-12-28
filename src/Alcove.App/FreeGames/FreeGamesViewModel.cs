@@ -1,5 +1,6 @@
 using Alcove.App.Home;
 using Alcove.App.Startup;
+using Alcove.Core.Games;
 using Alcove.Core.Stores;
 using Alcove.Core.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -60,10 +61,11 @@ internal sealed partial class FreeGamesViewModel : PageViewModel
         }
 
         var now = DateTimeOffset.Now;
-        var games = _found.SelectMany(store => store.Games ?? []).Where(game => !game.IsOver(now)).ToList();
-        var groups = _found
-            .Select(store => new HomeRowViewModel(store.Store.DisplayName, games
-                .Where(game => game.Store == store.Store.Store && game.HasStarted(now))
+        var known = WithoutRepeats(now);
+        var games = known.SelectMany(store => store.Games).ToList();
+        var groups = known
+            .Select(store => new HomeRowViewModel(store.Title, store.Games
+                .Where(game => game.HasStarted(now))
                 .Select(game => ToCard(game, now))
                 .ToList()))
             .Append(new HomeRowViewModel("Coming next", games
@@ -79,13 +81,24 @@ internal sealed partial class FreeGamesViewModel : PageViewModel
         }
 
         var empty = _found.Where(store =>
-            store.Games is not null && Groups.All(group => group.Title != store.Store.DisplayName));
+            store.Games is not null && Groups.All(group => group.Title != store.Store.GroupTitle));
         var silent = _found.Where(store => store.Games is null);
         Message = string.Join(" ", new[]
         {
             Describe("Nothing to claim right now at", empty),
             Describe("Couldn't reach", silent),
         }.OfType<string>());
+    }
+
+    /// <summary>A list of other people's giveaways may name one that the store itself already told about.</summary>
+    private List<(string Title, List<Giveaway> Games)> WithoutRepeats(DateTimeOffset now)
+    {
+        var seen = new HashSet<(StoreId, string)>();
+        return _found.Select(store => (
+            store.Store.GroupTitle,
+            (store.Games ?? [])
+                .Where(game => !game.IsOver(now) && seen.Add((game.Store, TitleMatcher.Simplify(game.Name))))
+                .ToList())).ToList();
     }
 
     private static string? Describe(string start, IEnumerable<StoreGiveaways> stores)
@@ -106,6 +119,11 @@ internal sealed partial class FreeGamesViewModel : PageViewModel
                 (true, _, { } until) => $"Until {Wording.Moment(until, now)}",
                 _ => "Free for a limited time",
             };
+        if (!isOwned && game.Shop is { } shop)
+        {
+            note = $"{shop}, {note[..1].ToLowerInvariant()}{note[1..]}";
+        }
+
         return new GiveawayCardViewModel(game, note, isOwned, _services.Launcher, _navigator);
     }
 }

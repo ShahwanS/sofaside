@@ -17,17 +17,23 @@ public sealed record Giveaway(
     DateTimeOffset? From = null,
     DateTimeOffset? Until = null)
 {
+    /// <summary>The shop's name, when it isn't one that Alcove reads itself.</summary>
+    public string? Shop { get; init; }
+
     public bool HasStarted(DateTimeOffset now) => From is null || From <= now;
 
     public bool IsOver(DateTimeOffset now) => Until <= now;
 }
 
-/// <summary>A store that sometimes gives games away. Needs no account to look, only to claim.</summary>
+/// <summary>A place that knows about games given away. Needs no account to look, only to claim.</summary>
 public interface IGiveaways
 {
     StoreId Store { get; }
 
     string DisplayName { get; }
+
+    /// <summary>What stands above its games.</summary>
+    string GroupTitle => DisplayName;
 
     /// <summary>What is free to keep now or soon. Leaves out games that are always free.</summary>
     /// <param name="country">Two letters. Giveaways differ per country.</param>

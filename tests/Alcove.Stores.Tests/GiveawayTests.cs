@@ -3,6 +3,7 @@ using Alcove.Core.Games;
 using Alcove.Core.Stores;
 using Alcove.Stores.Epic;
 using Alcove.Stores.Gog;
+using Alcove.Stores.Reading;
 using Alcove.Stores.Steam;
 
 namespace Alcove.Stores.Tests;
@@ -103,6 +104,28 @@ public sealed class GiveawayTests : IDisposable
 
         Assert.Equal("A free game on GOG", game.Name);
         Assert.Equal("https://www.gog.com/en", game.Page.Path);
+    }
+
+    [Fact]
+    public async Task The_list_of_other_shops_starts_with_what_most_people_claimed()
+    {
+        _store.On("https://www.gamerpower.com/api/giveaways", """
+            [ { "title": "Moth (Itchio) Giveaway", "platforms": "PC, Itch.io", "users": 5,
+                "end_date": "2026-12-31 23:59:00", "open_giveaway_url": "https://www.gamerpower.com/open/moth" },
+              { "title": "Realms (Steam) Key Giveaway", "platforms": "PC, Steam", "users": 90,
+                "end_date": "N/A", "open_giveaway_url": "https://www.gamerpower.com/open/realms" },
+              { "title": "Alien (Epic Games) Giveaway", "platforms": "PC, Epic Games Store", "users": 99,
+                "open_giveaway_url": "https://www.gamerpower.com/open/alien" },
+              { "title": "Odd (Stove) Giveaway", "platforms": "PC", "users": 99,
+                "open_giveaway_url": "https://example.test/odd" } ]
+            """);
+
+        var games = await new GiveawayList(_http).FindAsync("PT", CancellationToken.None);
+
+        Assert.Equal(["Realms", "Moth"], games.Select(game => game.Name));
+        Assert.Equal(["Steam", "itch.io"], games.Select(game => game.Shop));
+        Assert.Null(games[0].Until);
+        Assert.Equal(31, games[1].Until?.Day);
     }
 
     private static string Offer(string from, string until, int percentLeft) => $$"""

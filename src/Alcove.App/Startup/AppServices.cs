@@ -75,6 +75,7 @@ internal sealed class AppServices : IDisposable
         Giveaways = new GiveawayFinder(
             [
                 new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http),
+                new GiveawayList(_http),
             ],
             Log);
         OwnInstalls = new OwnInstalls(

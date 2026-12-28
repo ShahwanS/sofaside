@@ -21,7 +21,7 @@ internal sealed class GiveawayCardViewModel(
     {
         if (!launcher.TryOpen(giveaway.Page))
         {
-            navigator.Say($"Couldn't open {launcher.StoreName(giveaway.Store)}.");
+            navigator.Say($"Couldn't open {giveaway.Shop ?? launcher.StoreName(giveaway.Store)}.");
         }
     }
 }
