@@ -37,7 +37,6 @@ public partial class App : Application
             _services.Log.Write("Something in the background failed", problem.Exception);
         _services.RestartNeeded += (_, _) => Restart(e.Args);
         Picture.Loader = _services.Pictures;
-        PlayniteMove.RunOnce(_services);
 
         var shell = new ShellViewModel(_services)
         {

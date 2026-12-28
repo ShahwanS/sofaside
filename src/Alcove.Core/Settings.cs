@@ -37,7 +37,6 @@ public sealed record Settings
     public LibrarySort Sort { get; init; } = LibrarySort.MyOrder;
     public bool InstalledOnly { get; init; }
     public WindowPlacement? Window { get; init; }
-    public bool PlayniteImported { get; init; }
 
     /// <summary>Where to look for games that don't come from a store.</summary>
     public IReadOnlyList<string> GameFolders { get; init; } = [];

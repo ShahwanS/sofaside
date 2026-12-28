@@ -135,7 +135,7 @@ public sealed class Library
 
     private static Game Create(StoreId store, FoundGame found) => new()
     {
-        Id = found.Id ?? Guid.NewGuid(),
+        Id = Guid.NewGuid(),
         Store = store,
         StoreGameId = found.StoreGameId,
         Name = found.Name,

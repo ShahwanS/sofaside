@@ -31,7 +31,6 @@ internal static class Program
         var clock = Stopwatch.StartNew();
         using var services = new AppServices(folders);
         Picture.Loader = services.Pictures;
-        PlayniteMove.RunOnce(services);
         var shell = new ShellViewModel(services);
         var window = new ShellWindow(shell, services)
         {

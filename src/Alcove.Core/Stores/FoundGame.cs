@@ -5,9 +5,6 @@ namespace Alcove.Core.Stores;
 /// <summary>A game as one store describes it, before it is matched with the library.</summary>
 public sealed record FoundGame
 {
-    /// <summary>Set only when importing from another app whose identifiers are worth keeping.</summary>
-    public Guid? Id { get; init; }
-
     public required string StoreGameId { get; init; }
     public required string Name { get; init; }
     public bool IsInstalled { get; init; }

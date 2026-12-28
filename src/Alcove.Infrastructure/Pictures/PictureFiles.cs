@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
-using Alcove.Core.Stores;
 
 namespace Alcove.Infrastructure.Pictures;
 
@@ -66,21 +65,6 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
         return copy;
     }
 
-    /// <summary>
-    /// Copies the pictures an import refers to, so they survive the other app being removed.
-    /// </summary>
-    public StoreScan KeepCopies(StoreScan scan) => scan with
-    {
-        Games = scan.Games.Select(game => game with
-        {
-            Artwork = game.Artwork with
-            {
-                Cover = KeepCopy(game.Artwork.Cover),
-                Background = KeepCopy(game.Artwork.Background),
-            },
-        }).ToList(),
-    };
-
     private static bool IsWebAddress(string source) =>
         source.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
         || source.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
@@ -88,24 +72,6 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
     /// <summary>A file name that is always valid. The part after "?" only says how fresh the picture is.</summary>
     private static string NameFor(string source) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.Split('?')[0])))[..40];
-
-    private string? KeepCopy(string? source)
-    {
-        if (source is null || IsWebAddress(source))
-        {
-            return source;
-        }
-
-        if (!File.Exists(source))
-        {
-            return null;
-        }
-
-        Directory.CreateDirectory(folder);
-        var copy = Path.Combine(folder, NameFor(source));
-        File.Copy(source, copy, overwrite: true);
-        return copy;
-    }
 
     private async Task<string?> DownloadAsync(string address, string file)
     {
