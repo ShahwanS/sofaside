@@ -52,6 +52,10 @@ public static partial class FolderScanner
         return found.DistinctBy(game => game.Folder, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>The program that most likely starts the game in this folder.</summary>
+    public static string? FindProgram(string gameFolder) =>
+        Directory.Exists(gameFolder) ? Describe(new DirectoryInfo(gameFolder))?.Program : null;
+
     private static bool Overlap(string a, string b)
     {
         a = Path.TrimEndingDirectorySeparator(a) + "\\";

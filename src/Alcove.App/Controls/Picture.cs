@@ -194,7 +194,10 @@ internal sealed class Picture : FrameworkElement
     private int WidthInPixels()
     {
         const double step = 80;
-        return (int)(Math.Ceiling(ActualWidth * VisualTreeHelper.GetDpi(this).DpiScaleX / step) * step);
+        var width = PresentationSource.FromVisual(this)?.RootVisual is { } window && window.IsAncestorOf(this)
+            ? TransformToAncestor(window).TransformBounds(new Rect(RenderSize)).Width
+            : ActualWidth;
+        return (int)(Math.Ceiling(width * VisualTreeHelper.GetDpi(this).DpiScaleX / step) * step);
     }
 
     private void Release()

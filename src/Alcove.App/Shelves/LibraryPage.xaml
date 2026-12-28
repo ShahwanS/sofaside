@@ -15,7 +15,7 @@
   <controls:SmoothScrollViewer Position="{Binding ScrollPosition}">
     <StackPanel Margin="56,96,56,30">
       <DockPanel Margin="-13,0,0,14">
-        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Top">
           <ItemsControl ItemsSource="{Binding SortOptions}" Focusable="False">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -52,12 +52,13 @@
           <Button Content="{Binding AddText}" Command="{Binding AddGamesCommand}"
                   Style="{StaticResource QuietButton}" />
         </WrapPanel>
-        <controls:ChoiceButton DataContext="{Binding Everything}" Style="{StaticResource Tab}" />
+        <controls:ChoiceButton DataContext="{Binding Everything}" Style="{StaticResource Tab}"
+                               VerticalAlignment="Top" />
         <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" controls:DragToReorder.IsOn="True"
                       Background="Transparent" HorizontalAlignment="Left">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" />
+              <WrapPanel />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>

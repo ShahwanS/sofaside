@@ -1,28 +1,80 @@
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Text.Json;
+
 namespace Alcove.App.Startup;
 
-/// <summary>Keeps one Alcove open per data folder. Starting it again brings the open one to the front.</summary>
+/// <summary>
+/// Keeps one Alcove open. Starting it again hands the options to the open one, which then comes to the front.
+/// </summary>
 internal sealed class SingleInstance : IDisposable
 {
-    private readonly EventWaitHandle _showSignal;
-    private RegisteredWaitHandle? _waiting;
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
-    public SingleInstance(string name) =>
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, name, out IsFirst);
+    /// <summary>Never disposed: listening may ask for its token after Alcove began to close.</summary>
+    private readonly CancellationTokenSource _closing = new();
+    private readonly Mutex _sign;
+    private readonly string _pipeName;
+
+    public SingleInstance(string name)
+    {
+        // Pipes are shared by everyone on this PC, so each Windows session needs its own.
+        using var self = Process.GetCurrentProcess();
+        _pipeName = $"{name}.{self.SessionId}";
+        _sign = new Mutex(false, name, out IsFirst);
+    }
 
     public readonly bool IsFirst;
 
-    public void AskOtherToShow() => _showSignal.Set();
+    /// <returns>False when the open Alcove doesn't answer, for example because it is just closing.</returns>
+    public bool TryHandOver(string[] arguments)
+    {
+        try
+        {
+            using var pipe = new NamedPipeClientStream(
+                ".", _pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            pipe.Connect(Patience);
+            JsonSerializer.Serialize(pipe, arguments);
+            return true;
+        }
+        catch (Exception problem) when (problem is IOException or TimeoutException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
-    public void WhenAskedToShow(Action show) => _waiting = ThreadPool.RegisterWaitForSingleObject(
-        _showSignal,
-        (_, _) => show(),
-        null,
-        Timeout.Infinite,
-        executeOnlyOnce: false);
+    /// <summary>Calls back on the thread that started listening, each time Alcove is started again.</summary>
+    public async Task ListenAsync(Action<string[]> onStartedAgain)
+    {
+        while (!_closing.IsCancellationRequested)
+        {
+            try
+            {
+                await using var pipe = new NamedPipeServerStream(
+                    _pipeName,
+                    PipeDirection.In,
+                    maxNumberOfServerInstances: 1,
+                    PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await pipe.WaitForConnectionAsync(_closing.Token);
+                onStartedAgain(await JsonSerializer.DeserializeAsync<string[]>(pipe, default(JsonSerializerOptions),
+                    _closing.Token) ?? []);
+            }
+            catch (Exception problem) when (problem is IOException or JsonException)
+            {
+                // The other side went away halfway. Wait for the next one.
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
 
     public void Dispose()
     {
-        _waiting?.Unregister(null);
-        _showSignal.Dispose();
+        _closing.Cancel();
+        _sign.Dispose();
     }
 }

@@ -26,6 +26,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         Page = new HomeViewModel(services, this);
     }
 
+    /// <summary>Null in tests, which must not change the taskbar.</summary>
+    public TaskbarShortcuts? Shortcuts { get; init; }
+
     /// <summary>Raised with a short message to show for a few seconds.</summary>
     public event EventHandler<string>? MessageShown;
 
@@ -41,6 +44,13 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [ObservableProperty]
     public partial string Search { get; set; } = "";
 
+    /// <summary>Fills the screen with larger controls, for a controller and a sofa.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDeskMode))]
+    public partial bool IsCouchMode { get; private set; }
+
+    public bool IsDeskMode => !IsCouchMode;
+
     public bool IsHome => Page is HomeViewModel;
 
     public bool IsLibrary => Page is LibraryViewModel;
@@ -50,6 +60,26 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public bool IsSettings => Page is SettingsViewModel;
 
     public bool CanGoBack => _visited.Count > 0 || Viewer is not null;
+
+    /// <summary>Does what Alcove was started for, if anything.</summary>
+    public void Start(StartRequest request)
+    {
+        IsCouchMode |= request.CouchMode;
+        if (request.Game is not { } id)
+        {
+            return;
+        }
+
+        if (_services.Library.Find(id) is null)
+        {
+            Say("That game isn't in your library any more.");
+            return;
+        }
+
+        _services.Launcher.RefreshPlaying();
+        OpenGame(id);
+        Page.PlayButton?.PressCommand.Execute(null);
+    }
 
     public void OpenGame(Guid id)
     {
@@ -116,7 +146,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         }
 
         ShowChanges();
+        UpdateShortcuts();
     }
+
+    private void UpdateShortcuts() => _ = Shortcuts?.UpdateAsync(_services.Library.Entries);
 
     private async Task FindNewGamesAsync(CancellationToken cancellation)
     {
@@ -166,6 +199,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         {
             _services.Library.RefreshHours();
             Page.Refresh();
+            UpdateShortcuts();
         }
     }
 
@@ -175,6 +209,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         var current = IsSettings ? 3 : IsFreeGames ? 2 : IsLibrary ? 1 : 0;
         pages[Math.Clamp(current + step, 0, pages.Length - 1)]();
     }
+
+    [RelayCommand]
+    private void ToggleCouchMode() => IsCouchMode = !IsCouchMode;
 
     [RelayCommand]
     private void ShowHome() => StartAt(new HomeViewModel(_services, this));

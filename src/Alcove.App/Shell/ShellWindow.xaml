@@ -53,6 +53,10 @@
     </Style>
   </Window.Resources>
   <Grid x:Name="Root">
+    <Grid.RowDefinitions>
+      <RowDefinition />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
     <ContentControl x:Name="PageHost" Content="{Binding Page}" Focusable="False" />
 
     <Grid Background="#F208080A" DataContext="{Binding Viewer}">
@@ -93,7 +97,8 @@
                                  Command="{Binding ShowFreeGamesCommand}" Style="{StaticResource Choice}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
-          <Border Background="{StaticResource Field}" CornerRadius="8" Padding="12,0,8,0" Height="36">
+          <Border Background="{StaticResource Field}" CornerRadius="8" Padding="12,0,8,0" Height="36"
+                  Visibility="{Binding IsDeskMode, Converter={StaticResource VisibleWhenTrue}}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0" />
               <Grid VerticalAlignment="Center">
@@ -118,23 +123,33 @@
           </Border>
           <Button Content="Surprise me" Command="{Binding SurpriseMeCommand}" Style="{StaticResource QuietButton}"
                   Margin="8,0,0,0" ToolTip="Opens a random game you own" />
+          <Button Command="{Binding ToggleCouchModeCommand}" Style="{StaticResource QuietButton}"
+                  ToolTip="Couch mode (F11)" AutomationProperties.Name="Couch mode">
+            <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="15" />
+          </Button>
           <controls:ChoiceButton IsSelected="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}"
                                  Style="{StaticResource Choice}" Margin="0,0,10,0" ToolTip="Settings"
                                  AutomationProperties.Name="Settings">
             <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" FontSize="15" />
           </controls:ChoiceButton>
-          <Button Click="OnMinimise" Style="{StaticResource WindowButton}" AutomationProperties.Name="Minimise">
-            <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" FontSize="11" />
-          </Button>
-          <Button Click="OnMaximise" Style="{StaticResource WindowButton}" AutomationProperties.Name="Maximise">
-            <TextBlock Text="&#xE922;" Style="{StaticResource Icon}" FontSize="11" />
-          </Button>
-          <Button Click="OnClose" Style="{StaticResource WindowButton}" AutomationProperties.Name="Close">
-            <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="11" />
-          </Button>
+          <StackPanel Orientation="Horizontal"
+                      Visibility="{Binding IsDeskMode, Converter={StaticResource VisibleWhenTrue}}">
+            <Button Click="OnMinimise" Style="{StaticResource WindowButton}" AutomationProperties.Name="Minimise">
+              <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" FontSize="11" />
+            </Button>
+            <Button Click="OnMaximise" Style="{StaticResource WindowButton}" AutomationProperties.Name="Maximise">
+              <TextBlock Text="&#xE922;" Style="{StaticResource Icon}" FontSize="11" />
+            </Button>
+            <Button Click="OnClose" Style="{StaticResource WindowButton}" AutomationProperties.Name="Close">
+              <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="11" />
+            </Button>
+          </StackPanel>
         </StackPanel>
       </DockPanel>
     </Grid>
+
+    <local:CouchHints Grid.Row="1"
+                      Visibility="{Binding IsCouchMode, Converter={StaticResource VisibleWhenTrue}}" />
 
     <Border x:Name="Message" Background="{StaticResource Raised}" CornerRadius="8" Padding="18,11,18,12"
             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28" MaxWidth="700" Opacity="0"

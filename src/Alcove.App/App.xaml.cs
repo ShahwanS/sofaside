@@ -17,16 +17,20 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _instance = new SingleInstance("Alcove.App.Show");
+        _instance = new SingleInstance("Alcove.App");
         if (!_instance.IsFirst)
         {
-            _instance.AskOtherToShow();
+            _instance.TryHandOver(e.Args);
             Shutdown();
             return;
         }
 
         var folders = AppFolders.FromArguments(e.Args);
-        _services = new AppServices(folders) { HoursHelper = new HoursHelper(AppContext.BaseDirectory, folders) };
+        var options = e.Args.Contains("--data") ? $"--data \"{folders.Data}\"" : "";
+        _services = new AppServices(folders)
+        {
+            HoursHelper = new HoursHelper(AppContext.BaseDirectory, folders),
+        };
         DispatcherUnhandledException += (_, problem) =>
             _services.Log.Write("Alcove stopped because of an unexpected problem", problem.Exception);
         TaskScheduler.UnobservedTaskException += (_, problem) =>
@@ -35,9 +39,18 @@ public partial class App : Application
         Picture.Loader = _services.Pictures;
         PlayniteMove.RunOnce(_services);
 
-        var window = new ShellWindow(new ShellViewModel(_services), _services);
-        _instance.WhenAskedToShow(() => Dispatcher.BeginInvoke(window.BringToFront));
+        var shell = new ShellViewModel(_services)
+        {
+            Shortcuts = new TaskbarShortcuts(Environment.ProcessPath!, options, _services.Log),
+        };
+        var window = new ShellWindow(shell, _services);
         window.Show();
+        shell.Start(StartRequest.From(e.Args));
+        _ = _instance.ListenAsync(arguments =>
+        {
+            window.BringToFront();
+            shell.Start(StartRequest.From(arguments));
+        });
         Dispatcher.BeginInvoke(() => Task.Run(_services.StartSteamEarly), DispatcherPriority.ApplicationIdle);
     }
 

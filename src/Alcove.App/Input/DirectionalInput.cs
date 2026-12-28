@@ -18,19 +18,21 @@ internal sealed class DirectionalInput
     private static readonly TimeSpan WhileMissing = TimeSpan.FromSeconds(2);
 
     private readonly Window _window;
-    private readonly Action<GamepadButtons> _onCommand;
+    private readonly Func<GamepadButtons, bool> _onCommand;
     private readonly DispatcherTimer _timer;
     private readonly ButtonRepeater _repeater = new();
     private Point _lastMouse;
 
-    public DirectionalInput(Window window, Action<GamepadButtons> onCommand)
+    /// <param name="window">The window to move around in.</param>
+    /// <param name="onCommand">Asked first about every button. Returns false to leave it to this class.</param>
+    public DirectionalInput(Window window, Func<GamepadButtons, bool> onCommand)
     {
         _window = window;
         _onCommand = onCommand;
         _timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = WhileMissing };
         _timer.Tick += (_, _) => Poll();
         window.Activated += (_, _) => Resume();
-        window.Deactivated += (_, _) => _timer.Stop();
+        window.Deactivated += (_, _) => Pause();
         window.PreviewKeyDown += OnKeyDown;
         window.PreviewMouseMove += OnMouseMove;
     }
@@ -80,12 +82,25 @@ internal sealed class DirectionalInput
         _timer.Start();
     }
 
+    private void Pause()
+    {
+        _timer.Stop();
+        Mouse.OverrideCursor = null;
+    }
+
     private void Poll()
     {
         var held = UseController ? Gamepad.Read() : null;
         _timer.Interval = held is null ? WhileMissing : WhileConnected;
         var pressed = _repeater.Next(held ?? GamepadButtons.None, Stopwatch.GetElapsedTime(0));
         if (pressed == GamepadButtons.None)
+        {
+            return;
+        }
+
+        // A pointer lying still in the middle of the screen is only in the way.
+        Mouse.OverrideCursor = Cursors.None;
+        if (_onCommand(pressed))
         {
             return;
         }
@@ -100,10 +115,6 @@ internal sealed class DirectionalInput
             {
                 Press(focused);
             }
-        }
-        else
-        {
-            _onCommand(pressed);
         }
     }
 
@@ -137,6 +148,7 @@ internal sealed class DirectionalInput
         if ((position - _lastMouse).Length > 2)
         {
             FocusRing.SetIsShown(_window, false);
+            Mouse.OverrideCursor = null;
         }
 
         _lastMouse = position;

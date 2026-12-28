@@ -40,7 +40,8 @@ internal sealed partial class ShellWindow : Window
         InitializeComponent();
         this.GoTo(services.Settings.Window);
 
-        _input = new DirectionalInput(this, OnGamepadCommand);
+        _input = new DirectionalInput(this, pressed => ControllerCommands.Run(shell, pressed));
+        CouchMode = new CouchMode(this, Root, PageHost, shell);
         _hoursTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = BetweenHourChecks };
         _hoursTimer.Tick += (_, _) =>
         {
@@ -59,11 +60,13 @@ internal sealed partial class ShellWindow : Window
         ApplySettings();
     }
 
+    public CouchMode CouchMode { get; }
+
     public void BringToFront()
     {
         if (WindowState == WindowState.Minimized)
         {
-            WindowState = WindowState.Normal;
+            WindowState = _shell.IsCouchMode ? WindowState.Maximized : WindowState.Normal;
         }
 
         Activate();
@@ -83,6 +86,9 @@ internal sealed partial class ShellWindow : Window
             case Key.F when Keyboard.Modifiers == ModifierKeys.Control:
                 SearchBox.Focus();
                 SearchBox.SelectAll();
+                break;
+            case Key.F11:
+                _shell.ToggleCouchModeCommand.Execute(null);
                 break;
             case Key.Escape when SearchBox.IsKeyboardFocused && _shell.Search.Length > 0:
                 _shell.Search = "";
@@ -118,7 +124,7 @@ internal sealed partial class ShellWindow : Window
     {
         base.OnClosing(e);
         _closing.Cancel();
-        if (this.ReadPlacement() is { } placement)
+        if ((CouchMode.Before ?? this.ReadPlacement()) is { } placement)
         {
             _services.ChangeSettings(settings => settings with { Window = placement });
         }
@@ -195,25 +201,6 @@ internal sealed partial class ShellWindow : Window
         }
     }
 
-    private void OnGamepadCommand(GamepadButtons pressed)
-    {
-        switch (pressed)
-        {
-            case GamepadButtons.B:
-                _shell.GoBackCommand.Execute(null);
-                break;
-            case GamepadButtons.Y:
-                _shell.SurpriseMeCommand.Execute(null);
-                break;
-            case GamepadButtons.LeftShoulder:
-                _shell.ShowNeighbouringPage(-1);
-                break;
-            case GamepadButtons.RightShoulder:
-                _shell.ShowNeighbouringPage(1);
-                break;
-        }
-    }
-
     private void GetOutOfTheWay()
     {
         switch (_services.Settings.WhenGameStarts)
@@ -231,7 +218,8 @@ internal sealed partial class ShellWindow : Window
     {
         // Windows places a maximised window without borders a few pixels outside the screen.
         const double hiddenEdge = 7;
-        Root.Margin = new Thickness(WindowState == WindowState.Maximized ? hiddenEdge : 0);
+        Root.Margin = new Thickness(
+            WindowState == WindowState.Maximized && !_shell.IsCouchMode ? hiddenEdge : 0);
         UpdateTimer();
     }
 
