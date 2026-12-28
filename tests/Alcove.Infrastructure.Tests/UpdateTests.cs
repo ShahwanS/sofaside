@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Net;
 using System.Security.Cryptography;
 using Alcove.Infrastructure.Updates;
@@ -87,6 +88,23 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal("2", File.ReadAllText(Path.Combine(to, @"lib\extra.dll")));
         Assert.Equal("mine", File.ReadAllText(Path.Combine(to, @"data\alcove.db")));
         Assert.Equal(3, Directory.GetFiles(to, "*", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public void An_old_file_still_in_use_is_removed_later()
+    {
+        var (from, to) = (Write("new", ("a.dll", "2")), Write("app", ("a.dll", "1")));
+
+        // Windows lets a program's files be renamed while it runs, but not deleted.
+        File.Copy(Path.Combine(Environment.SystemDirectory, "version.dll"), Path.Combine(to, "a.dll"), overwrite: true);
+        var inUse = NativeLibrary.Load(Path.Combine(to, "a.dll"));
+        FileReplacement.Run(from, to);
+        Assert.Equal("2", File.ReadAllText(Path.Combine(to, "a.dll")));
+        Assert.Equal(2, Directory.GetFiles(to).Length);
+        NativeLibrary.Free(inUse);
+
+        FileReplacement.CleanUp(to);
+        Assert.Single(Directory.GetFiles(to));
     }
 
     [Fact]

@@ -10,6 +10,8 @@ namespace Alcove.App.Startup;
 /// </summary>
 internal sealed class SingleInstance : IDisposable
 {
+    public const string AppName = "Alcove.App";
+
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
     /// <summary>Never disposed: listening may ask for its token after Alcove began to close.</summary>

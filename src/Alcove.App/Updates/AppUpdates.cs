@@ -54,6 +54,7 @@ internal sealed class AppUpdates(UpdateSource source, UpdateFolder folder, LogFi
         try
         {
             folder.CleanUp(Current);
+            FileReplacement.CleanUp(AppContext.BaseDirectory);
             if (await source.FindAsync(Current, cancellation) is not { } update)
             {
                 Become(UpdateState.UpToDate);

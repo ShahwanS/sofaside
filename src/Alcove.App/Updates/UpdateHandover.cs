@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using Alcove.App.Startup;
 using Alcove.Infrastructure;
 using Alcove.Infrastructure.Processes;
 using Alcove.Infrastructure.Updates;
@@ -17,6 +18,9 @@ namespace Alcove.App.Updates;
 /// <param name="OpensAgain">False when the user closed Alcove instead of asking for the update.</param>
 internal sealed record UpdateHandover(string Folder, string Data, int OldProcess, bool OpensAgain)
 {
+    /// <summary>Up while files are being replaced. One opened meanwhile waits, or it would mix versions.</summary>
+    public const string InstallingSign = "Alcove.Installing";
+
     private const string Option = "--take-over";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -37,9 +41,15 @@ internal sealed record UpdateHandover(string Folder, string Data, int OldProcess
         var log = new LogFile(folders.LogFile("update"));
         var helper = new HoursHelper(Folder, folders);
         var countedHours = false;
+        using var installing = Sign.PutUp(InstallingSign);
         try
         {
             WaitFor(OldProcess);
+            if (Sign.IsUp(SingleInstance.AppName))
+            {
+                throw new TimeoutException("Alcove was opened again. It gets the new version when it closes.");
+            }
+
             countedHours = helper.Stop(Patience);
             FileReplacement.Run(AppContext.BaseDirectory, Folder);
         }
@@ -55,6 +65,7 @@ internal sealed record UpdateHandover(string Folder, string Data, int OldProcess
                 helper.Start();
             }
 
+            installing.Dispose();
             if (OpensAgain)
             {
                 Reopen();

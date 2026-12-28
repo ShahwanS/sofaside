@@ -12,6 +12,8 @@ namespace Alcove.App;
 
 public partial class App : Application
 {
+    private static readonly TimeSpan LongestInstall = TimeSpan.FromMinutes(2);
+
     private SingleInstance? _instance;
     private AppServices? _services;
     private bool _windowsIsClosing;
@@ -26,11 +28,19 @@ public partial class App : Application
             return;
         }
 
-        _instance = new SingleInstance("Alcove.App");
+        _instance = new SingleInstance(SingleInstance.AppName);
         if (!_instance.IsFirst)
         {
             _instance.TryHandOver(e.Args);
             Shutdown();
+            return;
+        }
+
+        if (Sign.IsUp(UpdateHandover.InstallingSign))
+        {
+            // This one was started from the old files. Once the new ones are there, they get to open.
+            Sign.WaitUntilGone(UpdateHandover.InstallingSign, LongestInstall);
+            Restart(e.Args);
             return;
         }
 

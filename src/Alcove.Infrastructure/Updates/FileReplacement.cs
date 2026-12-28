@@ -35,9 +35,27 @@ public static class FileReplacement
             throw;
         }
 
-        foreach (var (path, _) in done.Where(file => file.HadOld))
+        done.Where(file => file.HadOld).ToList().ForEach(file => DeleteIfUnused(file.Path + Aside));
+    }
+
+    /// <summary>Removes old files that were still in use right after they were replaced.</summary>
+    public static void CleanUp(string folder)
+    {
+        foreach (var old in Directory.EnumerateFiles(folder, "*" + Aside).ToList())
         {
-            File.Delete(path + Aside);
+            DeleteIfUnused(old);
+        }
+    }
+
+    private static void DeleteIfUnused(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            // Everything new is in place already. The next clean-up gets it.
         }
     }
 
