@@ -1,15 +1,13 @@
 using Alcove.Core.Games;
 using Alcove.Core.Hours;
 using Alcove.Infrastructure;
-using Alcove.Infrastructure.Discord;
 using Alcove.Infrastructure.Processes;
 using Microsoft.Data.Sqlite;
 
 namespace Alcove.Tracker;
 
 /// <summary>Looks at the running programs every few seconds and stores the play sessions that follow from it.</summary>
-internal sealed class TrackingLoop(
-    ILibraryStorage library, ISessionLog sessions, PlayingStatus status, LogFile log)
+internal sealed class TrackingLoop(ILibraryStorage library, ISessionLog sessions, LogFile log)
 {
     private static readonly TimeSpan BetweenChecks = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan BetweenSaves = TimeSpan.FromSeconds(30);
@@ -17,7 +15,6 @@ internal sealed class TrackingLoop(
 
     private readonly RunningPrograms _programs = new();
     private readonly SessionTracker _tracker = new(new GameFolders([]));
-    private Dictionary<Guid, Game> _games = [];
     private DateTimeOffset _lastSave;
     private DateTimeOffset _lastLibraryRead;
 
@@ -44,8 +41,7 @@ internal sealed class TrackingLoop(
     {
         if (now - _lastLibraryRead >= BetweenLibraryReads)
         {
-            _games = library.LoadGames().ToDictionary(game => game.Id);
-            _tracker.UseFolders(new GameFolders(_games.Values));
+            _tracker.UseFolders(new GameFolders(library.LoadGames()));
             _lastLibraryRead = now;
         }
 
@@ -56,7 +52,6 @@ internal sealed class TrackingLoop(
             sessions.Save(update.Sessions);
             sessions.ReportPlaying(update.Playing, now);
             _lastSave = now;
-            status.Update(update.Playing, _games, now);
         }
     }
 }

@@ -5,7 +5,6 @@ using Alcove.App.Playing;
 using Alcove.App.Startup;
 using Alcove.Core;
 using Alcove.Core.Games;
-using Alcove.Infrastructure.Discord;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -36,14 +35,6 @@ internal sealed partial class SettingsViewModel : PageViewModel
     {
         get => _services.Settings.CountHoursInBackground;
         set => _services.ChangeSettings(settings => settings with { CountHoursInBackground = value });
-    }
-
-    public static bool CanShowInDiscord => DiscordStatus.IsAvailable;
-
-    public bool ShowInDiscord
-    {
-        get => _services.Settings.ShowInDiscord;
-        set => _services.ChangeSettings(settings => settings with { ShowInDiscord = value });
     }
 
     public bool LookUpOnline

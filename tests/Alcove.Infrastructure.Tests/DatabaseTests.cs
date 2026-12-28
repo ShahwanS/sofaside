@@ -103,6 +103,22 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Settings_that_no_longer_exist_do_no_harm()
+    {
+        using (var connection = _database.Open())
+        using (var save = connection.CreateCommand())
+        {
+            save.CommandText = """
+                INSERT INTO settings (id, content)
+                VALUES (1, '{ "ShowInDiscord": true, "StartSteamEarly": true, "InstalledOnly": true }')
+                """;
+            save.ExecuteNonQuery();
+        }
+
+        Assert.True(new SettingsStorage(_database).Load().InstalledOnly);
+    }
+
+    [Fact]
     public void Settings_start_with_the_defaults_and_are_remembered()
     {
         var storage = new SettingsStorage(_database);
