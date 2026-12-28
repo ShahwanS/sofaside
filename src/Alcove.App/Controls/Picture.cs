@@ -31,15 +31,9 @@ internal sealed class Picture : FrameworkElement
         nameof(GrowsTo), typeof(double), typeof(Picture), new PropertyMetadata(1d));
 
     public const int FadeMilliseconds = 350;
-    private const double WideFrom = 1.3;
-    private const double HazeOpacity = 0.45;
-    private const int HazeWidth = 10;
 
     private SmoothScrollViewer? _page;
     private BitmapSource? _bitmap;
-
-    /// <summary>A few pixels of a picture that is too wide. Stretched behind it, they look like a blur.</summary>
-    private BitmapSource? _haze;
     private bool _isWanted;
 
     public Picture()
@@ -99,30 +93,14 @@ internal sealed class Picture : FrameworkElement
             return;
         }
 
-        var area = new Rect(RenderSize);
-        if (_haze is not null)
-        {
-            var haze = new ImageBrush(_haze) { Stretch = Stretch.UniformToFill, Opacity = HazeOpacity };
-            drawingContext.DrawRoundedRectangle(haze, null, area, Corner, Corner);
-            var height = area.Width * _bitmap.PixelHeight / _bitmap.PixelWidth;
-            drawingContext.DrawImage(_bitmap, new Rect(0, (area.Height - height) / 2, area.Width, height));
-            return;
-        }
-
         var brush = new ImageBrush(_bitmap)
         {
             Stretch = Fit == PictureFit.Fill ? Stretch.UniformToFill : Stretch.Uniform,
             AlignmentX = Fit == PictureFit.Logo ? AlignmentX.Left : AlignmentX.Center,
             AlignmentY = Fit == PictureFit.Logo ? AlignmentY.Bottom : AlignmentY,
         };
-        drawingContext.DrawRoundedRectangle(brush, null, area, Corner, Corner);
+        drawingContext.DrawRoundedRectangle(brush, null, new Rect(RenderSize), Corner, Corner);
     }
-
-    /// <summary>
-    /// Some shops only have wide pictures. In the shape of a cover, filling it would cut off most of the title.
-    /// </summary>
-    private bool IsTooWide(BitmapSource bitmap) => Fit == PictureFit.Fill
-        && ActualHeight > ActualWidth && bitmap.PixelWidth > bitmap.PixelHeight * WideFrom;
 
     private static void OnSourcesChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)
     {
@@ -214,7 +192,6 @@ internal sealed class Picture : FrameworkElement
         if (bitmap is not null)
         {
             _bitmap = Fit == PictureFit.Logo ? PictureTools.TrimEmptyBorder(bitmap) : bitmap;
-            _haze = IsTooWide(_bitmap) ? PictureTools.Shrink(_bitmap, HazeWidth) : null;
             IsShowing = true;
             InvalidateVisual();
             this.FadeIn(FadeMilliseconds);
@@ -237,7 +214,6 @@ internal sealed class Picture : FrameworkElement
     {
         _isWanted = false;
         _bitmap = null;
-        _haze = null;
         IsShowing = false;
         InvalidateVisual();
     }
