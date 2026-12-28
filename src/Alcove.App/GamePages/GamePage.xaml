@@ -8,7 +8,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContentControl">
-            <StackPanel Margin="0,0,0,16">
+            <StackPanel Margin="0,0,48,16">
               <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                          Style="{StaticResource Label}" />
               <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
@@ -31,7 +31,6 @@
         <StackPanel Margin="56,150,56,44">
           <controls:GameTitle Text="{Binding Name}" Logo="{Binding Logo}" />
           <TextBlock Text="{Binding Facts}" Style="{StaticResource Secondary}" Margin="0,18,0,0" />
-          <TextBlock Text="{Binding Summary}" Style="{StaticResource Lead}" Margin="0,14,0,0" />
           <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
             <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
                     Style="{StaticResource PlayButton}" Margin="0,0,36,0" VerticalAlignment="Center" />
@@ -77,71 +76,43 @@
               </controls:MenuButton.ContextMenu>
             </controls:MenuButton>
           </WrapPanel>
+          <TextBlock Text="{Binding Summary}" Margin="0,18,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource Lead}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsReading}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <controls:LongText Blocks="{Binding About}" MaxWidth="700" HorizontalAlignment="Left" Margin="0,18,0,0"
+                             Visibility="{Binding IsReading, Converter={StaticResource VisibleWhenTrue}}" />
+          <Button Command="{Binding ToggleReadingCommand}" HorizontalAlignment="Left" Margin="-13,4,0,0"
+                  Visibility="{Binding HasMoreToTell, Converter={StaticResource VisibleWhenTrue}}">
+            <Button.Style>
+              <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                <Setter Property="Content" Value="Read more" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsReading}" Value="True">
+                    <Setter Property="Content" Value="Read less" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+          </Button>
         </StackPanel>
 
         <ItemsControl ItemsSource="{Binding Media}" Tag="Trailers and screenshots"
                       Style="{StaticResource MediaStrip}" />
 
-        <Grid Margin="56,0,56,40">
+        <Grid Margin="56,0,56,28">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="760" />
-            <ColumnDefinition Width="396" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <StackPanel Visibility="{Binding HasMoreToTell, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="About" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
-            <controls:LongText Blocks="{Binding About}" />
-          </StackPanel>
           <StackPanel>
-            <StackPanel.Style>
-              <Style TargetType="StackPanel">
-                <Setter Property="Grid.Column" Value="1" />
-                <Setter Property="Margin" Value="56,0,0,0" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding HasMoreToTell}" Value="False">
-                    <Setter Property="Grid.Column" Value="0" />
-                    <Setter Property="Margin" Value="0" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </StackPanel.Style>
-            <StackPanel Margin="0,0,0,24">
-              <StackPanel.Style>
-                <Style TargetType="StackPanel">
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding PlayedLately}" Value="{x:Null}">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </StackPanel.Style>
-              <TextBlock Text="Last two weeks" Style="{StaticResource Label}" />
-              <TextBlock Text="{Binding PlayedLately}" Style="{StaticResource SectionTitle}" FontSize="20"
-                         Margin="0,2,0,10" />
-              <ItemsControl ItemsSource="{Binding Days}" Focusable="False" Height="64">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Height="{Binding Height}" VerticalAlignment="Bottom" CornerRadius="3" Margin="0,0,5,0"
-                            ToolTip="{Binding Description}">
-                      <Border.Style>
-                        <Style TargetType="Border">
-                          <Setter Property="Background" Value="{StaticResource Quiet}" />
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsPlayed}" Value="True">
-                              <Setter Property="Background" Value="{StaticResource Text}" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </Border.Style>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
             <ItemsControl ItemsSource="{Binding Collections}" Style="{StaticResource Chips}" Margin="0,0,0,4">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -164,10 +135,50 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <ContentControl Tag="Made by" Content="{Binding MadeBy}" Style="{StaticResource Fact}" />
-            <ContentControl Tag="Published by" Content="{Binding PublishedBy}" Style="{StaticResource Fact}" />
-            <ContentControl Tag="Released" Content="{Binding Released}" Style="{StaticResource Fact}" />
-            <ContentControl Tag="Series" Content="{Binding Series}" Style="{StaticResource Fact}" />
+            <WrapPanel>
+              <ContentControl Tag="Made by" Content="{Binding MadeBy}" Style="{StaticResource Fact}" />
+              <ContentControl Tag="Published by" Content="{Binding PublishedBy}" Style="{StaticResource Fact}" />
+              <ContentControl Tag="Released" Content="{Binding Released}" Style="{StaticResource Fact}" />
+              <ContentControl Tag="Series" Content="{Binding Series}" Style="{StaticResource Fact}" />
+            </WrapPanel>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Width="300" Margin="56,0,0,24">
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding PlayedLately}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <TextBlock Text="Last two weeks" Style="{StaticResource Label}" />
+            <TextBlock Text="{Binding PlayedLately}" Style="{StaticResource SectionTitle}" FontSize="20"
+                       Margin="0,2,0,10" />
+            <ItemsControl ItemsSource="{Binding Days}" Focusable="False" Height="64">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Height="{Binding Height}" VerticalAlignment="Bottom" CornerRadius="3" Margin="0,0,5,0"
+                          ToolTip="{Binding Description}">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource Quiet}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsPlayed}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource Text}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </Grid>
 

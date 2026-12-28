@@ -17,6 +17,7 @@ internal sealed partial class GameViewModel : PageViewModel
 {
     private const int SimilarGames = 14;
     private const int DaysShown = 14;
+    private const int FewestExtraLetters = 60;
     private const int TrailersShown = 3;
     private const double TallestBar = 60;
     private readonly AppServices _services;
@@ -84,15 +85,20 @@ internal sealed partial class GameViewModel : PageViewModel
     [ObservableProperty]
     public partial IReadOnlyList<string?>? Logo { get; private set; }
 
+    /// <summary>A few lines. The whole description takes its place, so the page never says things twice.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMoreToTell))]
     public partial string? Summary { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMoreToTell))]
     public partial IReadOnlyList<TextBlockContent> About { get; private set; } = [];
 
-    /// <summary>False when the description only repeats the line at the top.</summary>
-    public bool HasMoreToTell => About is not [var only] || only.Text != Summary;
+    [ObservableProperty]
+    public partial bool IsReading { get; private set; }
+
+    public bool HasMoreToTell =>
+        About.Sum(block => block.Text.Length) > (Summary?.Length ?? 0) + FewestExtraLetters;
 
     [ObservableProperty]
     public partial IReadOnlyList<MediaViewModel> Media { get; private set; } = [];
@@ -139,9 +145,12 @@ internal sealed partial class GameViewModel : PageViewModel
     {
         var page = await _services.FindStorePageAsync(_entry.Game);
         Details = _entry.Game.Facts.FillFrom(page?.Details ?? GameDetails.Empty);
-        Summary = page?.Summary;
-        About = DescriptionParser.Parse(_entry.Game.OwnDetails.Description
-            ?? DescriptionText.Choose(_entry.Game.Details.Description, page?.Details.Description, Summary));
+        var own = _entry.Game.OwnDetails.Description;
+        About = DescriptionParser.Parse(own
+            ?? DescriptionText.Choose(_entry.Game.Details.Description, page?.Details.Description, page?.Summary));
+        Summary = own is null && !string.IsNullOrWhiteSpace(page?.Summary)
+            ? page.Summary
+            : DescriptionText.BeginningOf(About);
         ShowMedia(page);
         Background = ArtworkSources.Wide(_entry.Game, page);
         Logo = ArtworkSources.Logo(_entry.Game, page);
@@ -202,6 +211,9 @@ internal sealed partial class GameViewModel : PageViewModel
         _entry = _services.Library.Find(Id)!;
         OnPropertyChanged(nameof(IsFavourite));
     }
+
+    [RelayCommand]
+    private void ToggleReading() => IsReading = !IsReading;
 
     [RelayCommand]
     private void Remove() => _navigator.RemoveGame(Id);

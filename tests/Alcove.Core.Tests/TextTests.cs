@@ -40,6 +40,18 @@ public class TextTests
             blocks);
     }
 
+    [Fact]
+    public void The_beginning_of_a_description_is_its_first_paragraph_cut_between_words()
+    {
+        var words = string.Join(" ", Enumerable.Repeat("word", 100));
+
+        Assert.Null(DescriptionText.BeginningOf([]));
+        Assert.Equal("Short", Begin("<h2>Hi</h2><p>Short</p><p>Two</p>"));
+        Assert.EndsWith(" word…", Begin(words), StringComparison.Ordinal);
+
+        static string? Begin(string html) => DescriptionText.BeginningOf(DescriptionParser.Parse(html));
+    }
+
     [Theory]
     [InlineData(30, "Not played yet")]
     [InlineData(1500, "25 min")]

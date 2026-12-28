@@ -139,6 +139,26 @@ public sealed class ShellTests : IDisposable
         Assert.Equal(id, _app.Find("Portal").Id);
     }
 
+    [Theory]
+    [InlineData("<p>Only this.</p>", false)]
+    [InlineData("<p>Only this.</p><p>And then a second paragraph that is long enough to be worth opening.</p>", true)]
+    public async Task A_game_offers_to_read_more_only_when_there_is_more(string description, bool hasMore)
+    {
+        var id = _app.Find("Portal").Id;
+        _app.Services.Library.Update(id, game => game with
+        {
+            OwnDetails = game.OwnDetails with { Description = description },
+        });
+        var page = new GameViewModel(_app.Services, _app, _app.Services.Library.Find(id)!);
+        for (var i = 0; i < 100 && page.Summary is null; i++)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.Equal("Only this.", page.Summary);
+        Assert.Equal(hasMore, page.HasMoreToTell);
+    }
+
     [Fact]
     public void A_right_click_removes_a_game_without_leaving_the_page()
     {

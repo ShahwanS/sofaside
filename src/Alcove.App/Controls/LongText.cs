@@ -4,16 +4,14 @@ using Alcove.Core.Text;
 
 namespace Alcove.App.Controls;
 
-/// <summary>A store description. Shows the beginning, and the rest when asked.</summary>
+/// <summary>A store description with its headings and bullets.</summary>
 internal sealed class LongText : StackPanel
 {
     public static readonly DependencyProperty BlocksProperty = DependencyProperty.Register(
         nameof(Blocks),
         typeof(IReadOnlyList<TextBlockContent>),
         typeof(LongText),
-        new PropertyMetadata(null, (element, _) => ((LongText)element).ShowBeginning()));
-
-    private const int BeginningLength = 700;
+        new PropertyMetadata(null, (element, _) => ((LongText)element).Show()));
 
     public IReadOnlyList<TextBlockContent>? Blocks
     {
@@ -21,53 +19,10 @@ internal sealed class LongText : StackPanel
         set => SetValue(BlocksProperty, value);
     }
 
-    private static int CountBeginning(IReadOnlyList<TextBlockContent> blocks)
-    {
-        var length = 0;
-        var count = blocks.TakeWhile(block => (length += block.Text.Length) < BeginningLength).Count() + 1;
-        count = Math.Min(count, blocks.Count);
-
-        // A heading without the text below it would look like a mistake.
-        return count > 1 && count < blocks.Count && blocks[count - 1].Kind == BlockKind.Heading ? count - 1 : count;
-    }
-
-    private void ShowBeginning()
+    private void Show()
     {
         Children.Clear();
-        if (Blocks is not { Count: > 0 } blocks)
-        {
-            Children.Add(new TextBlock
-            {
-                Text = "There's no description for this one.",
-                Style = (Style)FindResource("Secondary"),
-            });
-            return;
-        }
-
-        var beginning = CountBeginning(blocks);
-        Add(blocks.Take(beginning));
-        if (beginning == blocks.Count)
-        {
-            return;
-        }
-
-        var more = new Button
-        {
-            Content = "Read more",
-            Style = (Style)FindResource("Chip"),
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-        more.Click += (_, _) =>
-        {
-            Children.Remove(more);
-            Add(blocks.Skip(beginning));
-        };
-        Children.Add(more);
-    }
-
-    private void Add(IEnumerable<TextBlockContent> blocks)
-    {
-        foreach (var block in blocks)
+        foreach (var block in Blocks ?? [])
         {
             Children.Add(ToTextBlock(block));
         }
@@ -86,14 +41,14 @@ internal sealed class LongText : StackPanel
         BlockKind.Bullet => new TextBlock
         {
             Text = "•  " + block.Text,
-            Style = (Style)FindResource("Secondary"),
+            Style = (Style)FindResource("Body"),
             LineHeight = 25,
             Margin = new Thickness(12, 0, 0, 6),
         },
         _ => new TextBlock
         {
             Text = block.Text,
-            Style = (Style)FindResource("Secondary"),
+            Style = (Style)FindResource("Body"),
             LineHeight = 25,
             Margin = new Thickness(0, 0, 0, 12),
         },
