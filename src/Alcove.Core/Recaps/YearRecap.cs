@@ -12,7 +12,7 @@ public sealed record RecapGame(Game Game, TimeSpan Played);
 /// <param name="LongestGame">What was played then.</param>
 public sealed record RecapRhythm(IReadOnlyList<TimeSpan> Weekdays, PlaySession Longest, Game LongestGame);
 
-/// <summary>What someone played in one year, the most played game first.</summary>
+/// <summary>What someone played in one year, or ever, the most played game first.</summary>
 public sealed record YearRecap
 {
     /// <summary>With fewer there is nothing to look back at.</summary>
@@ -25,11 +25,14 @@ public sealed record YearRecap
 
     /// <summary>
     /// False when Alcove wasn't there in January. Stores only tell the hours since someone bought a game, so then
-    /// these are the hours in all, of the games that were played this year.
+    /// this looks back at everything that was ever played instead.
     /// </summary>
     public required bool HasYearsHours { get; init; }
 
     public required IReadOnlyList<RecapGame> Games { get; init; }
+
+    /// <summary>How many games were never started.</summary>
+    public required int Waiting { get; init; }
 
     /// <summary>The most played first.</summary>
     public required IReadOnlyList<(string Name, TimeSpan Played)> Genres { get; init; }
@@ -73,6 +76,8 @@ public sealed record YearRecap
             Year = year,
             HasYearsHours = atStart is not null,
             Games = games,
+            Waiting = library.Count(entry =>
+                !entry.Game.IsSoftware && entry.Played < LibraryEntry.StartedThreshold),
             Genres = games
                 .SelectMany(game => game.Game.Facts.Genres.Select(genre => (Genre: genre, game.Played)))
                 .GroupBy(pair => pair.Genre, StringComparer.OrdinalIgnoreCase)
@@ -84,9 +89,14 @@ public sealed record YearRecap
 
         TimeSpan PlayedInYear(LibraryEntry entry)
         {
+            if (atStart is null)
+            {
+                return entry.Played;
+            }
+
             var id = entry.Game.Id;
             var until = atEnd is null ? entry.Played : atEnd.GetValueOrDefault(id);
-            if (atStart?.TryGetValue(id, out var before) == true)
+            if (atStart.TryGetValue(id, out var before))
             {
                 return until - before;
             }
@@ -98,7 +108,7 @@ public sealed record YearRecap
 
             // New since January. From a store that was already there it is a new game, and all its hours are this
             // year's. A store that was added later may bring hours from long ago.
-            return atStart is null || known.Contains(entry.Game.Store) ? until : Sum(counted[id]);
+            return known.Contains(entry.Game.Store) ? until : Sum(counted[id]);
         }
     }
 

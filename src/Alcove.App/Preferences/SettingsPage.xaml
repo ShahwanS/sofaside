@@ -86,7 +86,7 @@
       </ItemsControl>
 
       <TextBlock Text="Your data" Style="{StaticResource Group}" />
-      <HeaderedContentControl Header="Your year in games" Style="{StaticResource Setting}"
+      <HeaderedContentControl Header="Your hours in games" Style="{StaticResource Setting}"
                               Tag="What you played, how long, and what you liked best.">
         <Button Content="Look back" Command="{Binding ShowRecapCommand}" Style="{StaticResource Chip}" Margin="0" />
       </HeaderedContentControl>

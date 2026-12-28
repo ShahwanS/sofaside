@@ -25,6 +25,11 @@ public static class Wording
             && hours <= most ? TimeSpan.FromHours(hours) : null;
     }
 
+    /// <summary>"Steam, Epic Games and GOG".</summary>
+    public static string List(IReadOnlyList<string> names) => names.Count > 1
+        ? $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}"
+        : string.Concat(names);
+
     /// <summary>A moment in the near future.</summary>
     public static string Moment(DateTimeOffset moment, DateTimeOffset now)
     {

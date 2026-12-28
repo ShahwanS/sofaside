@@ -19,7 +19,7 @@ internal static class RecapCheck
         }
 
         await Task.Delay(500);
-        await capture("recap-year");
+        await capture("recap-opening");
         while (!recap.IsLast)
         {
             recap.NextCommand.Execute(null);

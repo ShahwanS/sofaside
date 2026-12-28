@@ -29,17 +29,19 @@ public class YearRecapTests
     }
 
     [Fact]
-    public void Without_a_january_it_shows_all_hours_of_the_games_played_this_year()
+    public void Without_a_january_it_looks_back_at_everything_ever_played()
     {
         var recap = _book.LookBack(2026,
         [
             Entry("Limbo", hours: 100, lastPlayed: At(2026, 3, 1)),
             Entry("Fez", hours: 200, lastPlayed: At(2025, 3, 1)),
             Entry("Inside", hours: 7),
+            Entry("Braid", hours: 0),
         ]);
 
         Assert.False(recap.HasYearsHours);
-        Assert.Equal(["Limbo"], recap.Games.Select(game => game.Game.Name));
+        Assert.Equal(1, recap.Waiting);
+        Assert.Equal(["Fez", "Limbo", "Inside"], recap.Games.Select(game => game.Game.Name));
     }
 
     [Fact]

@@ -91,6 +91,7 @@ public partial class RecapPage : UserControl, IHandlesArrows
         var scene = _recap!.Scene;
         var words = new Dictionary<RecapScene, FrameworkElement>
         {
+            [RecapScene.Opening] = OpeningWords,
             [RecapScene.Total] = TotalWords,
             [RecapScene.TopGames] = TopGamesWords,
             [RecapScene.Favourite] = FavouriteWords,
@@ -106,7 +107,7 @@ public partial class RecapPage : UserControl, IHandlesArrows
         Fade(Behind, scene == RecapScene.Favourite ? 1 : 0, 0);
         if (scene == RecapScene.Total)
         {
-            Hours.CountUp();
+            Total.CountUp();
         }
 
         _timer.Stop();

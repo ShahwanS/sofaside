@@ -28,6 +28,21 @@ public sealed class RecapTests : IDisposable
         Assert.All(places, a => Assert.All(places, b => Assert.True(a == b || !Box(a).IntersectsWith(Box(b)))));
     }
 
+    [Theory]
+    [InlineData(0, 12)]
+    [InlineData(1, 5)]
+    [InlineData(8, 13)]
+    public void A_round_digit_looks_the_same_upside_down(int digit, int covers)
+    {
+        var places = CoverArrangements.Write(digit, Area);
+
+        Assert.Equal(covers, places.Count);
+        var middle = Area.Y + (Area.Height / 2);
+        Assert.All(places, place => Assert.Contains(places, other =>
+            Math.Abs(other.X - place.X) < 0.01
+            && Math.Abs(Box(other).Top + Box(place).Bottom - (2 * middle)) < 0.01));
+    }
+
     [Fact]
     public void On_the_shelf_more_hours_make_a_larger_cover_and_what_does_not_fit_stays_away()
     {
@@ -58,7 +73,7 @@ public sealed class RecapTests : IDisposable
         var recap = Open(games: 4);
 
         Assert.Equal(
-            [RecapScene.Year, RecapScene.Total, RecapScene.TopGames, RecapScene.Favourite, RecapScene.Genres,
+            [RecapScene.Opening, RecapScene.Total, RecapScene.TopGames, RecapScene.Favourite, RecapScene.Genres,
                 RecapScene.Poster],
             recap.Scenes);
         while (true)
@@ -74,17 +89,21 @@ public sealed class RecapTests : IDisposable
 
         Assert.False(recap.NextCommand.CanExecute(null));
         recap.WatchAgainCommand.Execute(null);
-        Assert.Equal(RecapScene.Year, recap.Scene);
+        Assert.Equal(RecapScene.Opening, recap.Scene);
         Assert.False(recap.PreviousCommand.CanExecute(null));
     }
 
     [Fact]
-    public void Says_that_the_hours_are_not_only_this_years()
+    public void Without_a_january_it_names_no_year_and_tells_the_days()
     {
         var recap = Open(games: 4);
 
-        Assert.Equal(100, recap.TotalHours);
-        Assert.StartsWith("hours in all", recap.TotalText, StringComparison.Ordinal);
+        Assert.Equal("hours you've spent in games", recap.OpeningText);
+        Assert.Equal(CoverArrangements.CountFor(100), recap.Tiles.Count);
+        Assert.Equal((4d, "full days and nights in 4 games."), (recap.Total, recap.TotalText));
+        Assert.Equal("Alcove.png", recap.PictureName);
+        Assert.Equal("Your hours", new RecapOffer(_app.Services).Title);
+        Assert.Contains("Epic Games, GOG and Steam", recap.SignInHint, StringComparison.Ordinal);
         Assert.Equal(("Game 4", "40% of your time."), (recap.Favourite, recap.FavouriteShare));
     }
 

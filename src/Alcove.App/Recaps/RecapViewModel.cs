@@ -18,7 +18,7 @@ internal sealed record SizedGenre(string Name, double Size);
 /// <summary>A weekday's bar.</summary>
 internal sealed record WeekdayBar(string Day, double Height, bool IsHighest);
 
-/// <summary>The year in a few scenes. The page turns them by itself, or the user does.</summary>
+/// <summary>The year, or everything so far, in a few scenes. The page turns them by itself, or the user does.</summary>
 internal sealed partial class RecapViewModel : PageViewModel
 {
     private const int MostGenres = 5;
@@ -32,6 +32,9 @@ internal sealed partial class RecapViewModel : PageViewModel
         _recap = recap;
         _staging = new RecapStaging(recap);
         _navigator = navigator;
+        SignInHint = services.Accounts.SignedOut is { Count: > 0 } stores
+            ? $"Is something missing? Sign in to {Wording.List(stores)} in Settings, so all your games there count."
+            : null;
         Scenes = ListScenes().ToList();
         Arrangement = _staging.Arrange(Scene);
         _ = FindBackgroundAsync(services);
@@ -57,13 +60,18 @@ internal sealed partial class RecapViewModel : PageViewModel
 
     public IReadOnlyList<CoverTile> Tiles => _staging.Tiles;
 
-    public int Year => _recap.Year;
+    /// <summary>What the covers write. A year needs no explanation.</summary>
+    public string? OpeningText => _recap.HasYearsHours ? null : "hours you've spent in games";
 
-    public double TotalHours => _recap.Total.TotalHours;
+    /// <summary>The covers already write the hours when those aren't the year's, so then this tells the days.</summary>
+    public double Total => TellsDays ? Math.Floor(_recap.Total.TotalDays) : _recap.Total.TotalHours;
 
-    public string TotalText => _recap.HasYearsHours
-        ? $"hours in {_recap.Games.Count} games"
-        : $"hours in all, in the {_recap.Games.Count} games you played this year";
+    public string TotalText => (TellsDays ? "full days and nights" : "hours")
+        + $" in {_recap.Games.Count} games."
+        + (_recap.Waiting > 0 ? $" {_recap.Waiting} more waiting to be played." : "");
+
+    /// <summary>Only for someone who could see more games here.</summary>
+    public string? SignInHint { get; }
 
     public IReadOnlyList<RankedGame> TopGames => _recap.Games
         .Zip(_staging.Ranks, (game, place) =>
@@ -102,7 +110,7 @@ internal sealed partial class RecapViewModel : PageViewModel
 
     public string? TopGenre => _recap.Genres.Count > 0 ? $"Favourite genre: {_recap.Genres[0].Name}" : null;
 
-    public string PictureName => $"Alcove {Year}.png";
+    public string PictureName => _recap.HasYearsHours ? $"Alcove {_recap.Year}.png" : "Alcove.png";
 
     [RelayCommand(CanExecute = nameof(CanGoOn))]
     private void Next() => GoTo(Position + 1);
@@ -114,6 +122,8 @@ internal sealed partial class RecapViewModel : PageViewModel
     private void WatchAgain() => GoTo(0);
 
     public void Say(string message) => _navigator.Say(message);
+
+    private bool TellsDays => !_recap.HasYearsHours && _recap.Total.TotalDays >= 2;
 
     private bool CanGoOn => !IsLast;
 

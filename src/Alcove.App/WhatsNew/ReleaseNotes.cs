@@ -20,16 +20,18 @@ internal static class ReleaseNotes
     [
         new(new Version(0, 2, 0),
         [
-            new("\uE787", "Your year in games",
-                "Look back at what you played. It's in the menu until the end of January."),
+            new("\uE787", "Your hours in games",
+                "Look back at everything you played. It's in the menu until the end of January."),
             new("\uE895", "Updates by themselves",
                 "New versions are fetched while you play and installed when you close Alcove."),
             new("\uE77B", "Steam sign-in",
-                "Sign in to Steam in Settings, and games you haven't installed show up too."),
+                "Alcove only sees installed games by itself. Sign in, in Settings, and all your Steam games show up."),
             new("\uE719", "More free games",
                 "Giveaways from itch.io, IndieGala and other shops, next to Epic, GOG and Steam."),
             new("\uE7F4", "More of couch mode",
                 "Free games and Settings now work from the sofa as well."),
+            new("\uE711", "Little things",
+                "Xbox games such as Minecraft get their cover, and an X clears the search."),
         ]),
     ];
 

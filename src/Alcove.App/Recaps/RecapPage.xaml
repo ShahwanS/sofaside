@@ -43,8 +43,12 @@
         <Grid x:Name="Stage">
           <controls:CoverStage Tiles="{Binding Tiles}" Arrangement="{Binding Arrangement}" Width="1440" Height="810" />
 
+          <TextBlock x:Name="OpeningWords" Text="{Binding OpeningText}" Style="{StaticResource Line}" FontSize="32"
+                     Foreground="{StaticResource Text}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                     Margin="0,682,0,0" Opacity="0" />
+
           <StackPanel x:Name="TotalWords" Margin="72,110,72,0" VerticalAlignment="Top" Opacity="0">
-            <controls:CountingText x:Name="Hours" Number="{Binding TotalHours}" Style="{StaticResource Loud}"
+            <controls:CountingText x:Name="Total" Number="{Binding Total}" Style="{StaticResource Loud}"
                                    FontSize="190" LineHeight="176" LineStackingStrategy="BlockLineHeight" />
             <TextBlock Text="{Binding TotalText}" Style="{StaticResource Line}" Margin="6,8,0,0" />
           </StackPanel>
@@ -123,8 +127,11 @@
             <TextBlock Text="{Binding LongestSitting}" Style="{StaticResource Line}" />
           </StackPanel>
 
-          <StackPanel x:Name="PosterWords" Margin="790,126,72,0" VerticalAlignment="Top" Opacity="0">
-            <controls:CountingText Number="{Binding TotalHours}" Style="{StaticResource Loud}" FontSize="120"
+          <Grid x:Name="PosterWords" Opacity="0">
+            <TextBlock Text="{Binding OpeningText}" Style="{StaticResource Line}" FontSize="20" TextAlignment="Center"
+                       Width="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="72,552,0,0" />
+          <StackPanel Margin="790,126,72,0" VerticalAlignment="Top">
+            <controls:CountingText Number="{Binding Total}" Style="{StaticResource Loud}" FontSize="120"
                                    LineHeight="108" LineStackingStrategy="BlockLineHeight" />
             <TextBlock Text="{Binding TotalText}" Style="{StaticResource Line}" FontSize="20" Margin="4,6,0,26" />
             <ItemsControl ItemsSource="{Binding TopGames}" Focusable="False">
@@ -141,6 +148,7 @@
             </ItemsControl>
             <TextBlock Text="{Binding TopGenre}" Style="{StaticResource Line}" FontSize="20" Margin="4,14,0,0" />
           </StackPanel>
+          </Grid>
         </Grid>
 
         <!-- Not part of the picture that can be saved. -->
@@ -150,6 +158,8 @@
         <Button x:Name="PreviousButton" Command="{Binding PreviousCommand}" Style="{StaticResource Arrow}"
                 Tag="&#xE76B;" Width="60" Height="60" HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="0,676,140,0" AutomationProperties.Name="Previous" />
+        <TextBlock Text="{Binding SignInHint}" Style="{StaticResource Secondary}" FontSize="16" VerticalAlignment="Top"
+                   Margin="72,738,72,0" Visibility="{Binding IsLast, Converter={StaticResource VisibleWhenTrue}}" />
         <StackPanel x:Name="LastButtons" Orientation="Horizontal" VerticalAlignment="Top" Margin="72,664,0,0"
                     Visibility="{Binding IsLast, Converter={StaticResource VisibleWhenTrue}}">
           <Button x:Name="SaveButton" Content="Save picture" Click="OnSavePicture"

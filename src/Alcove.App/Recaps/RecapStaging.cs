@@ -6,8 +6,8 @@ using Alcove.Core.Recaps;
 namespace Alcove.App.Recaps;
 
 /// <summary>
-/// Who stands where in each scene. There is one cover for every cell of the year's digits. With fewer games than that
-/// some appear twice, and those only help to write the year.
+/// Who stands where in each scene. There is one cover for every cell of the number's digits. With fewer games than that
+/// some appear twice, and those only help to write it.
 /// </summary>
 internal sealed class RecapStaging
 {
@@ -18,7 +18,7 @@ internal sealed class RecapStaging
     private const double CellWidth = 78;
     private const double FavouriteWidth = 300;
 
-    private static readonly Rect YearArea = new(100, 96, 1240, 556);
+    private static readonly Rect OpeningArea = new(100, 96, 1240, 556);
     private static readonly Rect ShelfArea = new(72, 358, 1296, 294);
     private static readonly Rect RankArea = new(72, 178, 1296, 420);
     private static readonly Rect FanArea = new(800, 210, 568, 400);
@@ -30,13 +30,17 @@ internal sealed class RecapStaging
     public RecapStaging(YearRecap recap)
     {
         _recap = recap;
-        _count = CoverArrangements.CountFor(recap.Year);
+        Number = recap.HasYearsHours ? recap.Year : (int)Math.Round(recap.Total.TotalHours);
+        _count = CoverArrangements.CountFor(Number);
         Tiles = Enumerable.Range(0, _count)
             .Select(index => (Game: recap.Games[index % recap.Games.Count].Game, IsLarge: index < TopSize + FanSize))
             .Select(tile => new CoverTile(
                 tile.Game.Name, ArtworkSources.Cover(tile.Game), tile.IsLarge ? FavouriteWidth : 2 * CellWidth))
             .ToList();
     }
+
+    /// <summary>What the covers write: the year, or the hours when those aren't the year's.</summary>
+    public int Number { get; }
 
     public IReadOnlyList<CoverTile> Tiles { get; }
 
@@ -46,14 +50,14 @@ internal sealed class RecapStaging
 
     public IReadOnlyList<CoverPlacement> Arrange(RecapScene scene) => scene switch
     {
-        RecapScene.Year => CoverArrangements.Write(_recap.Year, YearArea),
+        RecapScene.Opening => CoverArrangements.Write(Number, OpeningArea),
         RecapScene.Total => Fill(CoverArrangements.Shelve(
             _recap.Games.Take(_count).Select(game => game.Played.TotalHours).ToList(), ShelfArea)),
         RecapScene.TopGames => Fill(Ranks),
         RecapScene.Favourite => Only(0),
         RecapScene.Genres => ArrangeGenre(),
         RecapScene.Rhythm => Only(IndexOf(_recap.Rhythm!.LongestGame.Id)),
-        _ => CoverArrangements.Write(_recap.Year, PosterArea),
+        _ => CoverArrangements.Write(Number, PosterArea),
     };
 
     /// <summary>The covers without a place in the scene step back and fade.</summary>
