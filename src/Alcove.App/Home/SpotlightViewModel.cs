@@ -19,7 +19,7 @@ internal sealed partial class SpotlightViewModel(LibraryEntry entry, PlayButtonV
     public string History => (entry.IsStarted, entry.LastPlayed) switch
     {
         (true, null) => $"{Wording.PlayTime(entry.Played)} played",
-        (true, var last) => $"{Wording.PlayTime(entry.Played)} played, last {Ago(last)}",
+        (true, var last) => $"{Wording.PlayTime(entry.Played)} played, {Ago(last)}",
         (false, null) => "You haven't started this one yet",
         (false, var last) => $"Last played {Ago(last)}",
     };
