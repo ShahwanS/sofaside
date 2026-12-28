@@ -18,7 +18,7 @@ public class LayerTests
     {
         ["Alcove.Core"] = [],
         ["Alcove.Stores"] = [],
-        ["Alcove.Infrastructure"] = ["Microsoft.Data.Sqlite"],
+        ["Alcove.Infrastructure"] = ["Microsoft.Data.Sqlite", "System.Security.Cryptography.ProtectedData"],
         ["Alcove.Tracker"] = [],
         ["Alcove.App"] = ["CommunityToolkit.Mvvm", "Microsoft.Web.WebView2"],
     };
