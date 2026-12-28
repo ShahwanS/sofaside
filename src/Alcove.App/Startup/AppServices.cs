@@ -26,6 +26,7 @@ using Alcove.Stores.Gog;
 using Alcove.Stores.Reading;
 using Alcove.Stores.Riot;
 using Alcove.Stores.Steam;
+using Alcove.Stores.Xbox;
 using Microsoft.Data.Sqlite;
 
 namespace Alcove.App.Startup;
@@ -53,6 +54,7 @@ internal sealed class AppServices : IDisposable
     private readonly StorePages _storePages;
     private readonly SteamWishlist _wishlists;
     private readonly GamesDatabase _descriptions;
+    private readonly MicrosoftCatalog _microsoft;
     private readonly SteamStore _steam = new(SteamStore.Locate());
 
     public AppServices(AppFolders folders)
@@ -73,6 +75,7 @@ internal sealed class AppServices : IDisposable
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
         Stores = KnownStores.Create(_steam);
         _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
+        _microsoft = new MicrosoftCatalog(_http, Path.Combine(folders.Catalogue, "microsoft"));
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
             [
@@ -181,11 +184,13 @@ internal sealed class AppServices : IDisposable
         }
     }
 
-    /// <summary>Riot's games aren't on Steam, but GOG's public list knows them.</summary>
+    /// <summary>For games that Steam may not have: GOG's public list knows Riot's, and Microsoft its own.</summary>
     public Task<GameDescription?> DescribeAsync(Game game, CancellationToken cancellation) =>
         game.Store == StoreId.Riot
             ? _descriptions.FindAsync("riot", RiotStore.NameInDatabase(game), cancellation)
-            : Task.FromResult<GameDescription?>(null);
+            : game.Store == StoreId.Xbox
+                ? _microsoft.FindAsync(game.StoreGameId, cancellation)
+                : Task.FromResult<GameDescription?>(null);
 
     public Task<string?> FindTitleAsync(string name, CancellationToken cancellation) =>
         _storePages.FindTitleAsync(name, cancellation);
