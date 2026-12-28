@@ -154,9 +154,6 @@ internal sealed partial class SettingsViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void ShowRecap() => _navigator.ShowRecap();
-
-    [RelayCommand]
     private void ShowWhatsNew() => _navigator.ShowWhatsNew();
 
     [RelayCommand]

@@ -9,9 +9,6 @@
                            Style="{StaticResource CouchTab}" />
     <controls:ChoiceButton Content="Free games" IsSelected="{Binding IsFreeGames}"
                            Command="{Binding ShowFreeGamesCommand}" Style="{StaticResource CouchTab}" />
-    <controls:ChoiceButton Content="{Binding Recap.Title}" IsSelected="{Binding IsRecap}"
-                           Command="{Binding ShowRecapCommand}" Style="{StaticResource CouchTab}"
-                           Visibility="{Binding Recap.IsInMenu, Converter={StaticResource VisibleWhenTrue}}" />
     <TextBlock x:Name="Time" DockPanel.Dock="Right" Style="{StaticResource Body}" FontSize="21"
                VerticalAlignment="Center" Margin="18,0,0,0" />
     <controls:ChoiceButton DockPanel.Dock="Right" IsSelected="{Binding IsSettings}"

@@ -13,7 +13,6 @@ using Alcove.Core;
 using Alcove.Core.Discovery;
 using Alcove.Core.Games;
 using Alcove.Core.Hours;
-using Alcove.Core.Recaps;
 using Alcove.Core.Stores;
 using Alcove.Infrastructure;
 using Alcove.Infrastructure.Database;
@@ -69,7 +68,6 @@ internal sealed class AppServices : IDisposable
         _wishlists = new SteamWishlist(folders.StorePages, _http, Log);
         Settings = _settingsStorage.Load();
         Sessions = new SessionLog(database);
-        YearBook = new YearBook(new YearMarks(database), Sessions);
         Library = new Library(new LibraryStorage(database), Sessions);
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
@@ -110,7 +108,6 @@ internal sealed class AppServices : IDisposable
     public LogFile Log { get; }
     public Backups Backups { get; }
     public ISessionLog Sessions { get; }
-    public YearBook YearBook { get; }
     public Library Library { get; }
     public PictureFiles PictureFiles { get; }
     public GogCatalog GogCatalog { get; }

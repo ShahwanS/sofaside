@@ -15,7 +15,4 @@ public interface ISessionLog
     IReadOnlySet<Guid> LoadPlaying(DateTimeOffset now);
     IReadOnlyDictionary<Guid, CountedTime> LoadCountedTime();
     IReadOnlyList<PlaySession> LoadSessions(Guid gameId, DateTimeOffset since);
-
-    /// <summary>Every game's sessions that started in a period.</summary>
-    IReadOnlyList<PlaySession> LoadSessions(DateTimeOffset from, DateTimeOffset until);
 }

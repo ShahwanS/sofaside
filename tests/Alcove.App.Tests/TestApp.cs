@@ -67,10 +67,6 @@ internal sealed class TestApp : INavigator, IDisposable
     {
     }
 
-    public void ShowRecap()
-    {
-    }
-
     public void ShowWhatsNew()
     {
     }

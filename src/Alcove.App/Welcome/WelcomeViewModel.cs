@@ -93,8 +93,7 @@ internal sealed partial class WelcomeViewModel(AppServices services, INavigator 
         var shelf = CoverArrangements.Shelve(
             games.Select(entry => entry.Played.TotalHours + 1).ToList(), ShelfArea);
         Shelf = [];
-        Covers = games.Zip(shelf, (entry, place) =>
-            new CoverTile(entry.Game.Name, ArtworkSources.Cover(entry.Game), place.Width)).ToList();
+        Covers = games.Select(entry => new CoverTile(entry.Game.Name, ArtworkSources.Cover(entry.Game))).ToList();
         Shelf = shelf;
     }
 

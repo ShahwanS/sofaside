@@ -19,11 +19,6 @@ internal sealed partial class ShellViewModel
         {
             (IsHome, ShowHome), (IsLibrary, ShowLibrary), (IsFreeGames, ShowFreeGames), (IsSettings, ShowSettings),
         };
-        if (Recap.IsInMenu)
-        {
-            pages.Insert(pages.Count - 1, (IsRecap, ShowRecap));
-        }
-
         // A page that isn't in the menu, such as a game's, counts as the first.
         var current = Math.Max(0, pages.FindIndex(page => page.IsHere));
         pages[Math.Clamp(current + step, 0, pages.Count - 1)].Show();

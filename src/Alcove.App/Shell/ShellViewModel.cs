@@ -5,7 +5,6 @@ using Alcove.App.FreeGames;
 using Alcove.App.GamePages;
 using Alcove.App.Home;
 using Alcove.App.Preferences;
-using Alcove.App.Recaps;
 using Alcove.App.Shelves;
 using Alcove.App.Startup;
 using Alcove.App.Updates;
@@ -13,7 +12,6 @@ using Alcove.App.Welcome;
 using Alcove.App.WhatsNew;
 using Alcove.Core.Discovery;
 using Alcove.Core.Games;
-using Alcove.Core.Recaps;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -28,7 +26,6 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public ShellViewModel(AppServices services)
     {
         _services = services;
-        Recap = new RecapOffer(services);
         Page = services.Settings.NeedsWelcome
             ? new WelcomeViewModel(services, this)
             : new HomeViewModel(services, this);
@@ -39,8 +36,6 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public UpdateViewModel Update => _services.Update;
 
-    public RecapOffer Recap { get; }
-
     /// <summary>Null in tests, which must not change the taskbar.</summary>
     public TaskbarShortcuts? Shortcuts { get; init; }
 
@@ -50,7 +45,6 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsFreeGames))]
     [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack), nameof(HasMenu), nameof(FillsScreen))]
-    [NotifyPropertyChangedFor(nameof(IsRecap))]
     public partial PageViewModel Page { get; private set; }
 
     [ObservableProperty]
@@ -73,13 +67,11 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public bool IsHome => Page is HomeViewModel or CouchHomeViewModel;
 
     /// <summary>In couch mode, some pages lie on a picture as large as the screen.</summary>
-    public bool FillsScreen => IsCouchMode && Page is (CouchHomeViewModel or GameViewModel or RecapViewModel);
+    public bool FillsScreen => IsCouchMode && Page is (CouchHomeViewModel or GameViewModel);
 
     public bool IsLibrary => Page is LibraryViewModel;
 
     public bool IsFreeGames => Page is FreeGamesViewModel;
-
-    public bool IsRecap => Page is RecapViewModel;
 
     public bool IsSettings => Page is SettingsViewModel;
 
@@ -147,20 +139,6 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public void AddGames() => GoTo(new AddGamesViewModel(_services, this));
 
     public void ShowWhatsNew() => GoTo(new WhatsNewViewModel(this));
-
-    [RelayCommand]
-    public void ShowRecap()
-    {
-        var recap = Recap.LookBack();
-        if (!recap.IsWorthShowing)
-        {
-            Say($"Play {YearRecap.FewestGames} games first. Then there is something to look back at.");
-        }
-        else if (!IsRecap)
-        {
-            GoTo(new RecapViewModel(recap, _services, this));
-        }
-    }
 
     public void ShowGenre(string genre) => ShowFiltered(new LibraryViewModel(_services, this) { Genre = genre });
 

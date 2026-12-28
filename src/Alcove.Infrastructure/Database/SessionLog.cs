@@ -73,19 +73,6 @@ public sealed class SessionLog(AlcoveDatabase database) : ISessionLog
             ("$since", since.ToUnixTimeSeconds()));
     }
 
-    public IReadOnlyList<PlaySession> LoadSessions(DateTimeOffset from, DateTimeOffset until)
-    {
-        using var connection = database.Open();
-        return connection.Query(
-            """
-            SELECT id, game_id, started_at, ended_at, seconds FROM sessions
-            WHERE started_at >= $from AND started_at < $until ORDER BY started_at
-            """,
-            Read,
-            ("$from", from.ToUnixTimeSeconds()),
-            ("$until", until.ToUnixTimeSeconds()));
-    }
-
     private static PlaySession Read(SqliteDataReader row) => new(
         row.GetGuid(0),
         row.GetGuid(1),

@@ -43,11 +43,6 @@ internal static class CouchCheck
         Press(window, Key.Down);
         Press(window, Key.Down);
         await capture("couch-settings-lower");
-        shell.ShowRecapCommand.Execute(null);
-        await Task.Delay(500);
-        await capture("couch-recap");
-        Press(window, Key.Right);
-        await capture("couch-recap-total");
         shell.ToggleCouchModeCommand.Execute(null);
         await Task.Delay(300);
         var after = new Rect(window.Left, window.Top, window.Width, window.Height);

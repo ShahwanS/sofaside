@@ -20,8 +20,6 @@ internal static class ReleaseNotes
     [
         new(new Version(0, 2, 0),
         [
-            new("\uE787", "Your hours in games",
-                "Look back at everything you played. It's in the menu until the end of January."),
             new("\uE895", "Updates by themselves",
                 "New versions are fetched while you play and installed when you close Alcove."),
             new("\uE77B", "Steam sign-in",
@@ -31,7 +29,7 @@ internal static class ReleaseNotes
             new("\uE7F4", "More of couch mode",
                 "Free games and Settings now work from the sofa as well."),
             new("\uE711", "Little things",
-                "Xbox games such as Minecraft get their cover, an X clears the search, and a right click removes a game."),
+                "Every game gets a cover, an X clears the search, and a right click removes a game."),
         ]),
     ];
 

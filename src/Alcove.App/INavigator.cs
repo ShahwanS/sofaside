@@ -14,7 +14,6 @@ internal interface INavigator
     void RemoveGame(Guid id);
 
     void AddGames();
-    void ShowRecap();
     void ShowWhatsNew();
     void ShowGenre(string genre);
     void ShowCollection(string collection);

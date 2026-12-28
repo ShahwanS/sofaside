@@ -8,18 +8,16 @@ namespace Alcove.App.Controls;
 /// <summary>A cover that can stand anywhere on a <see cref="CoverStage"/>.</summary>
 /// <param name="Name">Shown while there is no picture.</param>
 /// <param name="Cover">Where to look for the picture.</param>
-/// <param name="LargestWidth">How large it gets at most. It is loaded sharp enough for that at once.</param>
-internal sealed record CoverTile(string Name, IReadOnlyList<string?> Cover, double LargestWidth);
+internal sealed record CoverTile(string Name, IReadOnlyList<string?> Cover);
 
 /// <summary>Where a cover stands.</summary>
 /// <param name="X">Its left edge.</param>
 /// <param name="Y">Its top edge.</param>
 /// <param name="Width">Its height is always one and a half times that.</param>
 /// <param name="Opacity">0 when it isn't wanted.</param>
-/// <param name="Layer">Higher ones stand in front.</param>
 /// <param name="Delay">How long it waits before it leaves, in milliseconds.</param>
 internal readonly record struct CoverPlacement(
-    double X, double Y, double Width, double Opacity = 1, int Layer = 0, int Delay = 0);
+    double X, double Y, double Width, double Opacity = 1, int Delay = 0);
 
 /// <summary>
 /// Covers that walk from one arrangement to the next. They only move, grow and fade, which the graphics card does
@@ -106,10 +104,9 @@ internal sealed class CoverStage : Canvas
             var cover = (Grid)Children[index];
             if (_isEmpty)
             {
-                Deal(cover, place, Tiles![index].LargestWidth);
+                Deal(cover, place);
             }
 
-            SetZIndex(cover, place.Layer);
             Send(cover, place);
         }
 
@@ -117,14 +114,13 @@ internal sealed class CoverStage : Canvas
     }
 
     /// <summary>The first time, all covers lie on one pile in the middle and are dealt from there.</summary>
-    private void Deal(Grid cover, CoverPlacement place, double largestWidth)
+    private void Deal(Grid cover, CoverPlacement place)
     {
         var (scale, position) = TransformsOf(cover);
         scale.ScaleX = scale.ScaleY = place.Width / TileWidth;
         position.X = (Width - place.Width) / 2;
         position.Y = (Height - (place.Width * HeightPerWidth)) / 2;
         cover.Opacity = 0;
-        cover.Children.OfType<Picture>().Single().GrowsTo = Math.Max(1, largestWidth / place.Width);
     }
 
     private static void Send(Grid cover, CoverPlacement place)

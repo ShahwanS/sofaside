@@ -62,6 +62,7 @@ internal static class Migrations
             PRIMARY KEY (year, game_id)
         ) WITHOUT ROWID;
         """,
+        "DROP TABLE year_starts;",
     ];
 
     public static int Latest => Steps.Length;

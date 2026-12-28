@@ -70,7 +70,8 @@
         <Button Content="Change" Command="{Binding ChooseInstallFolderCommand}" Style="{StaticResource Chip}"
                 Margin="0" AutomationProperties.Name="Change where games are installed" />
       </HeaderedContentControl>
-      <accounts:StoreList DataContext="{Binding Stores}" Margin="0,8,0,0" />
+      <TextBlock Text="Stores" Style="{StaticResource Group}" />
+      <accounts:StoreList DataContext="{Binding Stores}" />
       <TextBlock Text="Removed games" Style="{StaticResource Group}"
                  Visibility="{Binding HasRemovedGames, Converter={StaticResource VisibleWhenTrue}}" />
       <ItemsControl ItemsSource="{Binding RemovedGames}" Focusable="False">
@@ -86,10 +87,6 @@
       </ItemsControl>
 
       <TextBlock Text="Your data" Style="{StaticResource Group}" />
-      <HeaderedContentControl Header="Your hours in games" Style="{StaticResource Setting}"
-                              Tag="What you played, how long, and what you liked best.">
-        <Button Content="Look back" Command="{Binding ShowRecapCommand}" Style="{StaticResource Chip}" Margin="0" />
-      </HeaderedContentControl>
       <HeaderedContentControl Header="Backups" Style="{StaticResource Setting}"
                               Tag="Alcove keeps one copy a day for a week: games, hours, order and settings.">
         <StackPanel Orientation="Horizontal">
