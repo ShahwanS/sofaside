@@ -89,8 +89,22 @@ public class SessionTrackerTests
     [InlineData(@"E:\Games")]
     [InlineData(@"E:\")]
     [InlineData(@"C:\Program Files (x86)")]
+    [InlineData(@"C:\Users\sam\Desktop")]
+    [InlineData(@"C:\Users\sam\OneDrive\Desktop")]
+    [InlineData(@"C:\Users\sam\OneDrive - School\Documents\")]
     public void Never_treats_a_shared_folder_as_one_games_folder(string folder) =>
         Assert.Null(GameFolders.FolderOf(Hades with { InstallFolder = folder }));
+
+    [Fact]
+    public void Counts_only_the_program_itself_for_a_game_on_the_desktop()
+    {
+        const string desktop = @"C:\Users\sam\OneDrive\Desktop";
+        var folders = new GameFolders(
+            [Hades with { InstallFolder = desktop, Launch = new LaunchTarget(desktop + @"\rampa.exe") }]);
+
+        Assert.Equal(Hades.Id, folders.FindGame(desktop + @"\Rampa.exe"));
+        Assert.Null(folders.FindGame(desktop + @"\minecraft\other.exe"));
+    }
 
     [Fact]
     public void Finds_a_hand_added_game_by_the_folder_of_its_program()

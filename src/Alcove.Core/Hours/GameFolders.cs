@@ -13,7 +13,7 @@ public sealed partial class GameFolders
         // Longest first, so a game installed inside another game's folder wins.
         _folders = games
             .Where(game => game.IsInstalled && !game.IsSoftware)
-            .Select(game => (Folder: FolderOf(game), game.Id))
+            .Select(game => (Folder: FolderOf(game) ?? ProgramOf(game), game.Id))
             .Where(entry => entry.Folder is not null)
             .Select(entry => (entry.Folder!, entry.Id))
             .OrderByDescending(entry => entry.Item1.Length)
@@ -56,14 +56,24 @@ public sealed partial class GameFolders
         return IsShared(normalised) ? null : normalised;
     }
 
-    private static bool IsShared(string folder)
+    /// <summary>True for places like the desktop, which hold more than one game.</summary>
+    public static bool IsShared(string folder)
     {
+        folder = folder.TrimEnd('\\', '/') + "\\";
         const int driveRootLength = 3;
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
         return folder.Length <= driveRootLength
-            || folder.StartsWith(windows, StringComparison.OrdinalIgnoreCase)
+            || IsWindows(folder)
             || SharedFolder().IsMatch(folder);
     }
+
+    /// <summary>In a shared folder only the program itself is the game. Windows' own programs run anything.</summary>
+    private static string? ProgramOf(Game game) =>
+        game.Launch is { IsLink: false } launch && Path.IsPathFullyQualified(launch.Path) && !IsWindows(launch.Path)
+            ? launch.Path
+            : null;
+
+    private static bool IsWindows(string path) => path.StartsWith(
+        Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex(
         @"crash|unins|redist|dxsetup|^setup|easyanticheat|^beservice|^eac|dotnet|webhelper|cefprocess",
@@ -71,7 +81,8 @@ public sealed partial class GameFolders
     private static partial Regex HelperProgram();
 
     [GeneratedRegex(
-        @"^[a-z]:\\(program files( \(x86\))?|games|users|users\\[^\\]+(\\(desktop|downloads|documents))?)\\$",
+        @"^[a-z]:\\(program files( \(x86\))?|games|users"
+        + @"|users\\[^\\]+(\\onedrive[^\\]*)?(\\(desktop|downloads|documents))?)\\$",
         RegexOptions.IgnoreCase)]
     private static partial Regex SharedFolder();
 }

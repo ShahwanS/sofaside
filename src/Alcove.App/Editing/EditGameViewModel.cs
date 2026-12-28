@@ -3,6 +3,7 @@ using Alcove.App.Pictures;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
 using Alcove.Core.Text;
+using Alcove.Infrastructure.Processes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -95,12 +96,13 @@ internal sealed partial class EditGameViewModel : PageViewModel
 
     public void UseBackground(string? path) => Pictures = Pictures with { Background = path };
 
-    public void UseProgram(string path) =>
-        Launch = new LaunchTarget(path, WorkingFolder: Path.GetDirectoryName(path));
+    public void UseProgram(string path) => Launch = path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)
+        ? Shortcut.Read(path) ?? Launch
+        : new LaunchTarget(path, WorkingFolder: Path.GetDirectoryName(path));
 
     private static string? Choose(string title, string filter)
     {
-        var dialog = new OpenFileDialog { Title = title, Filter = filter };
+        var dialog = new OpenFileDialog { Title = title, Filter = filter, DereferenceLinks = false };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
@@ -202,6 +204,9 @@ internal sealed partial class EditGameViewModel : PageViewModel
                 Name = name,
                 OwnDetails = details,
                 OwnArtwork = pictures,
+
+                // Its name is on it.
+                Artwork = name == game.Name ? game.Artwork : game.Artwork with { Drawn = null },
                 Launch = Launch,
                 ExtraOptions = options.Length > 0 ? options : null,
                 Collections = Collections.Where(choice => choice.IsChosen).Select(choice => choice.Name).ToList(),

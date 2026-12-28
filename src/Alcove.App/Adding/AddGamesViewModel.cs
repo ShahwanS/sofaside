@@ -3,6 +3,7 @@ using Alcove.App.Pictures;
 using Alcove.App.Startup;
 using Alcove.Core.Games;
 using Alcove.Core.Stores;
+using Alcove.Infrastructure.Processes;
 using Alcove.Stores.Manual;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -98,13 +99,29 @@ internal sealed partial class AddGamesViewModel : PageViewModel
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Choose the program that starts the game",
-            Filter = "Programs (*.exe)|*.exe",
-            DereferenceLinks = true,
+            Title = "Choose the program or shortcut that starts the game",
+            Filter = "Programs and shortcuts (*.exe;*.lnk)|*.exe;*.lnk",
+            DereferenceLinks = false,
         };
         if (dialog.ShowDialog() == true)
         {
-            await AddAsync([ManualStore.FromProgram(dialog.FileName)]);
+            await AddProgramAsync(dialog.FileName);
+        }
+    }
+
+    internal async Task AddProgramAsync(string file)
+    {
+        if (!file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            await AddAsync([ManualStore.FromProgram(file)]);
+        }
+        else if (Shortcut.Read(file) is { } target)
+        {
+            await AddAsync([ManualStore.FromShortcut(file, target)]);
+        }
+        else
+        {
+            _navigator.Say("This shortcut doesn't start a program. Choose the game's program instead.");
         }
     }
 
