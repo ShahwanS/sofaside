@@ -1,5 +1,6 @@
 using Alcove.App.Adding;
 using Alcove.App.Editing;
+using Alcove.App.FreeGames;
 using Alcove.App.GamePages;
 using Alcove.App.Home;
 using Alcove.App.Playing;
@@ -29,7 +30,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public event EventHandler<string>? MessageShown;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsSettings), nameof(CanGoBack))]
+    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsLibrary), nameof(IsFreeGames))]
+    [NotifyPropertyChangedFor(nameof(IsSettings), nameof(CanGoBack))]
     public partial PageViewModel Page { get; private set; }
 
     [ObservableProperty]
@@ -42,6 +44,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     public bool IsHome => Page is HomeViewModel;
 
     public bool IsLibrary => Page is LibraryViewModel;
+
+    public bool IsFreeGames => Page is FreeGamesViewModel;
 
     public bool IsSettings => Page is SettingsViewModel;
 
@@ -167,8 +171,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public void ShowNeighbouringPage(int step)
     {
-        Action[] pages = [ShowHome, ShowLibrary, ShowSettings];
-        var current = IsSettings ? 2 : IsLibrary ? 1 : 0;
+        Action[] pages = [ShowHome, ShowLibrary, ShowFreeGames, ShowSettings];
+        var current = IsSettings ? 3 : IsFreeGames ? 2 : IsLibrary ? 1 : 0;
         pages[Math.Clamp(current + step, 0, pages.Length - 1)]();
     }
 
@@ -177,6 +181,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     [RelayCommand]
     private void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
+
+    [RelayCommand]
+    private void ShowFreeGames() => StartAt(new FreeGamesViewModel(_services, this));
 
     [RelayCommand]
     private void ShowSettings() => StartAt(new SettingsViewModel(_services, this, _lastResults));

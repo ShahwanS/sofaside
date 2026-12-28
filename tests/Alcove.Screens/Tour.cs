@@ -61,6 +61,8 @@ internal sealed class Tour(
         }
 
         await CaptureCollections();
+        shell.ShowFreeGamesCommand.Execute(null);
+        await Capture("free-games");
         shell.ShowSettingsCommand.Execute(null);
         await Capture("settings");
         await Scroll(700, "settings-lower");

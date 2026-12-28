@@ -13,6 +13,20 @@ public static class Wording
         _ => Math.Round(played.TotalHours).ToString("N0", CultureInfo.InvariantCulture) + " hours",
     };
 
+    /// <summary>A moment in the near future.</summary>
+    public static string Moment(DateTimeOffset moment, DateTimeOffset now)
+    {
+        var then = moment.LocalDateTime;
+        var time = then.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return (then.Date - now.LocalDateTime.Date).Days switch
+        {
+            <= 0 => $"today {time}",
+            1 => $"tomorrow {time}",
+            < 7 => $"{then.ToString("dddd", CultureInfo.InvariantCulture)} {time}",
+            _ => then.ToString("d MMMM", CultureInfo.InvariantCulture),
+        };
+    }
+
     public static string Ago(DateTimeOffset? moment, DateTimeOffset now)
     {
         if (moment is not { } then)

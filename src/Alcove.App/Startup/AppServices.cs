@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using Alcove.App.Accounts;
 using Alcove.App.Adding;
+using Alcove.App.FreeGames;
 using Alcove.App.Pictures;
 using Alcove.App.Playing;
 using Alcove.Core;
@@ -61,6 +62,8 @@ internal sealed class AppServices : IDisposable
         Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
         Stores = CreateStores();
         Accounts = CreateAccounts();
+        Giveaways = new GiveawayFinder(
+            [new EpicGiveaways(_http), new GogGiveaways(_http), new SteamGiveaways(_http)], Log);
         Installs = new InstallWatcher(Stores.OfType<IReportsInstalls>().ToList());
         Launcher = new GameLauncher(Stores, Sessions, Installs, Log);
         Refresher = new LibraryRefresher(Stores, Log);
@@ -72,6 +75,9 @@ internal sealed class AppServices : IDisposable
     /// <summary>Raised when Alcove has to close and open again, to start from a restored backup.</summary>
     public event EventHandler? RestartNeeded;
 
+    /// <summary>Windows may think the user lives elsewhere, but this is how they write dates and prices.</summary>
+    public static string Country => new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName;
+
     public AppFolders Folders { get; }
     public LogFile Log { get; }
     public Backups Backups { get; }
@@ -81,6 +87,7 @@ internal sealed class AppServices : IDisposable
     public PictureLoader Pictures { get; }
     public IReadOnlyList<IGameStore> Stores { get; }
     public StoreAccounts Accounts { get; }
+    public GiveawayFinder Giveaways { get; }
     public InstallWatcher Installs { get; }
     public GameLauncher Launcher { get; }
     public LibraryRefresher Refresher { get; }
@@ -124,9 +131,7 @@ internal sealed class AppServices : IDisposable
             Show(_wishlists.LoadSaved(account));
         }
 
-        // Windows may think the user lives elsewhere, but this is how they write dates and prices.
-        var country = new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName;
-        Show(await _wishlists.FetchAsync(account, country, cancellation) ?? Wishlist);
+        Show(await _wishlists.FetchAsync(account, Country, cancellation) ?? Wishlist);
 
         void Show(IReadOnlyList<Wish> wishes)
         {

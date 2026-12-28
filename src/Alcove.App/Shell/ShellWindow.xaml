@@ -7,6 +7,7 @@
         xmlns:adding="clr-namespace:Alcove.App.Adding"
         xmlns:editing="clr-namespace:Alcove.App.Editing"
         xmlns:shelves="clr-namespace:Alcove.App.Shelves"
+        xmlns:free="clr-namespace:Alcove.App.FreeGames"
         xmlns:games="clr-namespace:Alcove.App.GamePages"
         xmlns:preferences="clr-namespace:Alcove.App.Preferences"
         Title="Alcove" Icon="/Alcove;component/alcove.ico" Background="{StaticResource Page}"
@@ -32,6 +33,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type adding:AddGamesViewModel}">
       <adding:AddGamesPage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type free:FreeGamesViewModel}">
+      <free:FreeGamesPage />
     </DataTemplate>
     <DataTemplate DataType="{x:Type preferences:SettingsViewModel}">
       <preferences:SettingsPage />
@@ -85,6 +89,8 @@
                                  Command="{Binding ShowHomeCommand}" Style="{StaticResource Choice}" />
           <controls:ChoiceButton Content="Library" IsSelected="{Binding IsLibrary}" FontSize="16" Margin="2,0"
                                  Command="{Binding ShowLibraryCommand}" Style="{StaticResource Choice}" />
+          <controls:ChoiceButton Content="Free games" IsSelected="{Binding IsFreeGames}" FontSize="16" Margin="2,0"
+                                 Command="{Binding ShowFreeGamesCommand}" Style="{StaticResource Choice}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
           <Border Background="{StaticResource Field}" CornerRadius="8" Padding="12,0,8,0" Height="36">
