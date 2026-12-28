@@ -55,6 +55,12 @@
                                  CommandParameter="{x:Static core:WhenGameStarts.Close}" />
         </StackPanel>
       </HeaderedContentControl>
+      <HeaderedContentControl Header="Show my game in Discord" Style="{StaticResource Setting}"
+                              Visibility="{Binding CanShowInDiscord, Converter={StaticResource VisibleWhenTrue}}"
+                              Tag="Your friends see what you play. Works while hours are counted in the background.">
+        <CheckBox IsChecked="{Binding ShowInDiscord}" Style="{StaticResource Switch}"
+                  AutomationProperties.Name="Show my game in Discord" />
+      </HeaderedContentControl>
 
       <TextBlock Text="Look and controls" Style="{StaticResource Group}" />
       <HeaderedContentControl Header="Cover size" Style="{StaticResource Setting}" Tag="In the library.">
@@ -80,7 +86,7 @@
         </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl Header="Use a controller" Style="{StaticResource Setting}"
-                              Tag="A opens, B goes back, the shoulder buttons switch pages.">
+                              Tag="A opens, B goes back, LB and RB switch pages, Menu fills the screen.">
         <CheckBox IsChecked="{Binding UseController}" Style="{StaticResource Switch}"
                   AutomationProperties.Name="Use a controller" />
       </HeaderedContentControl>

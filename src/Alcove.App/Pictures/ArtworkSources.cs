@@ -12,12 +12,12 @@ internal static class ArtworkSources
     public static IReadOnlyList<string?> Cover(Game game) =>
         [game.OwnArtwork.Cover, game.Artwork.Cover, CoverOnSteam(SteamAppId(game, null))];
 
-    public static string? CoverOnSteam(string? appId) => OnSteam(appId, "library_600x900_2x.jpg");
+    public static string? CoverOnSteam(string? appId) => SteamPictures.Find(appId, SteamPictures.Cover);
 
     public static IReadOnlyList<string?> Wide(Game game, StorePage? page) =>
     [
         game.OwnArtwork.Background,
-        OnSteam(SteamAppId(game, page), "library_hero.jpg"),
+        SteamPictures.Find(SteamAppId(game, page), SteamPictures.Hero),
         game.Artwork.Background,
         page?.Background,
         page?.Screenshots.FirstOrDefault(),
@@ -25,12 +25,9 @@ internal static class ArtworkSources
     ];
 
     public static IReadOnlyList<string?> Logo(Game game, StorePage? page) =>
-        [game.Artwork.Logo, OnSteam(SteamAppId(game, page), "logo.png")];
+        [game.Artwork.Logo, SteamPictures.Find(SteamAppId(game, page), SteamPictures.Logo)];
 
     private static string? SteamAppId(Game game, StorePage? page) =>
         page?.SteamAppId?.ToString(CultureInfo.InvariantCulture)
         ?? (game.Store == StoreId.Steam ? game.StoreGameId : null);
-
-    private static string? OnSteam(string? appId, string file) =>
-        appId is null ? null : $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/{file}";
 }

@@ -16,7 +16,6 @@ public sealed partial class SteamGiveaways(HttpClient http) : IGiveaways
     private const string OnlyGames = "998";
     private const string Search = "https://store.steampowered.com/search/results/"
         + "?query&start=0&count=50&maxprice=free&specials=1&infinite=1&l=english&category1=" + OnlyGames;
-    private const string Covers = "https://cdn.cloudflare.steamstatic.com/steam/apps/";
 
     public StoreId Store => StoreId.Steam;
 
@@ -38,7 +37,7 @@ public sealed partial class SteamGiveaways(HttpClient http) : IGiveaways
             ? new Giveaway(
                 StoreId.Steam,
                 WebUtility.HtmlDecode(title.Groups[1].Value),
-                $"{Covers}{id.Groups[1].Value}/library_600x900_2x.jpg",
+                SteamPictures.Find(id.Groups[1].Value, SteamPictures.Cover),
                 LaunchTarget.Link("steam://store/", id.Groups[1].Value))
             : null;
 

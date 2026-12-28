@@ -15,6 +15,10 @@ public sealed record Settings
     public bool CountHoursInBackground { get; init; } = true;
     public WhenGameStarts WhenGameStarts { get; init; } = WhenGameStarts.Stay;
     public bool StartSteamEarly { get; init; } = true;
+
+    /// <summary>Off until the user asks for it, because other people see it.</summary>
+    public bool ShowInDiscord { get; init; }
+
     public bool LookUpGamesOnline { get; init; } = true;
     public bool UseController { get; init; } = true;
     public double CoverWidth { get; init; } = 158;
