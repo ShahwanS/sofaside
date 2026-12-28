@@ -39,6 +39,14 @@ internal static class PictureTools
         (byte)(from.G + ((to.G - from.G) * amount)),
         (byte)(from.B + ((to.B - from.B) * amount)));
 
+    public static BitmapSource Shrink(BitmapSource picture, int width)
+    {
+        var scale = (double)width / picture.PixelWidth;
+        var small = new TransformedBitmap(picture, new ScaleTransform(scale, scale));
+        small.Freeze();
+        return small;
+    }
+
     /// <summary>Cuts the empty border off a logo, so it lines up with the text below it.</summary>
     public static BitmapSource TrimEmptyBorder(BitmapSource logo)
     {
