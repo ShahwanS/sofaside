@@ -10,9 +10,8 @@ namespace Alcove.App.Accounts;
 /// <summary>What was found in each store, with the sign-ins. Stores without anything to say share one line.</summary>
 internal sealed partial class StoreListViewModel : ObservableObject
 {
-    public const string WhySignIn = "Without it, Alcove only sees the games on this PC. Sign in, and every game you "
-        + "own in that store shows up, with the hours you played. You sign in on the store's own page, and Alcove "
-        + "doesn't keep your password.";
+    public const string WhySignIn = "Sign in to see every game you own there, with your hours. "
+        + "It happens on the store's own page, and Alcove doesn't keep your password.";
 
     private readonly AppServices _services;
     private readonly INavigator _navigator;
