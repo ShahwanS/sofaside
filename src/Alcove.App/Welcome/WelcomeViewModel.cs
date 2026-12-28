@@ -2,7 +2,6 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Alcove.App.Accounts;
 using Alcove.App.Startup;
-using Alcove.Core.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -35,8 +34,6 @@ internal sealed partial class WelcomeViewModel(AppServices services, INavigator 
         ? "Choose a folder, and Alcove finds the games in it."
         : "Choose which ones to add.";
 
-    public bool HasSteam => services.Library.Entries.Any(entry => entry.Game.Store == StoreId.Steam);
-
     public bool CanAddToStartMenu => services.StartMenu is not null;
 
     [ObservableProperty]
@@ -44,9 +41,6 @@ internal sealed partial class WelcomeViewModel(AppServices services, INavigator 
 
     [ObservableProperty]
     public partial bool LookUpOnline { get; set; } = true;
-
-    [ObservableProperty]
-    public partial bool StartSteamEarly { get; set; } = true;
 
     [ObservableProperty]
     public partial bool AddToStartMenu { get; set; } = true;
@@ -57,7 +51,6 @@ internal sealed partial class WelcomeViewModel(AppServices services, INavigator 
         OnPropertyChanged(nameof(Message));
         OnPropertyChanged(nameof(OtherGames));
         OnPropertyChanged(nameof(OtherGamesHint));
-        OnPropertyChanged(nameof(HasSteam));
     }
 
     private int InstalledCount => services.Library.Entries.Count(entry => entry.Game.IsInstalled);
@@ -73,7 +66,6 @@ internal sealed partial class WelcomeViewModel(AppServices services, INavigator 
             NeedsWelcome = false,
             CountHoursInBackground = CountHours,
             LookUpGamesOnline = LookUpOnline,
-            StartSteamEarly = StartSteamEarly,
         });
         if (AddToStartMenu)
         {

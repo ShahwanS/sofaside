@@ -70,14 +70,12 @@ public sealed class SteamStoreTests : IDisposable
         WriteManifest(_steam, "620", "Portal 2", 4);
         var game = new Game { Id = Guid.NewGuid(), Store = StoreId.Steam, StoreGameId = "620", Name = "Portal 2" };
         Assert.True(new SteamStore(_steam.Path).GetLaunchTarget(game)!.IsLink);
-        Assert.Null(new SteamStore(_steam.Path).GetBackgroundTarget());
 
         var program = _steam.Write("steam.exe");
         var target = new SteamStore(_steam.Path).GetLaunchTarget(game)!;
 
         Assert.Equal(Path.GetFullPath(program), Path.GetFullPath(target.Path));
         Assert.Equal("-silent steam://rungameid/620", target.Arguments);
-        Assert.Equal("-silent", new SteamStore(_steam.Path).GetBackgroundTarget()!.Arguments);
     }
 
     [Fact]

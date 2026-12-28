@@ -18,7 +18,6 @@ public sealed record Settings
         NeedsWelcome = true,
         CountHoursInBackground = false,
         LookUpGamesOnline = false,
-        StartSteamEarly = false,
     };
 
     /// <summary>True until the user went through the welcome page.</summary>
@@ -26,7 +25,6 @@ public sealed record Settings
 
     public bool CountHoursInBackground { get; init; } = true;
     public WhenGameStarts WhenGameStarts { get; init; } = WhenGameStarts.Stay;
-    public bool StartSteamEarly { get; init; } = true;
 
     /// <summary>Off until the user asks for it, because other people see it.</summary>
     public bool ShowInDiscord { get; init; }

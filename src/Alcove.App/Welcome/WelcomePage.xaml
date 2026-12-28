@@ -27,12 +27,6 @@
         <CheckBox IsChecked="{Binding CountHours}" Style="{StaticResource Switch}"
                   AutomationProperties.Name="Count hours in the background" />
       </HeaderedContentControl>
-      <HeaderedContentControl Header="Start Steam with Alcove" Style="{StaticResource Setting}"
-                              Visibility="{Binding HasSteam, Converter={StaticResource VisibleWhenTrue}}"
-                              Tag="In the background, so its games open sooner. Uses about 1 GB of memory.">
-        <CheckBox IsChecked="{Binding StartSteamEarly}" Style="{StaticResource Switch}"
-                  AutomationProperties.Name="Start Steam with Alcove" />
-      </HeaderedContentControl>
       <HeaderedContentControl Header="Add Alcove to the Start menu" Style="{StaticResource Setting}"
                               Visibility="{Binding CanAddToStartMenu, Converter={StaticResource VisibleWhenTrue}}"
                               Tag="So you can find it again.">

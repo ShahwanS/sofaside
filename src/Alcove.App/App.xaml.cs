@@ -50,7 +50,6 @@ public partial class App : Application
             window.BringToFront();
             shell.Start(StartRequest.From(arguments));
         });
-        Dispatcher.BeginInvoke(() => Task.Run(_services.StartSteamEarly), DispatcherPriority.ApplicationIdle);
     }
 
     /// <summary>Alcove closes after this, and without a word that looks like nothing happened.</summary>
