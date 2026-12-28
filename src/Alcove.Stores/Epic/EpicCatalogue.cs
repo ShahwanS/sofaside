@@ -24,8 +24,7 @@ internal static class EpicCatalogue
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(File.ReadAllText(path)));
             using var document = JsonDocument.Parse(json);
             return document.RootElement.EnumerateArray()
-                .Where(IsGame)
-                .Select(ToGame)
+                .Select(ReadGame)
                 .OfType<FoundGame>()
                 .DistinctBy(game => game.StoreGameId, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -35,6 +34,9 @@ internal static class EpicCatalogue
             return [];
         }
     }
+
+    /// <summary>One game, or null for add-ons, engines and other things Epic sells.</summary>
+    public static FoundGame? ReadGame(JsonElement item) => IsGame(item) ? ToGame(item) : null;
 
     private static bool IsGame(JsonElement item)
     {
