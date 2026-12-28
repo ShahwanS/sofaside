@@ -7,6 +7,7 @@ using Alcove.App.Adding;
 using Alcove.App.FreeGames;
 using Alcove.App.Pictures;
 using Alcove.App.Playing;
+using Alcove.App.Updates;
 using Alcove.Core;
 using Alcove.Core.Discovery;
 using Alcove.Core.Games;
@@ -18,6 +19,7 @@ using Alcove.Infrastructure.Downloads;
 using Alcove.Infrastructure.Metadata;
 using Alcove.Infrastructure.Pictures;
 using Alcove.Infrastructure.Processes;
+using Alcove.Infrastructure.Updates;
 using Alcove.Stores.Epic;
 using Alcove.Stores.Gog;
 using Alcove.Stores.Reading;
@@ -75,6 +77,8 @@ internal sealed class AppServices : IDisposable
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);
         Updater = new LibraryUpdater(this);
+        Updates = new AppUpdates(new UpdateSource(_http), new UpdateFolder(folders.Updates, _http), Log);
+        Update = new UpdateViewModel(Updates, Restart);
     }
 
     public event EventHandler? SettingsChanged;
@@ -101,6 +105,8 @@ internal sealed class AppServices : IDisposable
     public LibraryRefresher Refresher { get; }
     public NewGames NewGames { get; }
     public LibraryUpdater Updater { get; }
+    public AppUpdates Updates { get; }
+    public UpdateViewModel Update { get; }
     public Settings Settings { get; private set; }
 
     /// <summary>Empty until it was read, and when the user doesn't want anything looked up online.</summary>
@@ -108,6 +114,9 @@ internal sealed class AppServices : IDisposable
 
     /// <summary>What Windows says is installed. Tests bring their own list.</summary>
     public Func<IReadOnlyList<RegistryRecord>> InstalledPrograms { get; init; } = RegistryRecord.InstalledPrograms;
+
+    /// <summary>False in tests, which must not replace the program they test.</summary>
+    public bool UpdatesItself { get; init; }
 
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }

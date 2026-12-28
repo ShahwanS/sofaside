@@ -95,6 +95,13 @@
                   Margin="0" />
         </StackPanel>
       </HeaderedContentControl>
+      <HeaderedContentControl DataContext="{Binding Update}" Header="{Binding Version}" Tag="{Binding Status}"
+                              Style="{StaticResource Setting}">
+        <Button Content="{Binding Action}" Command="{Binding PressCommand}" Style="{StaticResource Chip}" Margin="0" />
+      </HeaderedContentControl>
+      <ProgressBar DataContext="{Binding Update}" Value="{Binding Progress, Mode=OneWay}"
+                   Style="{StaticResource ProgressLine}" AutomationProperties.Name="Getting the new version"
+                   Visibility="{Binding IsDownloading, Converter={StaticResource VisibleWhenTrue}}" />
     </StackPanel>
   </controls:SmoothScrollViewer>
 </UserControl>

@@ -232,6 +232,7 @@ internal sealed partial class ShellWindow : Window
         if (isLookedAt && !_hoursTimer.IsEnabled)
         {
             RefreshHours(wasAway: true);
+            LookForUpdate();
         }
 
         _hoursTimer.IsEnabled = isLookedAt;
@@ -263,6 +264,15 @@ internal sealed partial class ShellWindow : Window
         catch (SqliteException problem)
         {
             _services.Log.Write("Couldn't save what the stores reported", problem);
+        }
+    }
+
+    /// <summary>Some people never close Alcove, so it also looks when they come back to it.</summary>
+    private void LookForUpdate()
+    {
+        if (_services.UpdatesItself && _services.Settings.LookUpGamesOnline && _services.Updates.IsDue)
+        {
+            _ = _services.Updates.LookAsync(_closing.Token);
         }
     }
 

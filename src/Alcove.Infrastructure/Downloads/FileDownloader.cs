@@ -16,12 +16,12 @@ public sealed class FileDownloader(HttpClient http)
     /// </summary>
     /// <param name="address">Where it is.</param>
     /// <param name="path">Where it goes.</param>
-    /// <param name="md5">What it has to add up to, or null when nobody knows.</param>
+    /// <param name="sum">Its MD5 or SHA-256, or null when nobody knows. The length tells which one it is.</param>
     /// <param name="onProgress">Called with the number of bytes that are here so far.</param>
     /// <param name="cancellation">Stops, and keeps what is here.</param>
     /// <exception cref="InvalidDataException">It arrived damaged. The next try starts over.</exception>
     public async Task DownloadAsync(
-        Uri address, string path, string? md5, Action<long> onProgress, CancellationToken cancellation)
+        Uri address, string path, string? sum, Action<long> onProgress, CancellationToken cancellation)
     {
         if (File.Exists(path))
         {
@@ -32,7 +32,7 @@ public sealed class FileDownloader(HttpClient http)
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var unfinished = path + ".part";
         await FetchAsync(address, unfinished, onProgress, cancellation).ConfigureAwait(false);
-        if (md5 is not null && !await IsIntactAsync(unfinished, md5, cancellation).ConfigureAwait(false))
+        if (sum is not null && !await IsIntactAsync(unfinished, sum, cancellation).ConfigureAwait(false))
         {
             File.Delete(unfinished);
             throw new InvalidDataException($"{Path.GetFileName(path)} arrived damaged.");
@@ -43,11 +43,13 @@ public sealed class FileDownloader(HttpClient http)
 
     [SuppressMessage(
         "Security", "CA5351", Justification = "Finds damage, not attackers. Stores publish no other sum.")]
-    private static async Task<bool> IsIntactAsync(string path, string md5, CancellationToken cancellation)
+    private static async Task<bool> IsIntactAsync(string path, string sum, CancellationToken cancellation)
     {
         await using var file = File.OpenRead(path);
-        var sum = await MD5.HashDataAsync(file, cancellation).ConfigureAwait(false);
-        return Convert.ToHexString(sum).Equals(md5, StringComparison.OrdinalIgnoreCase);
+        var actual = sum.Length == SHA256.HashSizeInBytes * 2
+            ? await SHA256.HashDataAsync(file, cancellation).ConfigureAwait(false)
+            : await MD5.HashDataAsync(file, cancellation).ConfigureAwait(false);
+        return Convert.ToHexString(actual).Equals(sum, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task FetchAsync(

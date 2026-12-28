@@ -8,6 +8,7 @@ using Alcove.App.Playing;
 using Alcove.App.Preferences;
 using Alcove.App.Shelves;
 using Alcove.App.Startup;
+using Alcove.App.Updates;
 using Alcove.App.Welcome;
 using Alcove.Core.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -31,6 +32,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         services.OwnInstalls.MessageShown += (_, message) => Say(message);
         services.Updater.NewGamesFound += (_, _) => TellAboutNewGames();
     }
+
+    public UpdateViewModel Update => _services.Update;
 
     /// <summary>Null in tests, which must not change the taskbar.</summary>
     public TaskbarShortcuts? Shortcuts { get; init; }

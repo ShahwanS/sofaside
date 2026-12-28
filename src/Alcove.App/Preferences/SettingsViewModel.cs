@@ -3,6 +3,7 @@ using System.Windows;
 using Alcove.App.Accounts;
 using Alcove.App.Playing;
 using Alcove.App.Startup;
+using Alcove.App.Updates;
 using Alcove.Core;
 using Alcove.Core.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -25,6 +26,8 @@ internal sealed partial class SettingsViewModel : PageViewModel
         Stores = new StoreListViewModel(services, navigator);
         HiddenGames = ListHidden();
     }
+
+    public UpdateViewModel Update => _services.Update;
 
     public StoreListViewModel Stores { get; }
 

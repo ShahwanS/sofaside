@@ -37,6 +37,7 @@ public sealed record AppFolders(string Data)
     public string SignInBrowser => Path.Combine(Data, "sign-in");
     public string SignInKeys => Path.Combine(Data, "keys");
     public string Catalogue => Path.Combine(Data, "catalogue");
+    public string Updates => Path.Combine(Data, "update");
     public string StorePages => Path.Combine(Data, "pages");
 
     public string LogFile(string program) => Path.Combine(Data, program + ".log");

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Win32;
 
@@ -8,10 +9,11 @@ public sealed class HoursHelper(string programFolder, AppFolders folders)
 {
     public const string InstanceName = "Alcove.HoursHelper";
     public const string StopSignalName = "Alcove.HoursHelper.Stop";
+    private const string ProgramName = "Alcove.Tracker.exe";
     private const string StartupKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string StartupName = "Alcove hours helper";
 
-    private string ProgramPath => Path.Combine(programFolder, "Alcove.Tracker.exe");
+    private string ProgramPath => Path.Combine(programFolder, ProgramName);
 
     private string Arguments => $"--data \"{folders.Data}\"";
 
@@ -29,6 +31,12 @@ public sealed class HoursHelper(string programFolder, AppFolders folders)
     {
         using var startup = Registry.CurrentUser.CreateSubKey(StartupKey);
         startup.SetValue(StartupName, $"\"{ProgramPath}\" {Arguments}");
+        Start();
+    }
+
+    /// <summary>Starts it now, without changing whether it starts with Windows.</summary>
+    public void Start()
+    {
         if (!IsRunning && File.Exists(ProgramPath))
         {
             Process.Start(new ProcessStartInfo(ProgramPath, Arguments) { UseShellExecute = false })?.Dispose();
@@ -39,6 +47,46 @@ public sealed class HoursHelper(string programFolder, AppFolders folders)
     {
         using var startup = Registry.CurrentUser.CreateSubKey(StartupKey);
         startup.DeleteValue(StartupName, throwOnMissingValue: false);
+        AskToStop();
+    }
+
+    /// <summary>
+    /// Stops it for now and waits until it is gone, because Windows locks the files of a running program. The helper
+    /// of an Alcove in another folder is left alone.
+    /// </summary>
+    /// <returns>False when it wasn't running.</returns>
+    /// <exception cref="TimeoutException">It is still running.</exception>
+    public bool Stop(TimeSpan patience)
+    {
+        var name = Path.GetFileNameWithoutExtension(ProgramName);
+        var running = Process.GetProcessesByName(name).Where(process => IsThisOne(process)).ToList();
+        if (running.Count == 0)
+        {
+            return false;
+        }
+
+        AskToStop();
+        return running.All(process => process.WaitForExit(patience))
+            ? true
+            : throw new TimeoutException("The hours helper didn't stop.");
+    }
+
+    private bool IsThisOne(Process process)
+    {
+        try
+        {
+            return string.Equals(
+                process.MainModule?.FileName, Path.GetFullPath(ProgramPath), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception problem) when (problem is Win32Exception or InvalidOperationException)
+        {
+            // Another user's, or one that has just stopped.
+            return false;
+        }
+    }
+
+    private static void AskToStop()
+    {
         if (EventWaitHandle.TryOpenExisting(StopSignalName, out var signal))
         {
             signal.Set();

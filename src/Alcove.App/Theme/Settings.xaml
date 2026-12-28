@@ -22,6 +22,24 @@
     </Setter>
   </Style>
 
+  <!-- How much of something is done. -->
+  <Style x:Key="ProgressLine" TargetType="ProgressBar">
+    <Setter Property="Maximum" Value="1" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid>
+            <Border x:Name="PART_Track" Background="{StaticResource Quiet}" CornerRadius="2" />
+            <Border x:Name="PART_Indicator" Background="{StaticResource Text}" CornerRadius="2"
+                    HorizontalAlignment="Left" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource SectionTitle}">
     <Setter Property="Margin" Value="0,34,0,6" />
   </Style>

@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Alcove.App.Controls;
 using Alcove.App.Shell;
 using Alcove.App.Startup;
+using Alcove.App.Updates;
 using Alcove.Infrastructure;
 using Alcove.Infrastructure.Processes;
 
@@ -13,10 +14,18 @@ public partial class App : Application
 {
     private SingleInstance? _instance;
     private AppServices? _services;
+    private bool _windowsIsClosing;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (UpdateHandover.From(e.Args) is { } handover)
+        {
+            handover.Finish();
+            Shutdown();
+            return;
+        }
+
         _instance = new SingleInstance("Alcove.App");
         if (!_instance.IsFirst)
         {
@@ -32,6 +41,7 @@ public partial class App : Application
         {
             HoursHelper = new HoursHelper(AppContext.BaseDirectory, folders),
             StartMenu = new StartMenuShortcut(StartMenuShortcut.DefaultFolder, Environment.ProcessPath!),
+            UpdatesItself = true,
         };
         TaskScheduler.UnobservedTaskException += (_, problem) =>
             _services.Log.Write("Something in the background failed", problem.Exception);
@@ -70,12 +80,28 @@ public partial class App : Application
         MainWindow?.Close();
         _instance?.Dispose();
         _instance = null;
-        Process.Start(Environment.ProcessPath!, arguments).Dispose();
+        if (_services?.Updates.InstallAfterClosing(_services.Folders, opensAgain: true) != true)
+        {
+            Process.Start(Environment.ProcessPath!, arguments).Dispose();
+        }
+
         Shutdown();
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        _windowsIsClosing = !e.Cancel;
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Windows would stop the new version halfway through replacing the old one.
+        if (!_windowsIsClosing)
+        {
+            _services?.Updates.InstallAfterClosing(_services.Folders, opensAgain: false);
+        }
+
         _services?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
