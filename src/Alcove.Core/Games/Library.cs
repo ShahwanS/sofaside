@@ -83,6 +83,17 @@ public sealed class Library
         SaveAndRebuild();
     }
 
+    /// <summary>For hours from before Alcove. What is played from now on is added.</summary>
+    public void SetPlayed(Guid id, TimeSpan played)
+    {
+        _ledgers[id] = _ledgers.GetValueOrDefault(id, HoursLedger.Empty) with
+        {
+            Baseline = played,
+            CountedAtBaseline = CountedFor(id),
+        };
+        SaveAndRebuild();
+    }
+
     /// <summary>Picks up hours the helper counted since the last look.</summary>
     public void RefreshHours()
     {

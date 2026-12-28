@@ -17,6 +17,7 @@ internal sealed partial class EditGameViewModel : PageViewModel
     private readonly AppServices _services;
     private readonly INavigator _navigator;
     private readonly Game _game;
+    private readonly string _hoursBefore;
     private StorePage? _page;
 
     public EditGameViewModel(AppServices services, INavigator navigator, Game game)
@@ -26,6 +27,7 @@ internal sealed partial class EditGameViewModel : PageViewModel
         _game = game;
         Name = game.Name;
         Options = game.ExtraOptions ?? "";
+        Hours = _hoursBefore = Wording.Hours(services.Library.Find(game.Id)?.Played ?? TimeSpan.Zero);
         Pictures = game.OwnArtwork;
         Launch = game.Launch;
         Collections = services.Library.Collections()
@@ -48,6 +50,10 @@ internal sealed partial class EditGameViewModel : PageViewModel
 
     [ObservableProperty]
     public partial string Options { get; set; }
+
+    /// <summary>For what was played before Alcove, or somewhere it couldn't see.</summary>
+    [ObservableProperty]
+    public partial string Hours { get; set; }
 
     [ObservableProperty]
     public partial string NewCollection { get; set; } = "";
@@ -178,6 +184,13 @@ internal sealed partial class EditGameViewModel : PageViewModel
             return;
         }
 
+        var hours = Wording.ReadHours(Hours);
+        if (hours is null)
+        {
+            _navigator.Say("Time played should be a number of hours, like 120.");
+            return;
+        }
+
         // Someone who typed a new collection and pressed Save expects it to count.
         AddCollection();
         try
@@ -199,6 +212,11 @@ internal sealed partial class EditGameViewModel : PageViewModel
             _services.Log.Write("Couldn't copy a picture", failure);
             _navigator.Say("Couldn't read that picture. Try another file.");
             return;
+        }
+
+        if (Hours.Trim() != _hoursBefore)
+        {
+            _services.Library.SetPlayed(_game.Id, hours.Value);
         }
 
         if (name != _game.Name)

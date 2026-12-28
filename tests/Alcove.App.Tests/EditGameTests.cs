@@ -51,6 +51,24 @@ public sealed class EditGameTests : IDisposable
         Assert.Contains("name", _app.Messages.Single());
     }
 
+    [Theory]
+    [InlineData("250,5", 250.5)]
+    [InlineData("0", 0)]
+    [InlineData("many", 9)]
+    public void Hours_from_before_can_be_typed_in(string typed, double expected)
+    {
+        var page = Edit("Portal");
+        Assert.Equal("9", page.Hours);
+        page.Hours = typed;
+        page.SaveCommand.Execute(null);
+
+        // The same figure from the store once more changes nothing.
+        _app.Add(StoreId.Steam, TestApp.Found("Portal", hours: 9), TestApp.Found("Hades"));
+        _app.Restart();
+
+        Assert.Equal(expected, _app.Services.Library.Find(_app.Find("Portal").Id)!.Played.TotalHours);
+    }
+
     [Fact]
     public void A_chosen_cover_is_copied_so_the_original_file_may_go()
     {

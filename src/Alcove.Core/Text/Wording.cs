@@ -13,6 +13,18 @@ public static class Wording
         _ => Math.Round(played.TotalHours).ToString("N0", CultureInfo.InvariantCulture) + " hours",
     };
 
+    /// <summary>Only the number, the way someone would type it.</summary>
+    public static string Hours(TimeSpan played) => played.TotalHours.ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <returns>Null when it isn't a sensible number of hours. A comma works as well as a point.</returns>
+    public static TimeSpan? ReadHours(string text)
+    {
+        const double most = 100_000;
+        var number = text.Trim().Replace(',', '.');
+        return double.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var hours)
+            && hours <= most ? TimeSpan.FromHours(hours) : null;
+    }
+
     /// <summary>A moment in the near future.</summary>
     public static string Moment(DateTimeOffset moment, DateTimeOffset now)
     {

@@ -53,6 +53,12 @@
             <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
                      AutomationProperties.Name="Name" />
 
+            <TextBlock Text="Time played" Style="{StaticResource FieldLabel}" />
+            <TextBox Text="{Binding Hours, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
+                     Width="140" HorizontalAlignment="Left" AutomationProperties.Name="Time played, in hours" />
+            <TextBlock Text="In hours. Alcove goes on counting from there." Style="{StaticResource Label}"
+                       Margin="0,6,0,0" />
+
             <TextBlock Text="Collections" Style="{StaticResource FieldLabel}" />
             <ItemsControl ItemsSource="{Binding Collections}" Style="{StaticResource Chips}">
               <ItemsControl.ItemTemplate>
