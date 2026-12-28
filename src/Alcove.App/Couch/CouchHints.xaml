@@ -23,11 +23,12 @@
       </Setter>
     </Style>
   </UserControl.Resources>
-  <Border Padding="72,16,44,20">
+  <!-- Reaches up over the page, so covers fade out before the hints begin. -->
+  <Border Padding="72,40,44,20" Margin="0,-24,0,0" IsHitTestVisible="False">
     <Border.Background>
       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#000E0F12" />
-        <GradientStop Offset="0.6" Color="#E60E0F12" />
+        <GradientStop Offset="0.55" Color="#F50E0F12" />
       </LinearGradientBrush>
     </Border.Background>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

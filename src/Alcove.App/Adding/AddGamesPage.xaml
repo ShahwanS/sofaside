@@ -39,9 +39,9 @@
               <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="20,0,0,0"
                           VerticalAlignment="Center">
                 <Button Content="Change program" Command="{Binding ChangeProgramCommand}"
-                        Style="{StaticResource Chip}" />
-                <Button Content="Ignore" Command="{Binding IgnoreCommand}" Style="{StaticResource Chip}"
-                        Margin="0,0,0,8" ToolTip="Don't show this folder again" />
+                        Style="{StaticResource QuietButton}" FontSize="14" />
+                <Button Content="Ignore" Command="{Binding IgnoreCommand}" Style="{StaticResource QuietButton}"
+                        FontSize="14" ToolTip="Don't show this folder again" />
               </StackPanel>
               <StackPanel>
                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Entry}"
