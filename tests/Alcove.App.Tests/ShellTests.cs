@@ -119,17 +119,37 @@ public sealed class ShellTests : IDisposable
     }
 
     [Fact]
-    public void A_hidden_game_disappears_and_can_be_brought_back()
+    public void A_removed_game_leaves_every_page_and_can_be_put_back()
     {
-        var game = new GameViewModel(_app.Services, _app, _app.Services.Library.Find(_app.Find("Portal").Id)!);
-        game.HideCommand.Execute(null);
+        var shell = new ShellViewModel(_app.Services);
+        shell.ShowLibrary();
+        var id = _app.Find("Portal").Id;
+        shell.OpenGame(id);
+        ((GameViewModel)shell.Page).RemoveCommand.Execute(null);
+
+        var library = Assert.IsType<LibraryViewModel>(shell.Page);
+        Assert.DoesNotContain(library.Shelves.SelectMany(shelf => shelf.Games), card => card.Name == "Portal");
+        _app.Add(StoreId.Steam, TestApp.Found("Portal"));
         Assert.DoesNotContain(_app.Services.Library.Entries, entry => entry.Game.Name == "Portal");
 
         var settings = new SettingsViewModel(_app.Services, _app);
-        settings.HiddenGames.Single().ShowAgainCommand.Execute(null);
+        settings.RemovedGames.Single().PutBackCommand.Execute(null);
 
-        Assert.Empty(settings.HiddenGames);
-        Assert.Contains(_app.Services.Library.Entries, entry => entry.Game.Name == "Portal");
+        Assert.False(settings.HasRemovedGames);
+        Assert.Equal(id, _app.Find("Portal").Id);
+    }
+
+    [Fact]
+    public void A_right_click_removes_a_game_without_leaving_the_page()
+    {
+        var shell = new ShellViewModel(_app.Services);
+        shell.ShowLibrary();
+        var library = (LibraryViewModel)shell.Page;
+        library.Shelves.SelectMany(shelf => shelf.Games)
+            .Single(card => card.Name == "Portal").RemoveCommand.Execute(null);
+
+        Assert.Same(library, shell.Page);
+        Assert.DoesNotContain(library.Shelves.SelectMany(shelf => shelf.Games), card => card.Name == "Portal");
     }
 
     [Fact]

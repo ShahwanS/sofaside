@@ -31,7 +31,7 @@ internal static class ReleaseNotes
             new("\uE7F4", "More of couch mode",
                 "Free games and Settings now work from the sofa as well."),
             new("\uE711", "Little things",
-                "Xbox games such as Minecraft get their cover, and an X clears the search."),
+                "Xbox games such as Minecraft get their cover, an X clears the search, and a right click removes a game."),
         ]),
     ];
 

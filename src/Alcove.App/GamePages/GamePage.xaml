@@ -69,7 +69,8 @@
                     Visibility="{Binding CanSearchTrailers, Converter={StaticResource VisibleWhenTrue}}" />
             <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Style="{StaticResource Chip}"
                     Visibility="{Binding HasFolder, Converter={StaticResource VisibleWhenTrue}}" />
-            <Button Content="Hide this game" Command="{Binding HideCommand}" Style="{StaticResource Chip}" />
+            <Button Content="Remove" Command="{Binding RemoveCommand}"
+                    ToolTip="Takes it out of your library. Nothing is uninstalled." Style="{StaticResource Chip}" />
           </WrapPanel>
         </StackPanel>
 

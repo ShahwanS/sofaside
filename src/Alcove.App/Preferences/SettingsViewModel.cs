@@ -24,7 +24,7 @@ internal sealed partial class SettingsViewModel : PageViewModel
         _services = services;
         _navigator = navigator;
         Stores = new StoreListViewModel(services, navigator);
-        HiddenGames = ListHidden();
+        RemovedGames = ListRemoved();
     }
 
     public UpdateViewModel Update => _services.Update;
@@ -32,7 +32,10 @@ internal sealed partial class SettingsViewModel : PageViewModel
     public StoreListViewModel Stores { get; }
 
     [ObservableProperty]
-    public partial IReadOnlyList<HiddenGameViewModel> HiddenGames { get; private set; }
+    [NotifyPropertyChangedFor(nameof(HasRemovedGames))]
+    public partial IReadOnlyList<RemovedGameViewModel> RemovedGames { get; private set; }
+
+    public bool HasRemovedGames => RemovedGames.Count > 0;
 
     public bool CountHours
     {
@@ -69,15 +72,15 @@ internal sealed partial class SettingsViewModel : PageViewModel
 
     public override void Refresh() => Stores.Refresh();
 
-    private List<HiddenGameViewModel> ListHidden() => _services.Library.HiddenGames
+    private List<RemovedGameViewModel> ListRemoved() => _services.Library.HiddenGames
         .OrderBy(game => game.Name, StringComparer.CurrentCultureIgnoreCase)
-        .Select(game => new HiddenGameViewModel(game.Name, new RelayCommand(() => ShowAgain(game))))
+        .Select(game => new RemovedGameViewModel(game.Name, new RelayCommand(() => PutBack(game))))
         .ToList();
 
-    private void ShowAgain(Game game)
+    private void PutBack(Game game)
     {
-        _services.Library.Update(game.Id, hidden => hidden with { IsHidden = false });
-        HiddenGames = ListHidden();
+        _services.Library.Update(game.Id, removed => removed with { IsHidden = false });
+        RemovedGames = ListRemoved();
     }
 
     [RelayCommand]

@@ -1,6 +1,7 @@
 using Alcove.App.Pictures;
 using Alcove.App.Startup;
 using Alcove.Core.Stores;
+using Alcove.Stores.Manual;
 
 namespace Alcove.App.Playing;
 
@@ -21,6 +22,7 @@ internal sealed class LibraryUpdater(AppServices services)
 
     public async Task UpdateAsync(CancellationToken cancellation)
     {
+        CorrectNames();
         services.YearBook.WriteDown(services.Library.Entries, DateTimeOffset.Now);
         Results = await services.Refresher.ReadAllAsync(cancellation);
         foreach (var scan in Results.Select(result => result.Scan).OfType<StoreScan>())
@@ -60,6 +62,17 @@ internal sealed class LibraryUpdater(AppServices services)
             {
                 var scan = local.Scan ?? new StoreScan(owned.Store, []);
                 services.Library.Apply(scan.WithOwned(owned.Games));
+            }
+        }
+    }
+
+    private void CorrectNames()
+    {
+        foreach (var game in services.Library.Entries.Select(entry => entry.Game).ToList())
+        {
+            if (ManualStore.CorrectName(game) is { } name)
+            {
+                services.Library.Update(game.Id, wrong => wrong.WithName(name));
             }
         }
     }

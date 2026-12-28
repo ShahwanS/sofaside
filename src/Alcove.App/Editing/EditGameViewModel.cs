@@ -199,14 +199,10 @@ internal sealed partial class EditGameViewModel : PageViewModel
         {
             var pictures = new Artwork(Keep(Pictures.Cover), Keep(Pictures.Background));
             var options = Options.Trim();
-            _services.Library.Update(_game.Id, game => game with
+            _services.Library.Update(_game.Id, game => game.WithName(name) with
             {
-                Name = name,
                 OwnDetails = details,
                 OwnArtwork = pictures,
-
-                // Its name is on it.
-                Artwork = name == game.Name ? game.Artwork : game.Artwork with { Drawn = null },
                 Launch = Launch,
                 ExtraOptions = options.Length > 0 ? options : null,
                 Collections = Collections.Where(choice => choice.IsChosen).Select(choice => choice.Name).ToList(),

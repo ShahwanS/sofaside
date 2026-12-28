@@ -8,6 +8,7 @@ using Alcove.App.FreeGames;
 using Alcove.App.Pictures;
 using Alcove.App.Playing;
 using Alcove.App.Updates;
+using Alcove.App.WhatsNew;
 using Alcove.Core;
 using Alcove.Core.Discovery;
 using Alcove.Core.Games;
@@ -219,6 +220,18 @@ internal sealed class AppServices : IDisposable
         var written = culture.Name.Split('-')[^1];
         var isCountry = !culture.IsNeutralCulture && written.Length == 2 && written.All(char.IsAsciiLetterUpper);
         return isCountry ? written : RegionInfo.CurrentRegion.TwoLetterISORegionName;
+    }
+
+    /// <summary>True once after each update that brought something to tell.</summary>
+    public bool TakeUnreadNews()
+    {
+        if (Settings.NeedsWelcome || !ReleaseNotes.HasNewsSince(Settings.SeenVersion, AppUpdates.Current))
+        {
+            return false;
+        }
+
+        ChangeSettings(before => before with { SeenVersion = AppUpdates.Current.ToString() });
+        return true;
     }
 
     public void Dispose()

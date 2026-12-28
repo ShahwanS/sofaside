@@ -71,15 +71,15 @@
                 Margin="0" AutomationProperties.Name="Change where games are installed" />
       </HeaderedContentControl>
       <accounts:StoreList DataContext="{Binding Stores}" Margin="0,8,0,0" />
-      <ItemsControl ItemsSource="{Binding HiddenGames}" Focusable="False" Margin="0,8,0,0">
+      <TextBlock Text="Removed games" Style="{StaticResource Group}"
+                 Visibility="{Binding HasRemovedGames, Converter={StaticResource VisibleWhenTrue}}" />
+      <ItemsControl ItemsSource="{Binding RemovedGames}" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <DockPanel Margin="0,4">
-              <Button Content="Show again" Command="{Binding ShowAgainCommand}" Style="{StaticResource Chip}"
+              <Button Content="Put back" Command="{Binding PutBackCommand}" Style="{StaticResource Chip}"
                       Margin="0" DockPanel.Dock="Right" />
-              <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center">
-                <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" (hidden)" />
-              </TextBlock>
+              <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" VerticalAlignment="Center" />
             </DockPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

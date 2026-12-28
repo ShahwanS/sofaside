@@ -61,6 +61,8 @@ internal sealed class TestApp : INavigator, IDisposable
     {
     }
 
+    public void RemoveGame(Guid id) => Services.Library.Update(id, game => game with { IsHidden = true });
+
     public void AddGames()
     {
     }

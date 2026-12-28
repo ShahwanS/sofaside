@@ -56,4 +56,9 @@ public sealed partial record Game
 
     [GeneratedRegex(@"\b(REDkit|ModKit|SDK|Wallpaper Engine|Redistributables)\b")]
     private static partial Regex ModKitName();
+
+    /// <summary>A cover that Alcove drew has the old name on it, so it goes.</summary>
+    public Game WithName(string name) => name == Name
+        ? this
+        : this with { Name = name, Artwork = Artwork with { Drawn = null } };
 }

@@ -9,6 +9,10 @@ internal interface INavigator
     void ShowLibrary();
     void OpenGame(Guid id);
     void EditGame(Guid id);
+
+    /// <summary>Takes a game out of the library and leaves its files alone. Settings can put it back.</summary>
+    void RemoveGame(Guid id);
+
     void AddGames();
     void ShowRecap();
     void ShowWhatsNew();

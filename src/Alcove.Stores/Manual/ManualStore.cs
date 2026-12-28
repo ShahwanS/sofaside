@@ -27,6 +27,17 @@ public sealed class ManualStore : IGameStore
     public static FoundGame FromShortcut(string file, LaunchTarget target) =>
         Describe(target, Path.GetFileNameWithoutExtension(file));
 
+    /// <summary>Older versions called a program on the desktop "Desktop". A name the user typed stays.</summary>
+    /// <returns>Null when the name is fine.</returns>
+    public static string? CorrectName(Game game) =>
+        game.Store == StoreId.Manual
+        && game.Launch is { IsLink: false } launch
+        && Path.GetDirectoryName(launch.Path) is { } folder
+        && GameFolders.IsShared(folder)
+        && game.Name == new DirectoryInfo(folder).Name
+            ? NameOf(launch.Path)
+            : null;
+
     private static FoundGame Describe(LaunchTarget target, string name)
     {
         var folder = Path.GetDirectoryName(target.Path)!;

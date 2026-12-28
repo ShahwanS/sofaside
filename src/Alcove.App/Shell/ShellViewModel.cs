@@ -109,11 +109,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     /// <summary>Once after each update with news. Someone who came to play a game sees it later.</summary>
     private void TellWhatsNew()
     {
-        var settings = _services.Settings;
-        if (!settings.NeedsWelcome && ReleaseNotes.HasNewsSince(settings.SeenVersion, AppUpdates.Current))
+        if (_services.TakeUnreadNews())
         {
             ShowWhatsNew();
-            _services.ChangeSettings(before => before with { SeenVersion = AppUpdates.Current.ToString() });
         }
     }
 
@@ -131,6 +129,19 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         {
             GoTo(new EditGameViewModel(_services, this, entry.Game));
         }
+    }
+
+    public void RemoveGame(Guid id)
+    {
+        _services.Library.Update(id, game => game with { IsHidden = true });
+        Say($"{_services.Library.Find(id)!.Game.Name} is out of your library. Settings can put it back.");
+        if (Page is GameViewModel page && page.Id == id)
+        {
+            GoBack();
+            return;
+        }
+
+        Page.Refresh();
     }
 
     public void AddGames() => GoTo(new AddGamesViewModel(_services, this));
@@ -181,41 +192,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         }
     }
 
-    public void ShowNeighbouringPage(int step)
-    {
-        if (!HasMenu)
-        {
-            return;
-        }
-
-        var pages = new List<(bool IsHere, Action Show)>
-        {
-            (IsHome, ShowHome), (IsLibrary, ShowLibrary), (IsFreeGames, ShowFreeGames), (IsSettings, ShowSettings),
-        };
-        if (Recap.IsInMenu)
-        {
-            pages.Insert(pages.Count - 1, (IsRecap, ShowRecap));
-        }
-
-        // A page that isn't in the menu, such as a game's, counts as the first.
-        var current = Math.Max(0, pages.FindIndex(page => page.IsHere));
-        pages[Math.Clamp(current + step, 0, pages.Count - 1)].Show();
-    }
-
     [RelayCommand]
     private void ToggleCouchMode() => IsCouchMode = !IsCouchMode;
-
-    [RelayCommand]
-    public void ShowHome() => StartAt(NewHome());
-
-    [RelayCommand]
-    public void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
-
-    [RelayCommand]
-    private void ShowFreeGames() => StartAt(new FreeGamesViewModel(_services, this));
-
-    [RelayCommand]
-    private void ShowSettings() => StartAt(new SettingsViewModel(_services, this));
 
     [RelayCommand]
     public void GoBack()
@@ -290,11 +268,4 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         Page = page;
     }
 
-    private void StartAt(PageViewModel page)
-    {
-        Viewer = null;
-        _visited.Clear();
-        Page = page;
-        Search = "";
-    }
 }

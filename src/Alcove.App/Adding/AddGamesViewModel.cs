@@ -135,9 +135,23 @@ internal sealed partial class AddGamesViewModel : PageViewModel
     private async Task AddAsync(List<FoundGame> games)
     {
         _services.Library.Apply(new StoreScan(StoreId.Manual, games, ListsAllInstalled: false));
+        PutBack(games);
         _navigator.Say(games.Count == 1 ? $"Added {games[0].Name}." : $"Added {games.Count} games.");
         await LookAsync();
         await new MissingCovers(_services).FindAsync(CancellationToken.None);
+    }
+
+    /// <summary>Someone who adds a game they once removed wants to see it, under the name it has now.</summary>
+    private void PutBack(List<FoundGame> games)
+    {
+        var added = games.ToDictionary(game => game.StoreGameId, StringComparer.OrdinalIgnoreCase);
+        foreach (var game in _services.Library.HiddenGames.Where(game => game.Store == StoreId.Manual))
+        {
+            if (added.TryGetValue(game.StoreGameId, out var found))
+            {
+                _services.Library.Update(game.Id, removed => removed.WithName(found.Name) with { IsHidden = false });
+            }
+        }
     }
 
     private void Ignore(FoundGameViewModel row)

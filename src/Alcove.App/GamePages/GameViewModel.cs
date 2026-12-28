@@ -29,9 +29,7 @@ internal sealed partial class GameViewModel : PageViewModel
         _navigator = navigator;
         _entry = entry;
         Play = new PlayButtonViewModel(entry.Game.Id, services, navigator);
-        Similar = Taste.Similar(entry.Game, services.Library.Entries, SimilarGames)
-            .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar.Played), navigator))
-            .ToList();
+        Similar = FindSimilar();
         Details = entry.Game.Facts;
         LoadDays();
         _ = DescribeAsync();
@@ -43,7 +41,8 @@ internal sealed partial class GameViewModel : PageViewModel
 
     public PlayButtonViewModel Play { get; }
 
-    public IReadOnlyList<GameCardViewModel> Similar { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<GameCardViewModel> Similar { get; private set; }
 
     public IReadOnlyList<string?> Cover => ArtworkSources.Cover(_entry.Game);
 
@@ -117,6 +116,11 @@ internal sealed partial class GameViewModel : PageViewModel
             _ = DescribeAsync();
         }
 
+        if (Similar.Any(card => _services.Library.Find(card.Game.Id) is not { Game.IsHidden: false }))
+        {
+            Similar = FindSimilar();
+        }
+
         Play.Refresh();
         LoadDays();
         OnPropertyChanged(nameof(Played));
@@ -153,6 +157,11 @@ internal sealed partial class GameViewModel : PageViewModel
         ];
         CanSearchTrailers = trailers.Count == 0;
     }
+
+    private List<GameCardViewModel> FindSimilar() =>
+        Taste.Similar(_entry.Game, _services.Library.Entries, SimilarGames)
+            .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar.Played), _navigator))
+            .ToList();
 
     private void LoadDays()
     {
@@ -191,11 +200,7 @@ internal sealed partial class GameViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void Hide()
-    {
-        _services.Library.Update(Id, game => game with { IsHidden = true });
-        _navigator.Say($"{Name} is hidden. You can bring it back in Settings.");
-    }
+    private void Remove() => _navigator.RemoveGame(Id);
 
     [RelayCommand]
     private void Edit() => _navigator.EditGame(Id);

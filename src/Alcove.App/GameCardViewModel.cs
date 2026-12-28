@@ -1,5 +1,6 @@
 using Alcove.App.Pictures;
 using Alcove.Core.Games;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Alcove.App;
 
@@ -8,7 +9,7 @@ namespace Alcove.App;
 /// <param name="note">The line below its name.</param>
 /// <param name="navigator">Opens the game's page.</param>
 /// <param name="isDimmed">Whether to hold it back, as the library does for games that aren't installed.</param>
-internal sealed class GameCardViewModel(
+internal sealed partial class GameCardViewModel(
     LibraryEntry entry,
     string note,
     INavigator navigator,
@@ -28,4 +29,10 @@ internal sealed class GameCardViewModel(
     public override object Look => (entry.Game.Id, note, entry.Game.Look);
 
     protected override void Open() => navigator.OpenGame(entry.Game.Id);
+
+    [RelayCommand]
+    private void Edit() => navigator.EditGame(entry.Game.Id);
+
+    [RelayCommand]
+    private void Remove() => navigator.RemoveGame(entry.Game.Id);
 }

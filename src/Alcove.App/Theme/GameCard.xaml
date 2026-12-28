@@ -5,6 +5,7 @@
                     xmlns:input="clr-namespace:Alcove.App.Input">
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="/Alcove;component/Theme/Scrolling.xaml" />
+    <ResourceDictionary Source="/Alcove;component/Theme/Menu.xaml" />
   </ResourceDictionary.MergedDictionaries>
 
   <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
@@ -68,6 +69,18 @@
   <DataTemplate DataType="{x:Type app:CardViewModel}">
     <Button Style="{StaticResource GameCardButton}" Command="{Binding OpenCommand}"
             AutomationProperties.Name="{Binding Name}" />
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type app:GameCardViewModel}">
+    <Button Style="{StaticResource GameCardButton}" Command="{Binding OpenCommand}"
+            AutomationProperties.Name="{Binding Name}">
+      <Button.ContextMenu>
+        <ContextMenu>
+          <MenuItem Header="Edit" Command="{Binding EditCommand}" />
+          <MenuItem Header="Remove from library" Command="{Binding RemoveCommand}" />
+        </ContextMenu>
+      </Button.ContextMenu>
+    </Button>
   </DataTemplate>
 
   <!-- A strip of covers that scrolls sideways. The title comes from Tag. -->
