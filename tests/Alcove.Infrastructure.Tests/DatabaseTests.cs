@@ -169,6 +169,21 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Copying_a_whole_database_waits_for_the_helper()
+    {
+        var copy = _folder.File("copy.db");
+        _database.CopyTo(copy);
+        using var helper = _database.Open();
+        var busy = helper.BeginTransaction();
+
+        var replacing = Task.Run(() => _database.ReplaceWith(copy));
+        await Task.WhenAny(replacing, Task.Delay(300));
+        await busy.DisposeAsync();
+
+        await replacing;
+    }
+
+    [Fact]
     public void A_restored_backup_replaces_the_library_and_keeps_what_was_there()
     {
         var library = OpenLibrary();

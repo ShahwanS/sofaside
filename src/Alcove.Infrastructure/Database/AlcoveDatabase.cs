@@ -46,7 +46,7 @@ public sealed class AlcoveDatabase
     /// <summary>Copies the live database to another file, safely even while it is being written.</summary>
     public void CopyTo(string path)
     {
-        using var source = Open();
+        using var source = OpenPatiently();
         using var target = new SqliteConnection(
             new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
         target.Open();
@@ -57,7 +57,7 @@ public sealed class AlcoveDatabase
     public void ReplaceWith(string path)
     {
         using (var source = OpenOther(path))
-        using (var target = Open())
+        using (var target = OpenPatiently())
         {
             source.BackupDatabase(target);
         }
@@ -79,6 +79,18 @@ public sealed class AlcoveDatabase
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Ordinary commands wait for the other program by themselves. Copying a whole database only does when SQLite
+    /// itself is told to.
+    /// </summary>
+    private SqliteConnection OpenPatiently()
+    {
+        var connection = Open();
+        connection.Run(string.Create(
+            CultureInfo.InvariantCulture, $"PRAGMA busy_timeout = {BusyTimeoutSeconds * 1000}"));
+        return connection;
     }
 
     private static SqliteConnection OpenOther(string path)
