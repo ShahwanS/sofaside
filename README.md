@@ -1,7 +1,11 @@
+<img src="src/Sofaside.App/sofaside.svg" width="96" alt="">
+
 # Sofaside
 
 All your PC games in one place, whichever store they came from. A native Windows app that starts quickly, counts your
 hours and stays out of the way.
+
+![The home page, with the game played last and the most played games](docs/home.webp)
 
 - Finds games from Steam, Epic, GOG, Xbox, EA, Ubisoft Connect, Battle.net, Riot, Rockstar, Amazon, itch.io and Humble,
   and games that didn't come from a store
@@ -12,7 +16,7 @@ hours and stays out of the way.
 
 ## Get it
 
-Open `Sofaside-Setup.exe` and press **Install**. It needs 64-bit Windows 10 or 11 and nothing else, not even an
+Get `Sofaside-Setup` from the [newest release](../../releases/latest), open it and press **Install**. It needs 64-bit Windows 10 or 11 and nothing else, not even an
 administrator. The first page shows what it found and asks what it may do. There is also a zip that runs from any
 folder.
 
@@ -26,6 +30,10 @@ off *Count hours in the background* in Settings, close Sofaside and delete its f
 
 It stays on your PC, in the `data` folder next to the program. There is no Sofaside account and no Sofaside server.
 [PRIVACY.md](PRIVACY.md) lists what is kept, and what is sent to whom.
+
+## Something doesn't work?
+
+[Report it here](../../issues/new/choose). Ideas are welcome there too.
 
 ## Build and test
 

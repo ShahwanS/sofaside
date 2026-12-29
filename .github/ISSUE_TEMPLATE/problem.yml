@@ -1,0 +1,29 @@
+name: Something doesn't work
+description: A crash, a missing game, wrong hours or a strange picture
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps. Everyone can read this, so leave out anything private.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Sofaside
+      description: It's in Settings, under Updates and backups.
+    validations:
+      required: true
+  - type: input
+    id: store
+    attributes:
+      label: Store of the game, if it's about one
+      placeholder: Steam, Epic, GOG...
+  - type: textarea
+    id: log
+    attributes:
+      label: The end of sofaside.log, if it closed by itself
+      description: It's in the data folder next to the program. It can contain names of games and folders.
+      render: text
