@@ -9,6 +9,6 @@ $zip = "$artifacts\Alcove-$version.zip"
 
 if (Test-Path $folder) { Remove-Item $folder -Recurse }
 & "$PSScriptRoot\publish.ps1" -To $folder -WithDotNet
-Copy-Item "$root\THIRD-PARTY.md" $folder
+Copy-Item "$root\LICENSE", "$root\PRIVACY.md", "$root\THIRD-PARTY.md" $folder
 Compress-Archive $folder $zip -Force
 "{0}: {1:N0} MB" -f $zip, ((Get-Item $zip).Length / 1MB)

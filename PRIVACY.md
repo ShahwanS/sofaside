@@ -1,0 +1,54 @@
+# Privacy
+
+Alcove has no account, no server, no ads and no usage statistics. Its developer receives nothing from it. What Alcove
+knows about you stays on your PC, apart from the requests listed below.
+
+## What stays on your PC
+
+Everything is in the `data` folder next to the program. If Alcove may not write there, it uses `%LOCALAPPDATA%\Alcove`.
+
+- Your games, hours, the times you played, and your settings
+- Pictures, descriptions and your Steam wishlist, so they don't have to be fetched again
+- A copy of the library for each of the last seven days Alcove was used
+- Sign-ins to stores, encrypted by Windows for your user on this PC. They are not part of the copies
+- What the browser behind sign-in pages and trailers needs
+- A small log of things that went wrong. It can contain game names and folders, and is never sent
+
+To count hours, Alcove looks every few seconds at which programs are running. It only saves the times of games in your
+library. It reads what the stores left on your PC, such as which Steam account signed in last, and never changes it.
+
+## What is sent, and to whom
+
+Every request also shows the receiver your IP address, as any website sees it.
+
+**When *Look games up online* is on.** You choose this on the first page, and can change it in Settings.
+
+| Who | What for | What is sent |
+| --- | --- | --- |
+| Steam | Descriptions, pictures, trailers, free games | Game names or numbers, your country |
+| Steam | Your wishlist | Your Steam ID, your country |
+| GOG | Descriptions, pictures, free games | Game names or numbers, your country |
+| Microsoft | Descriptions and pictures | Game names or numbers |
+| Epic | Free games | Your country |
+| GamerPower | Free games in other shops | Nothing about you |
+| GitHub | A new version of Alcove, once a day | The version you have |
+
+Pictures come from the stores' own picture servers. Alcove also asks GitHub when you look for a new version yourself.
+
+**When you sign in to a store.** This is optional. You sign in on the store's own page, and Alcove never sees your
+password. It keeps the key the store hands out, and uses it to ask that store which games you own and, for GOG, how long
+you played and for the games you install. This goes on until you sign out, also when *Look games up online* is off.
+
+**When you open something.** Links open in your browser, and games open in their stores. From there on, those apply
+their own rules.
+
+Sign-in pages and trailers are shown with Microsoft Edge WebView2, a part of Windows with its own
+[privacy statement](https://privacy.microsoft.com/privacystatement).
+
+## Your choices
+
+- Turn off *Look games up online* and *Count hours in the background* in Settings.
+- Sign out of a store in Alcove. This deletes its key from your PC.
+- Remove Alcove with *Also delete my library and hours*, or delete the `data` folder. Then everything it kept is gone.
+
+What a store or GitHub keeps about a request is up to them. Ask them to see or delete it.

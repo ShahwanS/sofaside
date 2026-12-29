@@ -21,7 +21,7 @@ function Build-Setup([string]$To, [string[]]$More) {
 
 if (Test-Path $work) { Remove-Item $work -Recurse }
 & "$PSScriptRoot\publish.ps1" -To "$work\Alcove" -WithDotNet
-Copy-Item "$root\THIRD-PARTY.md" "$work\Alcove"
+Copy-Item "$root\LICENSE", "$root\PRIVACY.md", "$root\THIRD-PARTY.md" "$work\Alcove"
 Build-Setup "$work\Alcove\Uninstall.exe"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory("$work\Alcove", "$work\alcove.zip")
