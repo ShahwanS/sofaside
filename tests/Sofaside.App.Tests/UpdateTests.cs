@@ -63,10 +63,10 @@ public sealed class UpdateTests : IDisposable
     [Fact]
     public void Tells_what_is_new_once_and_only_to_someone_who_had_an_older_version()
     {
-        Assert.True(ReleaseNotes.HasNewsSince(null, new Version(0, 2, 0)));
-        Assert.True(ReleaseNotes.HasNewsSince("0.1.0", new Version(0, 2, 1)));
+        Assert.True(ReleaseNotes.HasNewsSince(null, new Version(0, 3, 0)));
+        Assert.True(ReleaseNotes.HasNewsSince("0.2.0", new Version(0, 3, 1)));
+        Assert.False(ReleaseNotes.HasNewsSince("0.3.0", new Version(0, 3, 1)));
         Assert.False(ReleaseNotes.HasNewsSince("0.2.0", new Version(0, 2, 1)));
-        Assert.False(ReleaseNotes.HasNewsSince("0.1.0", new Version(0, 1, 1)));
 
         _app.Services.ChangeSettings(settings => settings with { SeenVersion = "0.1.0" });
         var shell = new ShellViewModel(_app.Services);

@@ -7,7 +7,10 @@ namespace Sofaside.App.WhatsNew;
 internal sealed record ReleaseNote(string Icon, string Title, string Text);
 
 /// <summary>What a version brought.</summary>
-internal sealed record Release(Version Version, IReadOnlyList<ReleaseNote> Notes);
+/// <param name="Version">The first version that has it.</param>
+/// <param name="Title">The heading above the notes.</param>
+/// <param name="Notes">The most interesting first.</param>
+internal sealed record Release(Version Version, string Title, IReadOnlyList<ReleaseNote> Notes);
 
 /// <summary>
 /// What Sofaside tells after an update. Add a release here when there is something people will notice; after one
@@ -18,27 +21,22 @@ internal static class ReleaseNotes
     /// <summary>The newest first.</summary>
     public static IReadOnlyList<Release> All { get; } =
     [
-        new(new Version(0, 3, 0),
+        new(new Version(0, 3, 0), "What Sofaside can do",
         [
-            new("\uE8EC", "A new name",
-                "Alcove is now Sofaside. Your library, hours and sign-ins came along."),
-            new("\uE8FD", "The library as a list",
-                "Press the list icon in the library: your games in a column, and the chosen one beside it."),
-            new("\uE823", "Honest hours",
-                "A game Sofaside hasn't counted yet says so, instead of claiming you never played it."),
-        ]),
-        new(new Version(0, 2, 0),
-        [
+            new("\uE8FD", "All your games together",
+                "Steam, Epic, GOG, Xbox and eight more stores, and games without one. As covers or as a list."),
+            new("\uE823", "Hours for every game",
+                "Counted for all of them, also while Sofaside is closed if you like."),
+            new("\uE714", "A page for every game",
+                "Trailers, screenshots, what it's about, and how long you've played."),
+            new("\uE719", "What's free right now",
+                "The games that Epic, GOG, Steam and smaller shops are giving away."),
+            new("\uE7F4", "Couch mode",
+                "Large covers for the TV, made for a controller."),
+            new("\uE77B", "Games you haven't installed",
+                "Sign in to Steam, Epic or GOG in Settings, and they show up too."),
             new("\uE895", "Updates by themselves",
                 "New versions are fetched while you play and installed when you close Sofaside."),
-            new("\uE77B", "Steam sign-in",
-                "Sofaside alone only sees installed games. Sign in, in Settings, and all your Steam games show up."),
-            new("\uE719", "More free games",
-                "Giveaways from itch.io, IndieGala and other shops, next to Epic, GOG and Steam."),
-            new("\uE7F4", "More of couch mode",
-                "Free games and Settings now work from the sofa as well."),
-            new("\uE711", "Little things",
-                "Every game gets a cover, an X clears the search, and a right click removes a game."),
         ]),
     ];
 
