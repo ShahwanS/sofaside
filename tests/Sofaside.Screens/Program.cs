@@ -64,6 +64,7 @@ internal static class Program
         var tour = new Tour(window, shell, services, output, games, args.Contains("--full-screen"))
         {
             Sharpness = isForPage ? 2 : 1,
+            NotesPlaces = isForPage,
         };
         var exitCode = 0;
         window.Loaded += async (_, _) =>

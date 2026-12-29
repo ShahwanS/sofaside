@@ -36,7 +36,10 @@ internal sealed class Tour(
     /// <summary>How many pixels each side of a point gets.</summary>
     public int Sharpness { get; init; } = 1;
 
-    public Task RunShopWindowAsync() => ShopWindow.RunAsync(shell, services, Capture);
+    /// <summary>Whether to write down where the buttons are.</summary>
+    public bool NotesPlaces { get; init; }
+
+    public Task RunShopWindowAsync() => ShopWindow.RunAsync(window, shell, services, Capture);
 
     public async Task RunAsync()
     {
@@ -264,8 +267,12 @@ internal sealed class Tour(
 
         picture.Render(visual);
         var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(picture) } };
-        using var file = File.Create(Path.Combine(output, name.Replace(' ', '-') + ".png"));
+        using var file = File.Create(Path.Combine(output, name.Replace(' ', '-').Replace(':', '-') + ".png"));
         encoder.Save(file);
+        if (NotesPlaces)
+        {
+            Places.Note(Path.Combine(output, "places.txt"), name, root);
+        }
     }
 
     internal static IEnumerable<T> FindAll<T>(DependencyObject parent)

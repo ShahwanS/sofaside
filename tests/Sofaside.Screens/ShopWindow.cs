@@ -1,3 +1,6 @@
+using System.Windows;
+using Sofaside.App.Couch;
+using Sofaside.App.Home;
 using Sofaside.App.Shell;
 using Sofaside.App.Shelves;
 using Sofaside.App.Startup;
@@ -41,7 +44,11 @@ internal static class ShopWindow
     /// <summary>As many as the list shows without scrolling. The page lets visitors press them.</summary>
     private const int GamesToOpen = 10;
 
-    public static async Task RunAsync(ShellViewModel shell, AppServices services, Func<string, Task> capture)
+    /// <summary>The shape of a TV, at the size couch mode is drawn for.</summary>
+    private static readonly Size Tv = new(1440, 810);
+
+    public static async Task RunAsync(
+        ShellWindow window, ShellViewModel shell, AppServices services, Func<string, Task> capture)
     {
         await Task.Delay(TimeSpan.FromSeconds(8));
         PutOut(services);
@@ -50,7 +57,14 @@ internal static class ShopWindow
         PutOut(services);
 
         shell.ShowHomeCommand.Execute(null);
-        await capture("home");
+        var home = (HomeViewModel)shell.Page;
+        foreach (var spotlight in home.Spotlights)
+        {
+            await capture("home-" + spotlight.Name);
+            home.NextCommand.Execute(null);
+        }
+
+        await OpenEachGameAsync(shell, services, "game-", capture);
         shell.ShowLibrary();
         await capture("covers");
         ((LibraryViewModel)shell.Page).ToggleListCommand.Execute(null);
@@ -65,11 +79,47 @@ internal static class ShopWindow
         shell.ShowFreeGamesCommand.Execute(null);
         await Task.Delay(TimeSpan.FromSeconds(3));
         await capture("free-games");
+        shell.ShowSettingsCommand.Execute(null);
+        await capture("settings");
+
+        // Outside the visible screen, so whoever takes the pictures can go on working.
+        window.CouchMode.CoversScreen = false;
+        (window.Width, window.Height) = (Tv.Width, Tv.Height);
         shell.ShowHomeCommand.Execute(null);
         shell.ToggleCouchModeCommand.Execute(null);
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        await capture("couch");
+        await GoThroughCouchModeAsync(shell, services, capture);
         shell.ToggleCouchModeCommand.Execute(null);
+    }
+
+    private static async Task GoThroughCouchModeAsync(
+        ShellViewModel shell, AppServices services, Func<string, Task> capture)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        var home = (CouchHomeViewModel)shell.Page;
+        foreach (var tile in home.Tiles)
+        {
+            await capture("couch-" + tile.Name);
+            home.Move(1);
+        }
+
+        await OpenEachGameAsync(shell, services, "couch-game-", capture);
+        shell.ShowLibraryCommand.Execute(null);
+        await capture("couch-all");
+        shell.ShowFreeGamesCommand.Execute(null);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await capture("couch-free-games");
+        // Not the settings: in couch mode they count the games on this PC.
+    }
+
+    private static async Task OpenEachGameAsync(
+        ShellViewModel shell, AppServices services, string start, Func<string, Task> capture)
+    {
+        foreach (var example in Library)
+        {
+            shell.OpenGame(services.Library.Entries.Single(entry => example.Is(entry.Game)).Game.Id);
+            await capture(start + example.Name);
+            shell.GoBack();
+        }
     }
 
     /// <summary>Shows the made-up library and nothing else. A second time puts right what a scan changed.</summary>
