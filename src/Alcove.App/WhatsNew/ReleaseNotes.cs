@@ -18,6 +18,13 @@ internal static class ReleaseNotes
     /// <summary>The newest first.</summary>
     public static IReadOnlyList<Release> All { get; } =
     [
+        new(new Version(0, 3, 0),
+        [
+            new("\uE8FD", "The library as a list",
+                "Press the list icon in the library: your games in a column, and the chosen one beside it."),
+            new("\uE823", "Honest hours",
+                "A game Alcove hasn't counted yet says so, instead of claiming you never played it."),
+        ]),
         new(new Version(0, 2, 0),
         [
             new("\uE895", "Updates by themselves",
