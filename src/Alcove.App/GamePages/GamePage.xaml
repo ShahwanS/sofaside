@@ -36,9 +36,18 @@
                     Style="{StaticResource PlayButton}" Margin="0,0,36,0" VerticalAlignment="Center" />
             <StackPanel Margin="0,0,40,0" VerticalAlignment="Center">
               <TextBlock Text="{Binding Played}" Style="{StaticResource SectionTitle}" FontSize="20" />
-              <TextBlock Text="Time played" Style="{StaticResource Label}" />
+              <TextBlock Text="{Binding PlayedLabel}" Style="{StaticResource Label}" />
             </StackPanel>
             <StackPanel VerticalAlignment="Center">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding LastPlayed}" Value="{x:Null}">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
               <TextBlock Text="{Binding LastPlayed}" Style="{StaticResource SectionTitle}" FontSize="20" />
               <TextBlock Text="Last played" Style="{StaticResource Label}" />
             </StackPanel>

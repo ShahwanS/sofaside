@@ -21,7 +21,7 @@ public static class HomeRows
         Add(HomeRowKind.JumpBackIn, games.Where(e => e.LastPlayed is not null).OrderByDescending(e => e.LastPlayed));
         Add(HomeRowKind.Favourites, games.Where(e => e.Game.IsFavourite).OrderByDescending(e => e.LastPlayed));
         Suggest(
-            HomeRowKind.NeverStarted,
+            HomeRowKind.ReadyToPlay,
             games.Where(e => e.Game.IsInstalled && e.IsUntouched).OrderByDescending(Score));
 
         if (Taste.FavouriteGenre(games) is { } genre)

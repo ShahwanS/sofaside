@@ -1,10 +1,20 @@
 using System.Globalization;
+using Alcove.Core.Games;
 
 namespace Alcove.Core.Text;
 
 /// <summary>Says times and dates the way a person would.</summary>
 public static class Wording
 {
+    private const string NothingCounted = "No hours yet";
+
+    /// <summary>Never claims that a game wasn't played when nobody can know.</summary>
+    public static string PlayTime(LibraryEntry entry) =>
+        entry.IsStarted || entry.IsNeverPlayed ? PlayTime(entry.Played) : NothingCounted;
+
+    public static string LastPlayed(LibraryEntry entry, DateTimeOffset now) =>
+        entry.LastPlayed is null && !entry.IsNeverPlayed ? NothingCounted : Ago(entry.LastPlayed, now);
+
     public static string PlayTime(TimeSpan played) => played switch
     {
         { TotalMinutes: < 1 } => "Not played yet",

@@ -7,7 +7,7 @@ public enum HomeRowKind
     MostPlayed,
     JumpBackIn,
     Favourites,
-    NeverStarted,
+    ReadyToPlay,
     BecauseYouLike,
     HighlyRated,
     BeenAWhile,

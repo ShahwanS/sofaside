@@ -22,7 +22,7 @@ public class HomeRowsTests
         var library = new[] { Entry("Played", 20, "RPG", 95), Entry("Waiting", 0, "RPG", 90) };
 
         var suggestions = HomeRows.Build(library, Now)
-            .Where(row => row.Kind is HomeRowKind.NeverStarted or HomeRowKind.BecauseYouLike or HomeRowKind.HighlyRated)
+            .Where(row => row.Kind is HomeRowKind.ReadyToPlay or HomeRowKind.BecauseYouLike or HomeRowKind.HighlyRated)
             .SelectMany(row => row.Entries)
             .Select(entry => entry.Game.Name);
 
@@ -30,11 +30,11 @@ public class HomeRowsTests
     }
 
     [Fact]
-    public void A_game_opened_in_its_store_without_counted_hours_is_not_called_never_started()
+    public void A_game_opened_in_its_store_without_counted_hours_is_not_called_ready_to_play()
     {
         var opened = Entry("Opened", 0) with { LastPlayed = Now.AddDays(-3) };
 
-        Assert.DoesNotContain(HomeRows.Build([opened], Now), row => row.Kind == HomeRowKind.NeverStarted);
+        Assert.DoesNotContain(HomeRows.Build([opened], Now), row => row.Kind == HomeRowKind.ReadyToPlay);
     }
 
     [Fact]

@@ -70,6 +70,17 @@ public sealed class EditGameTests : IDisposable
     }
 
     [Fact]
+    public void Hours_nobody_counted_are_left_empty_and_do_not_stop_saving()
+    {
+        var page = Edit("Hades");
+        Assert.Equal("", page.Hours);
+        page.Name = "Hades 2";
+        page.SaveCommand.Execute(null);
+
+        Assert.True(_app.WentBack);
+    }
+
+    [Fact]
     public void A_chosen_cover_is_copied_so_the_original_file_may_go()
     {
         var original = Path.Combine(_app.Services.Folders.Data, "mine.png");

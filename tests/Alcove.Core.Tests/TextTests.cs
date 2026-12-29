@@ -1,3 +1,4 @@
+using Alcove.Core.Games;
 using Alcove.Core.Text;
 
 namespace Alcove.Core.Tests;
@@ -60,4 +61,19 @@ public class TextTests
     [InlineData(4320000, "1,200 hours")]
     public void Says_play_time_plainly(int seconds, string expected) =>
         Assert.Equal(expected, Wording.PlayTime(TimeSpan.FromSeconds(seconds)));
+
+    [Theory]
+    [InlineData("steam", 0, false, "Not played yet", "Never")]
+    [InlineData("steam", 0, true, "No hours yet", "Today")]
+    [InlineData("riot", 0, false, "No hours yet", "No hours yet")]
+    [InlineData("riot", 90, true, "1.5 hours", "Today")]
+    public void Only_calls_a_game_unplayed_when_its_store_would_know(
+        string store, int minutes, bool wasOpened, string played, string lastPlayed)
+    {
+        var now = DateTimeOffset.Now;
+        var game = new Game { Id = Guid.NewGuid(), Store = new StoreId(store), StoreGameId = "1", Name = "Game" };
+        var entry = new LibraryEntry(game, TimeSpan.FromMinutes(minutes), wasOpened ? now : null);
+
+        Assert.Equal((played, lastPlayed), (Wording.PlayTime(entry), Wording.LastPlayed(entry, now)));
+    }
 }

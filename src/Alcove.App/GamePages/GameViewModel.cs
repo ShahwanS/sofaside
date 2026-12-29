@@ -47,11 +47,17 @@ internal sealed partial class GameViewModel : PageViewModel
 
     public IReadOnlyList<string?> Cover => ArtworkSources.Cover(_entry.Game);
 
-    public string Played => Wording.PlayTime(_entry.Played);
+    public string Played => Wording.PlayTime(_entry);
 
-    public string LastPlayed => _services.Launcher.StateOf(_entry.Game) == PlayState.Playing
-        ? "Right now"
-        : Wording.Ago(_entry.LastPlayed, DateTimeOffset.Now);
+    public string PlayedLabel => _entry.IsStarted || _entry.IsNeverPlayed ? "Total time played" : "Counted from now on";
+
+    /// <summary>Null when nobody knows.</summary>
+    public string? LastPlayed => _entry switch
+    {
+        _ when _services.Launcher.StateOf(_entry.Game) == PlayState.Playing => "Right now",
+        { LastPlayed: null, IsNeverPlayed: false } => null,
+        _ => Wording.Ago(_entry.LastPlayed, DateTimeOffset.Now),
+    };
 
     public IReadOnlyList<string> Collections => _entry.Game.Collections;
 
@@ -134,6 +140,7 @@ internal sealed partial class GameViewModel : PageViewModel
         Play.Refresh();
         LoadDays();
         OnPropertyChanged(nameof(Played));
+        OnPropertyChanged(nameof(PlayedLabel));
         OnPropertyChanged(nameof(LastPlayed));
         OnPropertyChanged(nameof(Collections));
     }
@@ -173,7 +180,7 @@ internal sealed partial class GameViewModel : PageViewModel
 
     private List<GameCardViewModel> FindSimilar() =>
         Taste.Similar(_entry.Game, _services.Library.Entries, SimilarGames)
-            .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar.Played), _navigator))
+            .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar), _navigator))
             .ToList();
 
     private void LoadDays()

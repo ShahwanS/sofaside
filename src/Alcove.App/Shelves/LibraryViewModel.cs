@@ -192,9 +192,9 @@ internal sealed partial class LibraryViewModel : PageViewModel
 
     private static string NoteFor(LibraryEntry entry, LibrarySort sort) => entry switch
     {
-        _ when sort == LibrarySort.Recent => Wording.Ago(entry.LastPlayed, DateTimeOffset.Now),
+        _ when sort == LibrarySort.Recent => Wording.LastPlayed(entry, DateTimeOffset.Now),
         { IsStarted: false, Game.IsInstalled: false } => "Not installed",
-        _ => Wording.PlayTime(entry.Played),
+        _ => Wording.PlayTime(entry),
     };
 
     private string DescribeNothing() => (Search.Trim(), _services.Library.Entries.Count) switch

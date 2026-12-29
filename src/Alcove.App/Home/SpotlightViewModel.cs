@@ -20,7 +20,8 @@ internal sealed partial class SpotlightViewModel(LibraryEntry entry, PlayButtonV
     {
         (true, null) => $"{Wording.PlayTime(entry.Played)} played",
         (true, var last) => $"{Wording.PlayTime(entry.Played)} in total. Last played {Ago(last)}.",
-        (false, null) => "You haven't started this one yet",
+        (false, null) when entry.IsNeverPlayed => "You haven't started this one yet",
+        (false, null) => "No hours yet. Alcove counts from now on.",
         (false, var last) => $"Last played {Ago(last)}",
     };
 

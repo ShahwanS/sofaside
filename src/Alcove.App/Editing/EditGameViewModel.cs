@@ -28,7 +28,9 @@ internal sealed partial class EditGameViewModel : PageViewModel
         _game = game;
         Name = game.Name;
         Options = game.ExtraOptions ?? "";
-        Hours = _hoursBefore = Wording.Hours(services.Library.Find(game.Id)?.Played ?? TimeSpan.Zero);
+        Hours = _hoursBefore = services.Library.Find(game.Id) is { IsStarted: true } entry
+            ? Wording.Hours(entry.Played)
+            : "";
         Pictures = game.OwnArtwork;
         Launch = game.Launch;
         Collections = services.Library.Collections()
@@ -186,8 +188,9 @@ internal sealed partial class EditGameViewModel : PageViewModel
             return;
         }
 
+        var changesHours = Hours.Trim() != _hoursBefore;
         var hours = Wording.ReadHours(Hours);
-        if (hours is null)
+        if (changesHours && hours is null)
         {
             _navigator.Say("Time played should be a number of hours, like 120.");
             return;
@@ -215,9 +218,9 @@ internal sealed partial class EditGameViewModel : PageViewModel
             return;
         }
 
-        if (Hours.Trim() != _hoursBefore)
+        if (changesHours)
         {
-            _services.Library.SetPlayed(_game.Id, hours.Value);
+            _services.Library.SetPlayed(_game.Id, hours!.Value);
         }
 
         if (name != _game.Name)

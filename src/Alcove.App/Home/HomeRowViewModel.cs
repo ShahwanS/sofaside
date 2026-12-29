@@ -19,17 +19,17 @@ internal sealed record HomeRowViewModel(string Title, IReadOnlyList<CardViewMode
         HomeRowKind.MostPlayed => "Most played",
         HomeRowKind.JumpBackIn => "Jump back in",
         HomeRowKind.Favourites => "Favourites",
-        HomeRowKind.NeverStarted => "Installed, never started",
+        HomeRowKind.ReadyToPlay => "Ready to play",
         HomeRowKind.BecauseYouLike => $"Because you like {row.Subject}",
-        HomeRowKind.HighlyRated => "Highly rated, still waiting for you",
+        HomeRowKind.HighlyRated => "Highly rated",
         _ => "Been a while",
     };
 
     private static string NoteFor(HomeRowKind kind, LibraryEntry entry) => kind switch
     {
         HomeRowKind.JumpBackIn or HomeRowKind.BeenAWhile => Wording.Ago(entry.LastPlayed, DateTimeOffset.Now),
-        HomeRowKind.NeverStarted => string.Join(", ", entry.Game.Facts.Genres.Take(2)),
+        HomeRowKind.ReadyToPlay => string.Join(", ", entry.Game.Facts.Genres.Take(2)),
         HomeRowKind.HighlyRated => $"{entry.Game.Facts.BestScore} / 100",
-        _ => Wording.PlayTime(entry.Played),
+        _ => Wording.PlayTime(entry),
     };
 }
