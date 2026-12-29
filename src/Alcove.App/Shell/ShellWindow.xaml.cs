@@ -174,7 +174,9 @@ internal sealed partial class ShellWindow : Window
 
     private void OnPageScrolled(object sender, ScrollChangedEventArgs e)
     {
-        if (e.OriginalSource is SmoothScrollViewer { IsSideways: false } page)
+        // A list that begins below the bar never slides under it.
+        if (e.OriginalSource is SmoothScrollViewer { IsSideways: false } page
+            && page.TranslatePoint(default, PageHost).Y < BarShadeDistance)
         {
             BarShade.Opacity = Math.Clamp(page.VerticalOffset / BarShadeDistance, 0, 1);
         }

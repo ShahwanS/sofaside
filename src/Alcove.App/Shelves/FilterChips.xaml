@@ -1,0 +1,32 @@
+<UserControl x:Class="Alcove.App.Shelves.FilterChips" x:Name="Self"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Alcove.App.Controls" Focusable="False">
+  <WrapPanel>
+    <ItemsControl ItemsSource="{Binding Collections}" Style="{StaticResource Chips}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <controls:ChoiceButton Content="{Binding Name}" IsSelected="{Binding IsSelected}"
+                                 Command="{Binding DataContext.ShowCollectionCommand, ElementName=Self}"
+                                 CommandParameter="{Binding Name}" Style="{StaticResource ChoiceChip}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Command="{Binding ClearGenreCommand}" HorizontalAlignment="Left"
+            AutomationProperties.Name="Show every genre again">
+      <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource Chip}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Genre}" Value="{x:Null}">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Button.Style>
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{Binding Genre}" />
+        <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="10" Margin="10,1,0,0" />
+      </StackPanel>
+    </Button>
+  </WrapPanel>
+</UserControl>

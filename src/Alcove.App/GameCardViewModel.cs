@@ -1,5 +1,6 @@
 using Alcove.App.Pictures;
 using Alcove.Core.Games;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Alcove.App;
@@ -23,6 +24,10 @@ internal sealed partial class GameCardViewModel(
     public override string Note => note;
 
     public override bool IsDimmed => isDimmed;
+
+    /// <summary>Its page is open beside the library's list.</summary>
+    [ObservableProperty]
+    public partial bool IsChosen { get; set; }
 
     public override IReadOnlyList<string?> Cover { get; } = ArtworkSources.Cover(entry.Game);
 

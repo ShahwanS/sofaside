@@ -78,6 +78,7 @@ internal sealed class Tour(
         }
 
         await RunMenusAsync();
+        await RunListAsync();
         await RunCouchAsync();
         await CheckSignInPages();
         shell.Search = "man";
@@ -94,6 +95,8 @@ internal sealed class Tour(
     }
 
     public Task RunMenusAsync() => MenuCheck.RunAsync(window, shell, output, Capture);
+
+    public Task RunListAsync() => ListCheck.RunAsync(window, shell, Capture);
 
     public Task RunCouchAsync()
     {

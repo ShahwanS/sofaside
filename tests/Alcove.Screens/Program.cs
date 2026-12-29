@@ -13,7 +13,7 @@ namespace Alcove.Screens;
 /// Opens the real window outside the visible screen, walks through the pages, and saves a picture of each.
 /// Usage: Alcove.Screens --data (folder) --out (folder) [--width 1440] [--height 900] [--games "Name;Name"]
 /// With an empty data folder it shows the first start instead.
-/// With --couch it only looks at couch mode, and with --menus only at the small menus.
+/// With --couch it only looks at couch mode, with --menus at the small menus, and with --list at the library's list.
 /// With --full-screen it also tries a trailer on the whole screen, which is visible for two seconds.
 /// </summary>
 internal static class Program
@@ -55,6 +55,7 @@ internal static class Program
             {
                 await (services.Settings.NeedsWelcome ? tour.RunFirstStartAsync()
                     : args.Contains("--menus") ? tour.RunMenusAsync()
+                    : args.Contains("--list") ? tour.RunListAsync()
                     : args.Contains("--couch") ? tour.RunCouchAsync()
                     : tour.RunAsync());
             }

@@ -1,0 +1,26 @@
+<UserControl x:Class="Alcove.App.Shelves.SortMenu" x:Name="Self"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Alcove.App.Controls" Focusable="False">
+  <controls:MenuButton Style="{StaticResource QuietButton}" FontSize="{Binding FontSize, ElementName=Self}"
+                       AutomationProperties.Name="{Binding SortName, StringFormat=Sorted by {0}}">
+    <controls:MenuButton.ContextMenu>
+      <ContextMenu ItemsSource="{Binding SortOptions}">
+        <ContextMenu.ItemContainerStyle>
+          <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding Name}" />
+            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+            <Setter Property="Command"
+                    Value="{Binding DataContext.SortByCommand,
+                            RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+          </Style>
+        </ContextMenu.ItemContainerStyle>
+      </ContextMenu>
+    </controls:MenuButton.ContextMenu>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Text="{Binding SortName}" />
+      <TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="11" Margin="8,2,0,0" />
+    </StackPanel>
+  </controls:MenuButton>
+</UserControl>

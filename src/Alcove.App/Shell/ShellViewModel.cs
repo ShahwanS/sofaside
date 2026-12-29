@@ -22,6 +22,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 {
     private readonly AppServices _services;
     private readonly PageHistory _visited = new();
+    private LibraryViewModel? _library;
 
     public ShellViewModel(AppServices services)
     {
@@ -109,7 +110,12 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public void OpenGame(Guid id)
     {
-        if (_services.Library.Find(id) is { } entry)
+        if (IsDeskMode && Page is LibraryViewModel { IsList: true } list)
+        {
+            Viewer = null;
+            list.Choose(id);
+        }
+        else if (_services.Library.Find(id) is { } entry)
         {
             GoTo(new GameViewModel(_services, this, entry));
         }
@@ -140,10 +146,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public void ShowWhatsNew() => GoTo(new WhatsNewViewModel(this));
 
-    public void ShowGenre(string genre) => ShowFiltered(new LibraryViewModel(_services, this) { Genre = genre });
+    public void ShowGenre(string genre) => ShowFiltered(library => library.Genre = genre);
 
-    public void ShowCollection(string collection) =>
-        ShowFiltered(new LibraryViewModel(_services, this) { Collection = collection });
+    public void ShowCollection(string collection) => ShowFiltered(library => library.Collection = collection);
 
     public void ShowScreenshots(IReadOnlyList<string> screenshots, int first) =>
         Viewer = new ScreenshotViewModel(screenshots, first);
@@ -197,6 +202,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         }
     }
 
+    /// <summary>A list opens at the game that was beside it the last time.</summary>
+    private LibraryViewModel NewLibrary() =>
+        _library = new LibraryViewModel(_services, this, _library?.Chosen?.Id);
+
     private PageViewModel NewHome() =>
         IsCouchMode ? new CouchHomeViewModel(_services, this) : new HomeViewModel(_services, this);
 
@@ -219,7 +228,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
                 return;
             }
 
-            library = new LibraryViewModel(_services, this);
+            library = NewLibrary();
             GoTo(library);
         }
 
@@ -233,8 +242,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         library.Search = value;
     }
 
-    private void ShowFiltered(LibraryViewModel library)
+    private void ShowFiltered(Action<LibraryViewModel> filter)
     {
+        var library = NewLibrary();
+        filter(library);
         GoTo(library);
         Search = "";
     }

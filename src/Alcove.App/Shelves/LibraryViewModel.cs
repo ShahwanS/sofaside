@@ -16,17 +16,26 @@ internal sealed partial class LibraryViewModel : PageViewModel
     private readonly StoreTabViewModel _everything = new(null, "All") { IsSelected = true };
     private StoreTabViewModel _tab;
 
-    public LibraryViewModel(AppServices services, INavigator navigator)
+    /// <param name="services">The app's parts.</param>
+    /// <param name="navigator">Opens other pages.</param>
+    /// <param name="chosen">The game that was beside the list before, if any.</param>
+    public LibraryViewModel(AppServices services, INavigator navigator, Guid? chosen = null)
     {
         _services = services;
         _navigator = navigator;
         _tab = _everything;
         Tabs = BuildTabs();
+        if (IsList && chosen is { } id)
+        {
+            Choose(id);
+        }
+
         InstalledOnly = services.Settings.InstalledOnly;
-        Fill();
+        Fill(isNarrowed: true);
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StoreChoices), nameof(StoreName))]
     public partial ReorderableList<StoreTabViewModel> Tabs { get; private set; }
 
     [ObservableProperty]
@@ -77,18 +86,19 @@ internal sealed partial class LibraryViewModel : PageViewModel
         OnPropertyChanged(nameof(AddText));
         OnPropertyChanged(nameof(NewText));
         Fill();
+        Chosen?.Refresh();
     }
 
-    partial void OnGenreChanged(string? value) => Fill();
+    partial void OnGenreChanged(string? value) => Fill(isNarrowed: true);
 
-    partial void OnCollectionChanged(string? value) => Fill();
+    partial void OnCollectionChanged(string? value) => Fill(isNarrowed: true);
 
     partial void OnSearchChanged(string value) => Fill();
 
     partial void OnInstalledOnlyChanged(bool value)
     {
         _services.ChangeSettings(settings => settings with { InstalledOnly = value });
-        Fill();
+        Fill(isNarrowed: true);
     }
 
     [RelayCommand]
@@ -97,7 +107,8 @@ internal sealed partial class LibraryViewModel : PageViewModel
         _tab.IsSelected = false;
         tab.IsSelected = true;
         _tab = tab;
-        Fill();
+        OnPropertyChanged(nameof(StoreName));
+        Fill(isNarrowed: true);
     }
 
     [RelayCommand]
@@ -139,7 +150,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
         Fill();
     }
 
-    private void Fill()
+    private void Fill(bool isNarrowed = false)
     {
         var sort = _services.Settings.Sort;
         SortOptions =
@@ -168,6 +179,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
             .Where(shelf => shelf.Count > 0)
             .ToList();
         EmptyMessage = Shelves.Count > 0 ? null : DescribeNothing();
+        UpdateChosen(isNarrowed);
     }
 
     private StoreShelfViewModel BuildShelf(StoreId store, LibrarySort sort, string words)

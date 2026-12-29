@@ -28,7 +28,7 @@ internal sealed partial class ShellViewModel
     public void ShowHome() => StartAt(NewHome());
 
     [RelayCommand]
-    public void ShowLibrary() => StartAt(new LibraryViewModel(_services, this));
+    public void ShowLibrary() => StartAt(NewLibrary());
 
     [RelayCommand]
     private void ShowFreeGames() => StartAt(new FreeGamesViewModel(_services, this));

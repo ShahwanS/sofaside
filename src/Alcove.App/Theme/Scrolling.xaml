@@ -29,15 +29,16 @@
     </Setter>
   </Style>
 
-  <!-- The bar floats over the page and stops below the title bar. -->
+  <!-- The bar floats over the page. The padding is around the bar only, which stops below the title bar. -->
   <Style TargetType="controls:SmoothScrollViewer">
     <Setter Property="Focusable" Value="False" />
+    <Setter Property="Padding" Value="0,66,0,2" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:SmoothScrollViewer">
           <Grid>
             <ScrollContentPresenter CanContentScroll="False" />
-            <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Margin="0,66,0,2"
+            <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Margin="{TemplateBinding Padding}"
                        Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
                        Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                        Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
