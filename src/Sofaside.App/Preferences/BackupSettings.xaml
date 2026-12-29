@@ -25,6 +25,11 @@
                   Margin="0" />
         </StackPanel>
       </HeaderedContentControl>
+      <HeaderedContentControl Header="Sofaside on GitHub" Style="{StaticResource Setting}"
+                              Tag="Report what doesn't work, or leave a star if you like it.">
+        <Button Content="Open" Command="{Binding OpenProjectPageCommand}" Style="{StaticResource Chip}" Margin="0"
+                AutomationProperties.Name="Open Sofaside on GitHub" />
+      </HeaderedContentControl>
     </StackPanel>
   </Border>
 </UserControl>

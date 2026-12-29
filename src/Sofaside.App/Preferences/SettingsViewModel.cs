@@ -10,6 +10,7 @@ using Sofaside.App.Startup;
 using Sofaside.App.Updates;
 using Sofaside.Core;
 using Sofaside.Core.Games;
+using Sofaside.Infrastructure.Updates;
 
 namespace Sofaside.App.Preferences;
 
@@ -170,6 +171,9 @@ internal sealed partial class SettingsViewModel : PageViewModel
 
     [RelayCommand]
     private void ShowWhatsNew() => _navigator.ShowWhatsNew();
+
+    [RelayCommand]
+    private void OpenProjectPage() => _services.Launcher.TryOpen(new LaunchTarget(UpdateSource.ProjectPage));
 
     [RelayCommand]
     private void OpenBackups()
