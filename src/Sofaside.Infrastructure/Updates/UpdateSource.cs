@@ -12,10 +12,13 @@ namespace Sofaside.Infrastructure.Updates;
 /// <param name="Size">In bytes, or 0 when GitHub doesn't say.</param>
 public sealed record Update(Version Version, Uri Address, string Sha256, long Size);
 
-/// <summary>Asks GitHub for the newest released version. Only the downloads are public there, not the code.</summary>
+/// <summary>Asks GitHub for the newest released version.</summary>
 public sealed class UpdateSource(HttpClient http)
 {
-    internal const string Address = "https://api.github.com/repos/ShahwanS/sofaside-downloads/releases/latest";
+    /// <summary>The code, the releases, and the place to report problems.</summary>
+    public const string ProjectPage = "https://github.com/ShahwanS/sofaside";
+
+    internal const string Address = "https://api.github.com/repos/ShahwanS/sofaside/releases/latest";
 
     /// <returns>Null when there is nothing newer.</returns>
     public async Task<Update?> FindAsync(Version current, CancellationToken cancellation)

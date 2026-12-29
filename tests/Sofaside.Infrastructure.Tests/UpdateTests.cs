@@ -9,7 +9,7 @@ namespace Sofaside.Infrastructure.Tests;
 public sealed class UpdateTests : IDisposable
 {
     private const string Zip =
-        "https://github.com/ShahwanS/sofaside-downloads/releases/download/v0.3.0/Sofaside-0.3.0.zip";
+        "https://github.com/ShahwanS/sofaside/releases/download/v0.3.0/Sofaside-0.3.0.zip";
     private static readonly Version Current = new(0, 2, 0);
     private static readonly Progress<double> Nobody = new();
     private readonly TemporaryFolder _folder = new();
