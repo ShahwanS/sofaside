@@ -176,6 +176,10 @@
                     ToolTip="Couch mode (F11)" AutomationProperties.Name="Couch mode">
               <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="15" />
             </Button>
+            <Button Command="{Binding ReportProblemCommand}" Style="{StaticResource QuietButton}"
+                    ToolTip="Report a problem" AutomationProperties.Name="Report a problem">
+              <TextBlock Text="&#xEBE8;" Style="{StaticResource Icon}" FontSize="15" />
+            </Button>
             <controls:ChoiceButton IsSelected="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}"
                                    Style="{StaticResource Choice}" Margin="0,0,10,0" ToolTip="Settings"
                                    AutomationProperties.Name="Settings">

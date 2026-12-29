@@ -18,6 +18,10 @@ public sealed class UpdateSource(HttpClient http)
     /// <summary>The code, the releases, and the place to report problems.</summary>
     public const string ProjectPage = "https://github.com/ShahwanS/sofaside";
 
+    /// <summary>The form for something that doesn't work, with the version already filled in.</summary>
+    public static string ReportPage(string version) =>
+        $"{ProjectPage}/issues/new?template=problem.yml&version={Uri.EscapeDataString(version)}";
+
     internal const string Address = "https://api.github.com/repos/ShahwanS/sofaside/releases/latest";
 
     /// <returns>Null when there is nothing newer.</returns>

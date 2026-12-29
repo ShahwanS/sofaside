@@ -2,6 +2,9 @@ using CommunityToolkit.Mvvm.Input;
 using Sofaside.App.FreeGames;
 using Sofaside.App.Preferences;
 using Sofaside.App.Shelves;
+using Sofaside.App.Updates;
+using Sofaside.Core.Games;
+using Sofaside.Infrastructure.Updates;
 
 namespace Sofaside.App.Shell;
 
@@ -35,6 +38,15 @@ internal sealed partial class ShellViewModel
 
     [RelayCommand]
     private void ShowSettings() => StartAt(new SettingsViewModel(_services, this));
+
+    [RelayCommand]
+    private void ReportProblem()
+    {
+        if (!_services.Launcher.TryOpen(new LaunchTarget(UpdateSource.ReportPage($"{AppUpdates.Current}"))))
+        {
+            Say("Couldn't open your browser.");
+        }
+    }
 
     private void StartAt(PageViewModel page)
     {
