@@ -24,11 +24,8 @@ off *Count hours in the background* in Settings, close Alcove and delete its fol
 
 ## What it does with your data
 
-Everything stays in the `data` folder next to the program: your library, hours, pictures and backups. After the setup
-that is `%LOCALAPPDATA%\Programs\Alcove\data`. There is no
-Alcove account and no Alcove server. If you allow it to look games up online, it asks the stores directly and sends
-game names, your Steam ID and your country. It also asks GitHub once a day for a new version, and GamerPower for free
-games. It reads what the stores left on your PC and never changes it.
+It stays on your PC, in the `data` folder next to the program. There is no Alcove account and no Alcove server.
+[PRIVACY.md](PRIVACY.md) lists what is kept, and what is sent to whom.
 
 ## Build and test
 
@@ -56,3 +53,7 @@ run `tools\release.ps1`. Everyone who has Alcove gets it within a day.
 or has lines over 120 characters or files over 300 lines.
 
 To add a store, write a class that implements `IGameStore` and add it to `KnownStores`.
+
+## License
+
+[MIT](LICENSE). Parts by other people are in [THIRD-PARTY.md](THIRD-PARTY.md).
