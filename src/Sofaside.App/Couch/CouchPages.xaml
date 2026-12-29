@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:couch="clr-namespace:Sofaside.App.Couch"
+                    xmlns:free="clr-namespace:Sofaside.App.FreeGames"
+                    xmlns:games="clr-namespace:Sofaside.App.GamePages"
+                    xmlns:preferences="clr-namespace:Sofaside.App.Preferences"
+                    xmlns:shelves="clr-namespace:Sofaside.App.Shelves">
+  <!-- Pages that look different in couch mode. The others need a mouse anyway and are only enlarged. -->
+  <DataTemplate DataType="{x:Type couch:CouchHomeViewModel}">
+    <couch:CouchHomePage />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type shelves:LibraryViewModel}">
+    <couch:CouchLibraryPage />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type games:GameViewModel}">
+    <couch:CouchGamePage />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type free:FreeGamesViewModel}">
+    <couch:CouchFreeGamesPage />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type preferences:SettingsViewModel}">
+    <couch:CouchSettingsPage />
+  </DataTemplate>
+</ResourceDictionary>

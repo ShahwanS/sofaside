@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version
 $artifacts = "$root\artifacts"
-$folder = "$artifacts\Alcove"
-$zip = "$artifacts\Alcove-$version.zip"
+$folder = "$artifacts\Sofaside"
+$zip = "$artifacts\Sofaside-$version.zip"
 
 if (Test-Path $folder) { Remove-Item $folder -Recurse }
 & "$PSScriptRoot\publish.ps1" -To $folder -WithDotNet

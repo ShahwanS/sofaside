@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Sofaside.Core\Sofaside.Core.csproj" />
+    <ProjectReference Include="..\..\src\Sofaside.Stores\Sofaside.Stores.csproj" />
+    <ProjectReference Include="..\..\src\Sofaside.Infrastructure\Sofaside.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

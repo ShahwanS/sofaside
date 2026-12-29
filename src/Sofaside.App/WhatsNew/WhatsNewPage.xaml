@@ -1,0 +1,26 @@
+<UserControl x:Class="Sofaside.App.WhatsNew.WhatsNewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Sofaside.App.Controls" Focusable="False">
+  <controls:SmoothScrollViewer Position="{Binding ScrollPosition}">
+    <StackPanel Margin="72,112,72,50" MaxWidth="760">
+      <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,26" />
+      <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin="0,0,0,26">
+              <TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" FontSize="26" Width="58"
+                         VerticalAlignment="Top" Margin="0,3,0,0" />
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" FontSize="19" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Text}" Style="{StaticResource Secondary}" FontSize="16" Margin="0,3,0,0" />
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Content="Continue" Command="{Binding CloseCommand}" Style="{StaticResource PlayButton}"
+              HorizontalAlignment="Left" Margin="0,10,0,0" />
+    </StackPanel>
+  </controls:SmoothScrollViewer>
+</UserControl>

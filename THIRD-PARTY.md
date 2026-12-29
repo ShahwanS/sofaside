@@ -1,4 +1,4 @@
-# Other people's work in Alcove
+# Other people's work in Sofaside
 
 | Part | Used for | License |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | SQLite | The database | Public domain |
 | Microsoft Edge WebView2, © Microsoft Corporation | Trailers and sign-in pages | https://www.nuget.org/packages/Microsoft.Web.WebView2/ |
 
-Alcove isn't connected to any of the stores it reads. Their names and pictures belong to them.
+Sofaside isn't connected to any of the stores it reads. Their names and pictures belong to them.
 
 ## MIT License
 

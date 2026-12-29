@@ -1,0 +1,10 @@
+<UserControl x:Class="Sofaside.App.Controls.ChangingPicture"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Sofaside.App.Controls" Focusable="False" IsHitTestVisible="False">
+  <!-- Two, so a new picture can fade in over the old one. -->
+  <Grid>
+    <controls:Picture x:Name="First" AlignmentY="Top" Settled="OnSettled" />
+    <controls:Picture x:Name="Second" AlignmentY="Top" Settled="OnSettled" />
+  </Grid>
+</UserControl>

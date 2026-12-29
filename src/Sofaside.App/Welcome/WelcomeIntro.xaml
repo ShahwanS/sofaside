@@ -1,0 +1,45 @@
+<UserControl x:Class="Sofaside.App.Welcome.WelcomeIntro"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Sofaside.App.Controls" Focusable="False">
+  <UserControl.Resources>
+    <Style x:Key="Point" TargetType="HeaderedContentControl">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Width" Value="330" />
+      <Setter Property="Margin" Value="0,0,36,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="HeaderedContentControl">
+            <StackPanel>
+              <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Body}" FontSize="19"
+                         FontWeight="SemiBold" />
+              <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource Secondary}" FontSize="16"
+                         Margin="0,4,0,0" />
+            </StackPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <Viewbox>
+    <Grid Width="1440" Height="810">
+      <controls:CoverStage Tiles="{Binding Covers}" Arrangement="{Binding Shelf}" Width="1440" Height="810" />
+      <StackPanel Margin="72,440,72,0">
+        <TextBlock Text="All your games on one shelf" Style="{StaticResource PageTitle}" FontFamily="Bahnschrift"
+                   FontStretch="Condensed" FontWeight="Bold" FontSize="72" LineHeight="80" MaxWidth="1296" />
+        <TextBlock Text="{Binding Message}" Style="{StaticResource Secondary}" FontSize="19" Margin="0,2,0,28"
+                   AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Orientation="Horizontal">
+          <HeaderedContentControl Header="From every store" Style="{StaticResource Point}"
+                                  Content="Steam, Epic, GOG, Xbox and eight more, in one place." />
+          <HeaderedContentControl Header="With all your hours" Style="{StaticResource Point}"
+                                  Content="Also for games that no store counts." />
+          <HeaderedContentControl Header="From the sofa too" Style="{StaticResource Point}"
+                                  Content="Press Menu on a controller, and Sofaside fills the TV." />
+        </StackPanel>
+        <Button Content="Get started" Command="{Binding GetStartedCommand}" Style="{StaticResource PlayButton}"
+                HorizontalAlignment="Left" Margin="0,30,0,0" />
+      </StackPanel>
+    </Grid>
+  </Viewbox>
+</UserControl>

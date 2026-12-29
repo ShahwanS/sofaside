@@ -1,5 +1,5 @@
-// One small program that installs Alcove, or removes it. It's written for the .NET Framework that every Windows 10 and
-// 11 already has, and its compiler only knows C# 5. With Alcove packed inside it installs, without it uninstalls.
+// One small program that installs Sofaside, or removes it. It's written for the .NET Framework that every Windows 10
+// and 11 already has, and its compiler only knows C# 5. With Sofaside packed inside it installs, without it uninstalls.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -14,10 +14,10 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Alcove setup")]
-[assembly: AssemblyProduct("Alcove")]
+[assembly: AssemblyTitle("Sofaside setup")]
+[assembly: AssemblyProduct("Sofaside")]
 
-namespace Alcove.Setup
+namespace Sofaside.Setup
 {
     internal static class Program
     {
@@ -25,7 +25,7 @@ namespace Alcove.Setup
         private static int Main(string[] arguments)
         {
             var quiet = arguments.Contains("--quiet");
-            var place = new InstalledAlcove();
+            var place = new InstalledSofaside();
             if (!Payload.Exists && !arguments.Contains("--from-copy"))
             {
                 return RunFromCopy(arguments);
@@ -55,7 +55,7 @@ namespace Alcove.Setup
         // A program can't delete itself while it runs, so the uninstaller works from a copy.
         private static int RunFromCopy(string[] arguments)
         {
-            var copy = Path.Combine(Path.GetTempPath(), "alcove-uninstall-" + Guid.NewGuid().ToString("N") + ".exe");
+            var copy = Path.Combine(Path.GetTempPath(), "sofaside-uninstall-" + Guid.NewGuid().ToString("N") + ".exe");
             File.Copy(Application.ExecutablePath, copy);
             using (var process = Process.Start(new ProcessStartInfo(copy,
                 string.Join(" ", arguments.Concat(new[] { "--from-copy" }))) { UseShellExecute = false }))
@@ -67,7 +67,7 @@ namespace Alcove.Setup
 
     internal static class Payload
     {
-        private const string Name = "alcove.zip";
+        private const string Name = "sofaside.zip";
 
         public static bool Exists
         {
@@ -85,41 +85,63 @@ namespace Alcove.Setup
         public SetupProblem(string message) : base(message) { }
     }
 
-    /// <summary>Alcove in the user's own programs folder, which needs no administrator.</summary>
-    internal sealed class InstalledAlcove
+    /// <summary>Sofaside in the user's own programs folder, which needs no administrator.</summary>
+    internal sealed class InstalledSofaside
     {
 #if TEST
-        private const string Name = "Alcove Setup Test";
+        private const string Suffix = " Setup Test";
 #else
-        private const string Name = "Alcove";
+        private const string Suffix = "";
 #endif
         private const string DataFolder = "data";
         private const string Uninstaller = "Uninstall.exe";
-        private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Name;
         private const string StartupKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string HelperStartup = "Alcove hours helper";
-        private const string HelperStopSignal = "Alcove.HoursHelper.Stop";
         private const string Aside = ".before-update";
 
-        private readonly string _folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Name);
+        private readonly string _program;
+        private readonly string _name;
+        private readonly string _folder;
 
-        private string App { get { return Path.Combine(_folder, "Alcove.exe"); } }
+        public InstalledSofaside() : this("Sofaside") { }
 
-        private static string Shortcut
+        private InstalledSofaside(string program)
+        {
+            _program = program;
+            _name = program + Suffix;
+            _folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", _name);
+        }
+
+        /// <summary>What Sofaside was called up to version 0.3.0.</summary>
+        public static InstalledSofaside Former { get { return new InstalledSofaside("Alcove"); } }
+
+        private string App { get { return Path.Combine(_folder, _program + ".exe"); } }
+
+        private string Data { get { return Path.Combine(_folder, DataFolder); } }
+
+        private string UninstallKey
+        {
+            get { return @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + _name; }
+        }
+
+        private string HelperStartup { get { return _program + " hours helper"; } }
+
+        private string Shortcut
         {
             get
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), _name + ".lnk");
             }
         }
 
         public bool IsThere { get { return File.Exists(App); } }
 
-        /// <summary>Also updates an older Alcove there. Its data stays.</summary>
+        /// <summary>Also updates an older Sofaside there. Its data stays.</summary>
         public void Install(Action<double> report)
         {
-            var countsHours = StopEverything();
+            var former = Former;
+            var replacesFormer = former.IsThere && !Directory.Exists(Data);
+            var countsHours = StopEverything() | (replacesFormer && former.StopEverything());
             var done = new List<string>();
             try
             {
@@ -132,6 +154,8 @@ namespace Alcove.Setup
                         report((double)done.Count / files.Count);
                     }
                 }
+
+                if (replacesFormer) { TakeOverLibrary(former); }
             }
             catch
             {
@@ -142,7 +166,23 @@ namespace Alcove.Setup
             done.ForEach(path => File.Delete(path + Aside));
             AddShortcut();
             Register();
-            if (countsHours) { Start("Alcove.Tracker.exe", "--data \"" + Path.Combine(_folder, DataFolder) + "\""); }
+            if (replacesFormer) { former.Remove(false); }
+            if (countsHours) { Start(_program + ".Tracker.exe", "--data \"" + Data + "\""); }
+        }
+
+        private void TakeOverLibrary(InstalledSofaside former)
+        {
+            if (!Directory.Exists(former.Data)) { return; }
+            Directory.Move(former.Data, Data);
+            foreach (var file in Directory.GetFiles(Data).Concat(
+                Directory.Exists(Data + @"\backups") ? Directory.GetFiles(Data + @"\backups") : new string[0]))
+            {
+                var name = Path.GetFileName(file);
+                if (name.StartsWith("alcove", StringComparison.Ordinal))
+                {
+                    File.Move(file, Path.Combine(Path.GetDirectoryName(file), "sofaside" + name.Substring(6)));
+                }
+            }
         }
 
         public void Remove(bool withData)
@@ -163,7 +203,7 @@ namespace Alcove.Setup
                 foreach (var file in Directory.GetFiles(_folder)) { File.Delete(file); }
                 foreach (var folder in Directory.GetDirectories(_folder))
                 {
-                    if (withData || !string.Equals(Path.GetFileName(folder), DataFolder, StringComparison.OrdinalIgnoreCase))
+                    if (withData || !string.Equals(folder, Data, StringComparison.OrdinalIgnoreCase))
                     {
                         Directory.Delete(folder, true);
                     }
@@ -175,7 +215,7 @@ namespace Alcove.Setup
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
         }
 
-        public void Open() { Start("Alcove.exe", ""); }
+        public void Open() { Start(_program + ".exe", ""); }
 
         private void Start(string program, string arguments)
         {
@@ -214,12 +254,12 @@ namespace Alcove.Setup
         /// <returns>Whether the hours helper was running.</returns>
         private bool StopEverything()
         {
-            if (Running("Alcove").Any()) { throw new SetupProblem("Alcove is open. Close it and try again."); }
-            var helpers = Running("Alcove.Tracker").ToList();
+            if (Running(_program).Any()) { throw new SetupProblem(_program + " is open. Close it and try again."); }
+            var helpers = Running(_program + ".Tracker").ToList();
             if (helpers.Count == 0) { return false; }
 
             EventWaitHandle signal;
-            if (EventWaitHandle.TryOpenExisting(HelperStopSignal, out signal))
+            if (EventWaitHandle.TryOpenExisting(_program + ".HoursHelper.Stop", out signal))
             {
                 signal.Set();
                 signal.Dispose();
@@ -227,13 +267,13 @@ namespace Alcove.Setup
 
             if (!helpers.All(helper => helper.WaitForExit(20000)))
             {
-                throw new SetupProblem("Alcove's hours helper didn't stop. Restart your PC and try again.");
+                throw new SetupProblem("The hours helper didn't stop. Restart your PC and try again.");
             }
 
             return true;
         }
 
-        /// <summary>Only the ones from this folder. Someone may have a second Alcove elsewhere.</summary>
+        /// <summary>Only the ones from this folder. Someone may have a second Sofaside elsewhere.</summary>
         private IEnumerable<Process> Running(string name)
         {
             return Process.GetProcessesByName(name).Where(process =>
@@ -264,9 +304,9 @@ namespace Alcove.Setup
         {
             using (var key = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
-                key.SetValue("DisplayName", Name);
+                key.SetValue("DisplayName", _name);
                 key.SetValue("DisplayIcon", App);
-                key.SetValue("Publisher", "Alcove");
+                key.SetValue("Publisher", "Sofaside");
                 key.SetValue("InstallLocation", _folder);
                 key.SetValue("UninstallString", "\"" + Path.Combine(_folder, Uninstaller) + "\"");
                 key.SetValue("NoModify", 1);
@@ -282,7 +322,7 @@ namespace Alcove.Setup
         private static readonly Color Bright = Color.FromArgb(243, 243, 245);
         private static readonly Color Muted = Color.FromArgb(166, 169, 179);
 
-        private readonly InstalledAlcove _place;
+        private readonly InstalledSofaside _place;
         private readonly bool _installs;
         private readonly Label _message;
         private readonly Button _button;
@@ -290,13 +330,13 @@ namespace Alcove.Setup
         private readonly Panel _done;
         private bool _isWorking;
 
-        public SetupWindow(InstalledAlcove place, bool installs)
+        public SetupWindow(InstalledSofaside place, bool installs)
         {
             _place = place;
             _installs = installs;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = installs ? "Alcove setup" : "Remove Alcove";
+            Text = installs ? "Sofaside setup" : "Remove Sofaside";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             BackColor = Page;
             ForeColor = Bright;
@@ -313,7 +353,8 @@ namespace Alcove.Setup
             });
             Controls.Add(new Label
             {
-                Text = "Alcove", Font = new Font("Segoe UI Semibold", 22), AutoSize = true, Location = new Point(108, 40),
+                Text = "Sofaside", Font = new Font("Segoe UI Semibold", 22), AutoSize = true,
+                Location = new Point(108, 40),
             });
             _message = new Label { ForeColor = Muted, Location = new Point(40, 114), Size = new Size(380, 62) };
             _withData = new CheckBox
@@ -333,7 +374,8 @@ namespace Alcove.Setup
             AcceptButton = _button;
 
             _message.Text = !installs ? "This removes the app. Your games stay installed."
-                : place.IsThere ? "This updates the Alcove on this PC. Your library and hours stay."
+                : place.IsThere ? "This updates the Sofaside on this PC. Your library and hours stay."
+                : InstalledSofaside.Former.IsThere ? "Alcove is now called Sofaside. Your library and hours move along."
                 : "All your PC games in one place. It's installed just for you and takes about 150 MB.";
             _button.Text = !installs ? "Remove" : place.IsThere ? "Update" : "Install";
         }
@@ -375,7 +417,7 @@ namespace Alcove.Setup
                 }
 
                 await Task.Run(() => _place.Remove(withData));
-                _message.Text = withData ? "Alcove is gone." : "Alcove is gone. Your library is kept, in case you "
+                _message.Text = withData ? "Sofaside is gone." : "Sofaside is gone. Your library is kept, in case you "
                     + "install it again.";
                 _withData.Visible = _button.Visible = false;
             }

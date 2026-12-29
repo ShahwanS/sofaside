@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sofaside.App/Sofaside.App.csproj" />
+    <Project Path="src/Sofaside.Core/Sofaside.Core.csproj" />
+    <Project Path="src/Sofaside.Infrastructure/Sofaside.Infrastructure.csproj" />
+    <Project Path="src/Sofaside.Stores/Sofaside.Stores.csproj" />
+    <Project Path="src/Sofaside.Tracker/Sofaside.Tracker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sofaside.App.Tests/Sofaside.App.Tests.csproj" />
+    <Project Path="tests/Sofaside.Architecture.Tests/Sofaside.Architecture.Tests.csproj" />
+    <Project Path="tests/Sofaside.Core.Tests/Sofaside.Core.Tests.csproj" />
+    <Project Path="tests/Sofaside.Infrastructure.Tests/Sofaside.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Sofaside.Screens/Sofaside.Screens.csproj" />
+    <Project Path="tests/Sofaside.Stores.Tests/Sofaside.Stores.Tests.csproj" />
+  </Folder>
+</Solution>
