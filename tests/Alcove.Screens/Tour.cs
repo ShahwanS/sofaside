@@ -33,6 +33,11 @@ internal sealed class Tour(
 {
     private static readonly TimeSpan TimeToLoad = TimeSpan.FromSeconds(2.5);
 
+    /// <summary>How many pixels each side of a point gets.</summary>
+    public int Sharpness { get; init; } = 1;
+
+    public Task RunShopWindowAsync() => ShopWindow.RunAsync(shell, services, Capture);
+
     public async Task RunAsync()
     {
         await Capture("home");
@@ -245,7 +250,9 @@ internal sealed class Tour(
         await Task.Delay(TimeToLoad);
         var root = (FrameworkElement)window.Content;
         var size = root.LayoutTransform.TransformBounds(new Rect(root.RenderSize)).Size;
-        var picture = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
+        var picture = new RenderTargetBitmap(
+            (int)size.Width * Sharpness, (int)size.Height * Sharpness, 96 * Sharpness, 96 * Sharpness,
+            PixelFormats.Pbgra32);
         var visual = new DrawingVisual();
         using (var context = visual.RenderOpen())
         {

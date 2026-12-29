@@ -14,6 +14,7 @@ namespace Alcove.Screens;
 /// Usage: Alcove.Screens --data (folder) --out (folder) [--width 1440] [--height 900] [--games "Name;Name"]
 /// With an empty data folder it shows the first start instead.
 /// With --couch it only looks at couch mode, with --menus at the small menus, and with --list at the library's list.
+/// With --shop-window it takes sharp pictures of a made-up library for the download page. Needs an empty folder.
 /// With --full-screen it also tries a trailer on the whole screen, which is visible for two seconds.
 /// </summary>
 internal static class Program
@@ -30,8 +31,21 @@ internal static class Program
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = theme });
 
         var clock = Stopwatch.StartNew();
-        using var services = new AppServices(folders);
+        var isForPage = args.Contains("--shop-window");
+        using var services = isForPage
+            ? new AppServices(folders) { InstalledPrograms = () => [] }
+            : new AppServices(folders);
         Picture.Loader = services.Pictures;
+        if (isForPage)
+        {
+            services.ChangeSettings(settings => settings with
+            {
+                NeedsWelcome = false,
+                SeenVersion = "99.0",
+                LookUpGamesOnline = true,
+            });
+        }
+
         var shell = new ShellViewModel(services);
         var window = new ShellWindow(shell, services)
         {
@@ -47,13 +61,17 @@ internal static class Program
         window.ContentRendered += (_, _) => Console.WriteLine($"First picture after {clock.ElapsedMilliseconds} ms");
 
         var games = (Option(args, "--games") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-        var tour = new Tour(window, shell, services, output, games, args.Contains("--full-screen"));
+        var tour = new Tour(window, shell, services, output, games, args.Contains("--full-screen"))
+        {
+            Sharpness = isForPage ? 2 : 1,
+        };
         var exitCode = 0;
         window.Loaded += async (_, _) =>
         {
             try
             {
-                await (services.Settings.NeedsWelcome ? tour.RunFirstStartAsync()
+                await (isForPage ? tour.RunShopWindowAsync()
+                    : services.Settings.NeedsWelcome ? tour.RunFirstStartAsync()
                     : args.Contains("--menus") ? tour.RunMenusAsync()
                     : args.Contains("--list") ? tour.RunListAsync()
                     : args.Contains("--couch") ? tour.RunCouchAsync()
