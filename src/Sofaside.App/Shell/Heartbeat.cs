@@ -48,6 +48,7 @@ internal sealed class Heartbeat : IDisposable
             await _shell.RefreshLibraryAsync(_untilClosed);
             await Task.Run(() => _services.Backups.KeepDaily(DateOnly.FromDateTime(DateTime.Now)), _untilClosed);
             await Task.Run(() => _services.SmallPictures.TidyUp(), _untilClosed);
+            await _services.Versions.LookAsync(_services, _untilClosed);
         }
         catch (OperationCanceledException)
         {
@@ -72,6 +73,7 @@ internal sealed class Heartbeat : IDisposable
         if (wasAway)
         {
             LookForUpdate();
+            _ = _services.Versions.LookAsync(_services, _untilClosed);
         }
 
         _timer.IsEnabled = IsNeeded;

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http;
 using Microsoft.Data.Sqlite;
 using Sofaside.App.Playing;
 using Sofaside.App.Startup;
@@ -74,7 +75,8 @@ public sealed class StoreReadingTests : IDisposable
     [Fact]
     public void A_game_that_two_stores_report_stays_with_the_first()
     {
-        var stores = KnownStores.Create(new SteamStore(null));
+        using var http = new HttpClient();
+        var stores = KnownStores.Create(new SteamStore(null), new NewerVersions(http));
         var steam = Result(StoreId.Steam, Installed("Jedi", @"E:\Steam\Jedi"));
         var ea = Result(StoreId.Ea, Installed("Jedi", @"e:\steam\jedi\"), Installed("Dead Space", @"E:\EA\Dead Space"));
 

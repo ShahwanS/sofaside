@@ -28,6 +28,7 @@ Every request also shows the receiver your IP address, as any website sees it.
 | Steam | Descriptions, pictures, trailers, free games | Game names or numbers, your country |
 | Steam | Your wishlist | Your Steam ID, your country |
 | GOG | Descriptions, pictures, free games | Game names or numbers, your country |
+| GOG | Whether your GOG games need an update, a few times a day | Game numbers |
 | Microsoft | Descriptions and pictures | Game names or numbers |
 | Epic | Free games | Your country |
 | GamerPower | Free games in other shops | Nothing about you |
@@ -38,6 +39,7 @@ Pictures come from the stores' own picture servers. Sofaside also asks GitHub wh
 **When you sign in to a store.** This is optional. You sign in on the store's own page, and Sofaside never sees your
 password. It keeps the key the store hands out, and uses it to ask that store which games you own and, for GOG, how long
 you played and for the games you install. This goes on until you sign out, also when *Look games up online* is off.
+While that is on, Sofaside also asks Epic for the newest version of each game, to tell which of yours need an update.
 
 **When you open something.** Links open in your browser, and games open in their stores. From there on, those apply
 their own rules.

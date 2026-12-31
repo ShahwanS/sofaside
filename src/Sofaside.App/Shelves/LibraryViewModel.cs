@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sofaside.App.Controls;
+using Sofaside.App.Playing;
 using Sofaside.App.Startup;
 using Sofaside.Core.Games;
 using Sofaside.Core.Ordering;
@@ -209,8 +210,10 @@ internal sealed partial class LibraryViewModel : PageViewModel
             _services.Library.SetGameOrder(store, games.Select(card => card.Game.Id).ToList());
     }
 
-    private static string NoteFor(LibraryEntry entry, LibrarySort sort) => entry switch
+    private string NoteFor(LibraryEntry entry, LibrarySort sort) => entry switch
     {
+        _ when _services.Launcher.StateOf(entry.Game) == PlayState.Playing => "Playing now",
+        _ when _services.Launcher.NeedsUpdate(entry.Game) => "Update needed",
         _ when sort == LibrarySort.Recent => Wording.LastPlayed(entry, DateTimeOffset.Now),
         { IsStarted: false, Game.IsInstalled: false } => "Not installed",
         _ => Wording.PlayTime(entry),

@@ -1,3 +1,4 @@
+using Sofaside.App.Playing;
 using Sofaside.Core.Stores;
 using Sofaside.Infrastructure.Database;
 using Sofaside.Stores.Amazon;
@@ -23,11 +24,13 @@ internal static class KnownStores
     /// <returns>
     /// Shops first, publishers' own launchers after them. When both report the same game, the first one keeps it.
     /// </returns>
-    public static IReadOnlyList<IGameStore> Create(SteamStore steam) =>
+    /// <param name="steam">Made elsewhere, because the Steam account uses it too.</param>
+    /// <param name="versions">What the stores said about newer versions.</param>
+    public static IReadOnlyList<IGameStore> Create(SteamStore steam, NewerVersions versions) =>
     [
         steam,
-        new EpicStore(EpicStore.DefaultDataFolder),
-        new GogStore(GogStore.ReadRegistry),
+        new EpicStore(EpicStore.DefaultDataFolder, versions.Epic),
+        new GogStore(GogStore.ReadRegistry, versions.Gog),
         new XboxStore(WindowsPackage.ReadAll),
         new AmazonStore(AmazonStore.DefaultDatabasePath, OtherDatabase.Read),
         new ItchStore(ItchStore.DefaultDatabasePath, OtherDatabase.Read),

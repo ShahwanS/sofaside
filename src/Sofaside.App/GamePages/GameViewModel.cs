@@ -71,6 +71,7 @@ internal sealed partial class GameViewModel : PageViewModel
         Details.Released?.Year.ToString(CultureInfo.InvariantCulture),
         Details.Developers.FirstOrDefault(),
         Details.CriticScore is { } score ? $"{score} from critics" : null,
+        _services.Launcher.NeedsUpdate(_entry.Game) ? "Update needed" : null,
     }.OfType<string>());
 
     public string? MadeBy => Join(Details.Developers);
@@ -142,6 +143,7 @@ internal sealed partial class GameViewModel : PageViewModel
         OnPropertyChanged(nameof(Played));
         OnPropertyChanged(nameof(PlayedLabel));
         OnPropertyChanged(nameof(LastPlayed));
+        OnPropertyChanged(nameof(Facts));
         OnPropertyChanged(nameof(Collections));
     }
 

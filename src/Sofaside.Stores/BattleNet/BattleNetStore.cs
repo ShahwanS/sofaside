@@ -6,7 +6,10 @@ using Sofaside.Stores.Reading;
 namespace Sofaside.Stores.BattleNet;
 
 /// <summary>Finds Battle.net games by their entries in Windows' uninstall list.</summary>
-public sealed partial class BattleNetStore(Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+/// <param name="readPrograms">Reads that list.</param>
+/// <param name="stateFile">Where Battle.net keeps the state of its games. The usual place when null.</param>
+public sealed partial class BattleNetStore(
+    Func<IReadOnlyList<RegistryRecord>> readPrograms, string? stateFile = null) : IGameStore, IReportsInstalls
 {
     private const string LauncherCode = "battle.net";
 
@@ -27,6 +30,26 @@ public sealed partial class BattleNetStore(Func<IReadOnlyList<RegistryRecord>> r
                 InstallFolder = program.Record["InstallLocation"],
             })
             .ToList());
+
+    public IReadOnlyList<InstallProgress> FindInstalls()
+    {
+        var file = stateFile ?? BattleNetStates.DefaultFile;
+        try
+        {
+            return !File.Exists(file)
+                ? []
+                : BattleNetStates.FindOutdated(File.ReadAllBytes(file))
+                    .Select(BattleNetProducts.FindLaunchCode)
+                    .OfType<string>()
+                    .Select(game => new InstallProgress(game, null, IsPaused: false, InstallKind.UpdateNeeded))
+                    .ToList();
+        }
+        catch (InvalidDataException)
+        {
+            // Battle.net changed its file. Saying nothing is better than guessing.
+            return [];
+        }
+    }
 
     public LaunchTarget? GetLaunchTarget(Game game) =>
         FindLauncher() is { } launcher ? new LaunchTarget(launcher, $"--exec=\"launch {game.StoreGameId}\"") : null;

@@ -1,12 +1,14 @@
 using System.Text;
 using Sofaside.Core.Stores;
 using Sofaside.Stores.Epic;
+using Sofaside.Stores.Reading;
 
 namespace Sofaside.Stores.Tests;
 
 public sealed class EpicStoreTests : IDisposable
 {
     private readonly TemporaryFolder _data = new();
+    private readonly PublishedVersions _versions = new();
 
     public void Dispose() => _data.Dispose();
 
@@ -64,15 +66,33 @@ public sealed class EpicStoreTests : IDisposable
 
     [Fact]
     public void Reports_nothing_when_the_launcher_is_missing() =>
-        Assert.Null(new EpicStore(Path.Combine(_data.Path, "nowhere")).Scan(CancellationToken.None));
+        Assert.Null(new EpicStore(Path.Combine(_data.Path, "nowhere"), _versions).Scan(CancellationToken.None));
+
+    [Fact]
+    public void An_update_is_needed_only_when_epic_has_another_version()
+    {
+        WriteManifest("Calluna", "Calluna", "Control");
+        WriteManifest("Fortnite", "Fortnite", "Fortnite");
+        var store = new EpicStore(_data.Path, _versions);
+        Assert.Empty(store.FindInstalls());
+
+        _versions.Set("Fortnite", installed => installed != "1.0");
+        Assert.Empty(store.FindInstalls());
+
+        _versions.Set("Calluna", installed => installed != "1.1");
+        Assert.Equal(
+            new InstallProgress("Calluna", null, IsPaused: false, InstallKind.UpdateNeeded),
+            Assert.Single(store.FindInstalls()));
+    }
 
     private void WriteManifest(string id, string mainGame, string name) => _data.Write($"Manifests/{id}.item", $$"""
         { "AppName": "{{id}}", "MainGameAppName": "{{mainGame}}", "DisplayName": "{{name}}",
-          "InstallLocation": "E:\\Games\\{{id}}", "bIsIncompleteInstall": false }
+          "InstallLocation": "E:\\Games\\{{id}}", "bIsIncompleteInstall": false,
+          "AppVersionString": "1.0" }
         """);
 
     private void WriteCatalogue(string json) =>
         _data.Write("Catalog/catcache.bin", Convert.ToBase64String(Encoding.UTF8.GetBytes(json)));
 
-    private StoreScan Scan() => new EpicStore(_data.Path).Scan(CancellationToken.None)!;
+    private StoreScan Scan() => new EpicStore(_data.Path, _versions).Scan(CancellationToken.None)!;
 }

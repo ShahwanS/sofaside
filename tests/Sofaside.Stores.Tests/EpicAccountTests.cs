@@ -1,6 +1,7 @@
 using System.Net;
 using Sofaside.Core.Stores;
 using Sofaside.Stores.Epic;
+using Sofaside.Stores.Reading;
 
 namespace Sofaside.Stores.Tests;
 
@@ -54,6 +55,22 @@ public sealed class EpicAccountTests : IDisposable
         Assert.Equal(new StoreSession("me", "Sam", "a", "r", session.ExpiresAt), session);
         Assert.True(session.ExpiresAt > DateTimeOffset.Now.AddHours(1));
         Assert.Contains("code=abc", _epic.Asked.Single().Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Knows_the_newest_version_of_each_game()
+    {
+        _epic.On("https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public/assets/Windows", """
+            [{ "appName": "Calluna", "buildVersion": "1.1", "labelName": "Live-Windows" }, { "appName": "Broken" }]
+            """);
+        var versions = new PublishedVersions();
+
+        await _account.FindVersionsAsync(Session, versions, CancellationToken.None);
+
+        Assert.True(versions.IsOld("Calluna", "1.0"));
+        Assert.False(versions.IsOld("Calluna", "1.1"));
+        Assert.False(versions.IsOld("Broken", "1.0"));
+        Assert.Equal("access", _epic.Asked.Single().Token);
     }
 
     [Fact]

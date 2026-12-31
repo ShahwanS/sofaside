@@ -7,7 +7,10 @@ using Sofaside.Stores.Reading;
 namespace Sofaside.Stores.Gog;
 
 /// <summary>Reads the registry entries every GOG installer writes. GOG games start directly, without Galaxy.</summary>
-public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames) : IGameStore
+/// <param name="readGames">Reads those entries.</param>
+/// <param name="versions">What GOG said about newer versions.</param>
+public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames, PublishedVersions versions)
+    : IGameStore, IReportsInstalls
 {
     public StoreId Id => StoreId.Gog;
 
@@ -15,6 +18,10 @@ public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames) : IG
 
     public static IReadOnlyList<RegistryRecord> ReadRegistry() =>
         RegistryRecord.ReadChildren(@"SOFTWARE\GOG.com\Games");
+
+    /// <summary>Without Galaxy nothing updates these games, so there is no use in asking for newer versions.</summary>
+    public static bool HasGalaxy =>
+        RegistryRecord.ReadChildren(@"SOFTWARE\GOG.com\GalaxyClient").Any(record => record.Name == "paths");
 
     public StoreScan? Scan(CancellationToken cancellation) => new(
         Id,
@@ -30,15 +37,40 @@ public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames) : IG
             })
             .ToList());
 
+    public IReadOnlyList<InstallProgress> FindInstalls() =>
+        versions.IsEmpty ? [] : readGames().Select(FindUpdate).OfType<InstallProgress>().ToList();
+
     public LaunchTarget? GetLaunchTarget(Game game) =>
         FindPrimaryTask(game) ?? OpenInGalaxy(game);
 
     public LaunchTarget? GetInstallTarget(Game game) => OpenInGalaxy(game);
 
+    private InstallProgress? FindUpdate(RegistryRecord record)
+    {
+        var id = record["gameID"] ?? record.Name;
+        if (record["path"] is not { } folder || OpenInfo(folder, id) is not { } document)
+        {
+            return null;
+        }
+
+        using (document)
+        {
+            return versions.IsOld(id, document.RootElement.Text("buildId"))
+                ? new InstallProgress(id, null, IsPaused: false, InstallKind.UpdateNeeded)
+                : null;
+        }
+    }
+
+    /// <summary>GOG describes each game in a small file next to it.</summary>
+    private static JsonDocument? OpenInfo(string folder, string id)
+    {
+        var path = Path.Combine(folder, $"goggame-{id}.info");
+        return File.Exists(path) ? JsonDocument.Parse(File.ReadAllText(path)) : null;
+    }
+
     private static LaunchTarget OpenInGalaxy(Game game) =>
         LaunchTarget.Link("goggalaxy://openGameView/", game.StoreGameId);
 
-    /// <summary>GOG describes how to start each game in a small file next to it.</summary>
     private static LaunchTarget? FindPrimaryTask(Game game)
     {
         if (game.InstallFolder is not { } folder)
@@ -46,13 +78,12 @@ public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames) : IG
             return null;
         }
 
-        var path = Path.Combine(folder, $"goggame-{game.StoreGameId}.info");
-        if (!File.Exists(path))
+        using var document = OpenInfo(folder, game.StoreGameId);
+        if (document is null)
         {
             return null;
         }
 
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
         var task = document.RootElement.Items("playTasks").FirstOrDefault(task => task.Flag("isPrimary"));
         if (task.ValueKind != JsonValueKind.Object || task.Text("path") is not { } relative)
         {

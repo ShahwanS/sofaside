@@ -73,7 +73,8 @@ internal sealed class AppServices : IDisposable
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
         SmallPictures = new SmallPictures(folders.SmallArtwork, Log);
         Pictures = new PictureLoader(PictureFiles, SmallPictures, () => Settings.LookUpGamesOnline, Log);
-        Stores = KnownStores.Create(_steam);
+        Versions = new NewerVersions(_http);
+        Stores = KnownStores.Create(_steam, Versions);
         _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
         GogCatalog = new GogCatalog(_http, Path.Combine(folders.Catalogue, "gog-names"));
         Microsoft = new MicrosoftCatalog(_http, Path.Combine(folders.Catalogue, "microsoft"));
@@ -90,14 +91,15 @@ internal sealed class AppServices : IDisposable
             RunInstaller = InstallerProgram.RunAsync,
         };
         Installs = new InstallWatcher([.. Stores.OfType<IReportsInstalls>(), OwnInstalls]);
+        var playing = new PlayingGames(Library, () => RunningPrograms());
         Launcher = new GameLauncher(
             Stores,
             Library,
-            new PlayingGames(Library, () => RunningPrograms()),
+            playing,
             new StartingGames(TimeProvider.System),
+            new GameEnder(playing, Log),
             Installs,
             OwnInstalls,
-            new GameEnder(playing, Log),
             Log);
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);
@@ -121,6 +123,7 @@ internal sealed class AppServices : IDisposable
     public Library Library { get; }
     public PictureFiles PictureFiles { get; }
     public SmallPictures SmallPictures { get; }
+    public NewerVersions Versions { get; }
     public GogCatalog GogCatalog { get; }
     public MicrosoftCatalog Microsoft { get; }
     public PictureLoader Pictures { get; }

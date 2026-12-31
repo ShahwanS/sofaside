@@ -26,6 +26,8 @@ public sealed partial class EpicAccount(HttpClient http, string cacheFolder) : I
     private const string LibraryAddress = "https://library-service.live.use1a.on.epicgames.com/library/api/public/";
     private const string CatalogueAddress =
         "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace/";
+    private const string VersionsAddress =
+        "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public/assets/Windows?label=Live";
     private const string LastPage = "https://www.epicgames.com/id/api/redirect";
 
     /// <summary>Far more than anyone has. Only there so a strange answer can't keep Sofaside asking forever.</summary>
@@ -70,6 +72,20 @@ public sealed partial class EpicAccount(HttpClient http, string cacheFolder) : I
                 Played = hours.TryGetValue(game.StoreGameId, out var time) ? time : null,
             })
             .ToList();
+    }
+
+    /// <summary>Asks which version of each game the launcher would install now.</summary>
+    public async Task FindVersionsAsync(
+        StoreSession session, PublishedVersions versions, CancellationToken cancellation)
+    {
+        var answer = await http.GetAsync(VersionsAddress, session, cancellation).ConfigureAwait(false);
+        foreach (var asset in answer.EnumerateArray())
+        {
+            if (asset.Text("appName") is { } game && asset.Text("buildVersion") is { } newest)
+            {
+                versions.Set(game, installed => installed != newest);
+            }
+        }
     }
 
     [GeneratedRegex("""authorizationCode"\s*:\s*"([0-9a-zA-Z]+)""")]
