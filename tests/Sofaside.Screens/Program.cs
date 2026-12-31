@@ -14,6 +14,7 @@ namespace Sofaside.Screens;
 /// Usage: Sofaside.Screens --data (folder) --out (folder) [--width 1440] [--height 900] [--games "Name;Name"]
 /// With an empty data folder it shows the first start instead.
 /// With --trailer it only plays a trailer of each game it was given.
+/// With --choices it starts minimised, like with Windows, and looks at the switches for that.
 /// With --facts it looks at what is said about each game it was given, and scans for games again.
 /// With --playing it plays a small program and ends it.
 /// With --speed it measures how smoothly couch mode moves.
@@ -38,7 +39,7 @@ internal static class Program
         var isForPage = args.Contains("--shop-window");
         using var services = isForPage
             ? new AppServices(folders) { InstalledPrograms = () => [] }
-            : new AppServices(folders);
+            : new AppServices(folders) { Choices = ChoicesCheck.Choices };
         Picture.Loader = services.Pictures;
         if (isForPage)
         {
@@ -80,6 +81,7 @@ internal static class Program
                     : args.Contains("--menus") ? tour.RunMenusAsync()
                     : args.Contains("--list") ? tour.RunListAsync()
                     : args.Contains("--trailer") ? tour.RunTrailersAsync()
+                    : args.Contains("--choices") ? tour.RunChoicesAsync()
                     : args.Contains("--facts") ? tour.RunFactsAsync()
                     : args.Contains("--playing") ? tour.RunPlayingAsync()
                     : args.Contains("--speed") ? SpeedCheck.RunAsync(window, shell, window.Input, services)
@@ -94,7 +96,15 @@ internal static class Program
 
             app.Shutdown();
         };
-        window.Show();
+        if (args.Contains("--choices"))
+        {
+            window.ShowMinimised();
+        }
+        else
+        {
+            window.Show();
+        }
+
         app.Run();
         return exitCode;
     }

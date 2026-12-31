@@ -136,7 +136,7 @@ internal sealed partial class ShellWindow : Window
         base.OnClosing(e);
         _heartbeat.Dispose();
         Input.Dispose();
-        if ((CouchMode.Before ?? this.ReadPlacement()) is { } placement)
+        if (WindowState != WindowState.Minimized && (CouchMode.Before ?? this.ReadPlacement()) is { } placement)
         {
             _services.ChangeSettings(settings => settings with { Window = placement });
         }

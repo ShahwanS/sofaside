@@ -51,9 +51,17 @@ internal sealed record UpdateHandover(string Folder, string Data, int OldProcess
             }
 
             countedHours = helper.Stop(Patience);
-            FileReplacement.Run(AppContext.BaseDirectory, Folder);
+            if (FolderAccess.CanWrite(Folder))
+            {
+                FileReplacement.Run(AppContext.BaseDirectory, Folder);
+            }
+            else
+            {
+                new AdministratorStep(Folder).Ask();
+            }
         }
-        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or TimeoutException)
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or TimeoutException
+            or Win32Exception)
         {
             log.Write("Couldn't install the new version", problem);
         }

@@ -101,7 +101,7 @@ internal sealed class AppServices : IDisposable
         Updater = new LibraryUpdater(this);
         Scan = new ScanViewModel(this);
         Updates = new AppUpdates(new UpdateSource(_http), new UpdateFolder(folders.Updates, _http), Log);
-        Update = new UpdateViewModel(Updates, Restart);
+        Update = new UpdateViewModel(Updates, () => Choices, Restart);
     }
 
     public event EventHandler? SettingsChanged;
@@ -155,6 +155,9 @@ internal sealed class AppServices : IDisposable
 
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }
+
+    /// <summary>Null in most tests, which must not change anything in Windows.</summary>
+    public SetupChoices? Choices { get; init; }
 
     /// <summary>Null in tests, which must not add anything to the Start menu.</summary>
     public StartMenuShortcut? StartMenu { get; init; }

@@ -130,10 +130,10 @@
               <ProgressBar Value="{Binding Progress, Mode=OneWay}" Style="{StaticResource ProgressLine}"
                            Margin="0,5,0,0" AutomationProperties.Name="Getting the new version" />
             </StackPanel>
-            <Button DataContext="{Binding Update}" Content="Restart to update" Command="{Binding PressCommand}"
+            <Button DataContext="{Binding Update}" Content="{Binding Action}" Command="{Binding PressCommand}"
                     Style="{StaticResource Chip}" Margin="0,0,16,0" VerticalAlignment="Center"
                     ToolTip="{Binding Status}"
-                    Visibility="{Binding IsReady, Converter={StaticResource VisibleWhenTrue}}" />
+                    Visibility="{Binding IsWaiting, Converter={StaticResource VisibleWhenTrue}}" />
             <Border Background="{StaticResource Field}" CornerRadius="8" Padding="12,0,4,0" Height="36">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0" />

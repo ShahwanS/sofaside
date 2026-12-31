@@ -117,6 +117,8 @@ internal sealed class Tour(
 
     public Task RunFactsAsync() => FactsCheck.RunAsync(shell, services, games, Scroll, Capture);
 
+    public Task RunChoicesAsync() => ChoicesCheck.RunAsync(window, shell, services, Capture);
+
     public Task RunPlayingAsync() => PlayingCheck.RunAsync(window, shell, services, output, Capture);
 
     public Task RunListAsync() => ListCheck.RunAsync(window, shell, Capture);

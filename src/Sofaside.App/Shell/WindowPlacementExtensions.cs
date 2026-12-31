@@ -12,6 +12,22 @@ internal static class WindowPlacementExtensions
                 bounds.X, bounds.Y, bounds.Width, bounds.Height, window.WindowState == WindowState.Maximized)
             : null;
 
+    /// <summary>Shows it only in the taskbar. From there it opens at its usual size.</summary>
+    public static void ShowMinimised(this Window window)
+    {
+        var usual = window.WindowState;
+        window.ShowActivated = false;
+        window.WindowState = WindowState.Minimized;
+        window.Show();
+        window.StateChanged += OpenAsUsual;
+
+        void OpenAsUsual(object? sender, EventArgs e)
+        {
+            window.StateChanged -= OpenAsUsual;
+            window.WindowState = usual;
+        }
+    }
+
     /// <summary>The usual size is too large for a small laptop.</summary>
     public static void FitOnScreen(this Window window)
     {

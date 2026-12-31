@@ -20,6 +20,12 @@
                                  CommandParameter="{x:Static core:WhenGameStarts.Close}" />
         </StackPanel>
       </HeaderedContentControl>
+      <HeaderedContentControl Header="Start with Windows" Style="{StaticResource Setting}"
+                              Visibility="{Binding CanStartWithWindows, Converter={StaticResource VisibleWhenTrue}}"
+                              Tag="Sofaside waits in the taskbar after you sign in.">
+        <CheckBox IsChecked="{Binding StartsWithWindows}" Style="{StaticResource Switch}"
+                  AutomationProperties.Name="Start with Windows" />
+      </HeaderedContentControl>
       <HeaderedContentControl Header="Count hours in the background" Style="{StaticResource Setting}"
                               Tag="A small helper starts with Windows and counts even when Sofaside is closed.">
         <CheckBox IsChecked="{Binding CountHours}" Style="{StaticResource Switch}"

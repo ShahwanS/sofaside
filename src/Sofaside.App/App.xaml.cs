@@ -21,6 +21,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (AdministratorStep.From(e.Args) is { } step)
+        {
+            Shutdown(step.Run());
+            return;
+        }
+
         if (UpdateHandover.From(e.Args) is { } handover)
         {
             handover.Finish();
@@ -51,6 +57,7 @@ public partial class App : Application
         {
             HoursHelper = new HoursHelper(AppContext.BaseDirectory, folders),
             StartMenu = new StartMenuShortcut(StartMenuShortcut.DefaultFolder, Environment.ProcessPath!),
+            Choices = new SetupChoices(Environment.ProcessPath!),
             UpdatesItself = true,
         };
         TaskScheduler.UnobservedTaskException += (_, problem) =>
@@ -63,7 +70,15 @@ public partial class App : Application
             Shortcuts = new TaskbarShortcuts(Environment.ProcessPath!, options),
         };
         var window = new ShellWindow(shell, _services);
-        window.Show();
+        if (e.Args.Contains(SetupChoices.MinimisedOption))
+        {
+            window.ShowMinimised();
+        }
+        else
+        {
+            window.Show();
+        }
+
         shell.Start(StartRequest.From(e.Args));
         _ = _instance.ListenAsync(arguments =>
         {
@@ -92,7 +107,9 @@ public partial class App : Application
         _instance = null;
         if (_services?.Updates.InstallAfterClosing(_services.Folders, opensAgain: true) != true)
         {
-            Process.Start(Environment.ProcessPath!, arguments).Dispose();
+            Process.Start(
+                Environment.ProcessPath!,
+                arguments.Where(argument => argument != SetupChoices.MinimisedOption)).Dispose();
         }
 
         Shutdown();

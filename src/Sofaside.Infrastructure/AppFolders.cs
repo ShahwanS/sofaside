@@ -15,19 +15,9 @@ public sealed record AppFolders(string Data)
     internal static string NextTo(string programFolder)
     {
         var folder = Path.Combine(programFolder, "data");
-        try
-        {
-            Directory.CreateDirectory(folder);
-            using var probe = new FileStream(
-                Path.Combine(folder, ".write-test"), FileMode.Create, FileAccess.Write, FileShare.None, 1,
-                FileOptions.DeleteOnClose);
-            return folder;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sofaside");
-        }
+        return !FolderAccess.IsForEveryone(programFolder) && FolderAccess.CanWrite(folder)
+            ? folder
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sofaside");
     }
 
     public string Database => Path.Combine(Data, "sofaside.db");

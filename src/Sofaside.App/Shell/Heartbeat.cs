@@ -150,9 +150,10 @@ internal sealed class Heartbeat : IDisposable
 
     private void LookForUpdate()
     {
-        if (_services.UpdatesItself && _services.Settings.LookUpGamesOnline && _services.Updates.IsDue)
+        var mayLook = _services.Settings.LookUpGamesOnline || _services.Update.IsAutomatic;
+        if (_services.UpdatesItself && mayLook && _services.Updates.IsDue)
         {
-            _ = _services.Updates.LookAsync(_untilClosed);
+            _ = _services.Updates.LookAsync(_services.Update.IsAutomatic, _untilClosed);
         }
     }
 }

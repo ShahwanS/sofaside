@@ -61,6 +61,15 @@ internal sealed partial class SettingsViewModel : PageViewModel
         set => _services.ChangeSettings(settings => settings with { CountHoursInBackground = value });
     }
 
+    /// <summary>False where Sofaside mustn't change anything in Windows.</summary>
+    public bool CanStartWithWindows => _services.Choices is not null;
+
+    public bool StartsWithWindows
+    {
+        get => _services.Choices?.StartsWithWindows == true;
+        set => _services.Choices?.StartsWithWindows = value;
+    }
+
     public bool LookUpOnline
     {
         get => _services.Settings.LookUpGamesOnline;

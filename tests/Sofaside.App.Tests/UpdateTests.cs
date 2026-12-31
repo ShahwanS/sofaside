@@ -18,23 +18,50 @@ public sealed class UpdateTests : IDisposable
     public void Dispose() => _app.Dispose();
 
     [Fact]
-    public async Task Gets_a_new_version_and_waits_for_a_restart()
+    public async Task Gets_a_new_version_only_when_asked_and_waits_for_a_restart()
     {
         using var http = new HttpClient(new FakeGitHub(Pack()));
         var updates = Updates(http);
         var restarts = 0;
-        var shown = new UpdateViewModel(updates, () => restarts++);
+        var shown = new UpdateViewModel(updates, () => null, () => restarts++);
         var states = new List<UpdateState>();
         updates.Changed += (_, _) => states.Add(updates.State);
 
         await shown.PressCommand.ExecuteAsync(null);
+        Assert.Equal([UpdateState.Available], states);
+        Assert.Equal("Update", shown.Action);
+        await shown.PressCommand.ExecuteAsync(null);
 
-        Assert.Equal([UpdateState.Downloading, UpdateState.Ready], states.Distinct());
-        Assert.True(shown.IsReady);
-        Assert.Equal("Restart now", shown.Action);
+        Assert.Equal([UpdateState.Available, UpdateState.Downloading, UpdateState.Ready], states.Distinct());
+        Assert.True(shown.IsWaiting);
+        Assert.Equal("Restart to update", shown.Action);
         Assert.False(updates.IsDue);
         await shown.PressCommand.ExecuteAsync(null);
         Assert.Equal(1, restarts);
+    }
+
+    [Fact]
+    public async Task Gets_it_by_itself_when_the_user_switched_that_on()
+    {
+        using var choices = new TemporaryChoices();
+        using var http = new HttpClient(new FakeGitHub(Pack()));
+        var updates = Updates(http);
+        var shown = new UpdateViewModel(updates, () => choices.Choices, () => { });
+        await updates.LookAsync(shown.IsAutomatic, CancellationToken.None);
+        Assert.Equal(UpdateState.Available, updates.State);
+        var ready = new TaskCompletionSource();
+        updates.Changed += (_, _) =>
+        {
+            if (updates.State == UpdateState.Ready)
+            {
+                ready.TrySetResult();
+            }
+        };
+
+        shown.IsAutomatic = true;
+
+        await ready.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(choices.Choices.UpdatesAutomatically);
     }
 
     [Fact]
@@ -43,7 +70,7 @@ public sealed class UpdateTests : IDisposable
         using var http = new HttpClient(new FakeGitHub(null));
         var updates = Updates(http);
 
-        await updates.LookAsync(CancellationToken.None);
+        await updates.LookAsync(downloads: true, CancellationToken.None);
 
         Assert.Equal(UpdateState.Failed, updates.State);
         Assert.False(updates.InstallAfterClosing(_app.Services.Folders, opensAgain: true));
@@ -57,6 +84,7 @@ public sealed class UpdateTests : IDisposable
     {
         var handover = UpdateHandover.From(arguments.Split('|'));
 
+        Assert.Null(AdministratorStep.From(arguments.Split('|')));
         Assert.Equal(expected ? new UpdateHandover(@"C:\Games\Sofaside\", @"D:\data", 42, true) : null, handover);
     }
 
