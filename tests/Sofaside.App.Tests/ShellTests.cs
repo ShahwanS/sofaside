@@ -6,7 +6,6 @@ using Sofaside.App.Shell;
 using Sofaside.App.Shelves;
 using Sofaside.Core.Games;
 using Sofaside.Core.Hours;
-
 using Sofaside.Infrastructure.Processes;
 
 namespace Sofaside.App.Tests;

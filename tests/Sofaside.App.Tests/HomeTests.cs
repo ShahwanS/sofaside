@@ -3,7 +3,6 @@ using Sofaside.App.Home;
 using Sofaside.App.Playing;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
-
 using Sofaside.Infrastructure.Processes;
 
 namespace Sofaside.App.Tests;
