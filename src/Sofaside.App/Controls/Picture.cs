@@ -34,6 +34,7 @@ internal sealed class Picture : FrameworkElement
 
     private SmoothScrollViewer? _page;
     private BitmapSource? _bitmap;
+    private Action? _stopLoading;
     private bool _isWanted;
 
     public Picture()
@@ -85,6 +86,9 @@ internal sealed class Picture : FrameworkElement
         get => (double)GetValue(GrowsToProperty);
         set => SetValue(GrowsToProperty, value);
     }
+
+    /// <summary>Skips the fade for a picture that is still in memory, so scrolling back shows no blinking.</summary>
+    public bool AppearsAtOnce { get; set; } = true;
 
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -160,7 +164,9 @@ internal sealed class Picture : FrameworkElement
         else if (distance <= 1 && !_isWanted)
         {
             _isWanted = true;
-            _ = LoadAsync(Sources);
+            var loading = new CancellationTokenSource();
+            _stopLoading = loading.Cancel;
+            _ = LoadAsync(Sources, loading.Token);
         }
     }
 
@@ -176,23 +182,19 @@ internal sealed class Picture : FrameworkElement
         return pixelsAway / _page.ActualHeight;
     }
 
-    private async Task LoadAsync(IReadOnlyList<string?>? wanted)
+    private async Task LoadAsync(IReadOnlyList<string?>? wanted, CancellationToken cancellation)
     {
         if (Loader is null || wanted is null)
         {
             return;
         }
 
-        var bitmap = await Loader.LoadAsync(wanted, WidthInPixels());
-        if (!_isWanted || !ReferenceEquals(wanted, Sources))
+        var loading = Loader.LoadAsync(wanted, WidthInPixels(), Fit == PictureFit.Logo, cancellation);
+        var isAtHand = loading.IsCompleted;
+        var bitmap = await loading;
+        if (cancellation.IsCancellationRequested)
         {
             return;
-        }
-
-        if (bitmap is not null && Fit == PictureFit.Logo)
-        {
-            bitmap = PictureTools.TrimEmptyBorder(bitmap);
-            bitmap = PictureTools.IsBanner(bitmap) ? null : bitmap;
         }
 
         if (bitmap is not null)
@@ -200,14 +202,14 @@ internal sealed class Picture : FrameworkElement
             _bitmap = bitmap;
             IsShowing = true;
             InvalidateVisual();
-            this.FadeIn(FadeMilliseconds);
+            this.FadeIn(isAtHand && AppearsAtOnce ? 0 : FadeMilliseconds);
         }
 
         Settled?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Rounded up in steps, so resizing the window a little doesn't decode everything again.</summary>
-    private int WidthInPixels()
+    public int WidthInPixels()
     {
         const double step = 80;
         var width = PresentationSource.FromVisual(this)?.RootVisual is { } window && window.IsAncestorOf(this)
@@ -218,6 +220,8 @@ internal sealed class Picture : FrameworkElement
 
     private void Release()
     {
+        _stopLoading?.Invoke();
+        _stopLoading = null;
         _isWanted = false;
         _bitmap = null;
         IsShowing = false;

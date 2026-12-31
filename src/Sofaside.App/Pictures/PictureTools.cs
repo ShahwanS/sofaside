@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -7,6 +8,26 @@ namespace Sofaside.App.Pictures;
 internal static class PictureTools
 {
     private const int BytesPerPixel = 4;
+
+    /// <param name="path">The file.</param>
+    /// <param name="width">Makes it this wide at once, which is quicker and takes less memory.</param>
+    public static BitmapImage Decode(string path, int? width = null)
+    {
+        using var stream = File.OpenRead(path);
+        var picture = new BitmapImage();
+        picture.BeginInit();
+        picture.CacheOption = BitmapCacheOption.OnLoad;
+        picture.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+        picture.StreamSource = stream;
+        if (width is { } wanted)
+        {
+            picture.DecodePixelWidth = wanted;
+        }
+
+        picture.EndInit();
+        picture.Freeze();
+        return picture;
+    }
 
     /// <summary>The strongest colour in a picture, dark enough for white text to stay readable on it.</summary>
     public static Color FindTint(BitmapSource picture)
@@ -39,6 +60,13 @@ internal static class PictureTools
         (byte)(from.G + ((to.G - from.G) * amount)),
         (byte)(from.B + ((to.B - from.B) * amount)));
 
+    /// <summary>The logo without its empty border, or null when the picture isn't one.</summary>
+    public static BitmapSource? TakeLogo(BitmapSource picture)
+    {
+        var trimmed = TrimEmptyBorder(picture);
+        return IsBanner(trimmed) ? null : trimmed;
+    }
+
     /// <summary>Some stores have a banner where the logo should be. A real logo has gaps between its letters.</summary>
     public static bool IsBanner(BitmapSource trimmedLogo)
     {
@@ -50,7 +78,7 @@ internal static class PictureTools
     }
 
     /// <summary>Cuts the empty border off a logo, so it lines up with the text below it.</summary>
-    public static BitmapSource TrimEmptyBorder(BitmapSource logo)
+    private static BitmapSource TrimEmptyBorder(BitmapSource logo)
     {
         const byte visible = 40;
         const int smallestLogo = 20;

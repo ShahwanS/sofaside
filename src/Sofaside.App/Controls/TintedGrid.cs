@@ -36,7 +36,8 @@ internal sealed class TintedGrid : Grid
         if (await loader.LoadAsync(sources, SampleWidth) is { } picture)
         {
             var page = (Color)FindResource("PageColour");
-            Background = new SolidColorBrush(PictureTools.Mix(page, PictureTools.FindTint(picture), AmountOfTint));
+            var tint = await Task.Run(() => PictureTools.FindTint(picture));
+            Background = new SolidColorBrush(PictureTools.Mix(page, tint, AmountOfTint));
         }
     }
 }

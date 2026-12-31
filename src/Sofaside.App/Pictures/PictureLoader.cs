@@ -7,30 +7,49 @@ using Sofaside.Infrastructure.Pictures;
 
 namespace Sofaside.App.Pictures;
 
-/// <summary>
-/// Decodes pictures away from the window's thread, at the size they are shown. Holds them weakly: a picture that
-/// nothing shows any more can be freed, and one that is still around is never decoded twice.
-/// </summary>
-internal sealed class PictureLoader(PictureFiles files, Func<bool> mayDownload, LogFile log) : IDisposable
+/// <summary>Reads pictures away from the window's thread, at the size they are shown.</summary>
+internal sealed class PictureLoader(PictureFiles files, SmallPictures copies, Func<bool> mayDownload, LogFile log)
+    : IDisposable
 {
-    private const int ParallelDecodes = 4;
-    private readonly SemaphoreSlim _decodes = new(ParallelDecodes);
-    private readonly ConcurrentDictionary<(string Source, int Width), WeakReference<BitmapSource>> _shown = new();
+    private const int ParallelReads = 4;
+    private const long MemoryLimit = 64L * 1024 * 1024;
+
+    /// <summary>A picture only this much wider than wanted is read as it is.</summary>
+    private const double WorthACopy = 1.2;
+
+    private readonly SemaphoreSlim _reads = new(ParallelReads);
+    private readonly PictureMemory _memory = new(MemoryLimit);
     private readonly ConcurrentDictionary<string, bool> _missing = new();
 
-    /// <summary>The first picture in the list that can be shown, or null.</summary>
-    public async Task<BitmapSource?> LoadAsync(IEnumerable<string?> sources, int width)
+    /// <summary>The first picture that can be shown, or null. Finished at once if it is in memory.</summary>
+    /// <param name="sources">Files and web addresses, the best first.</param>
+    /// <param name="width">How many pixels wide it is shown.</param>
+    /// <param name="isLogo">Cuts off the empty border, and passes over a banner that isn't a logo.</param>
+    /// <param name="cancellation">For a picture that went off the screen before its turn came.</param>
+    public async Task<BitmapSource?> LoadAsync(
+        IEnumerable<string?> sources, int width, bool isLogo = false, CancellationToken cancellation = default)
     {
         foreach (var source in sources.OfType<string>().Where(source => !_missing.ContainsKey(source)))
         {
-            if (_shown.TryGetValue((source, width), out var held) && held.TryGetTarget(out var known))
+            var key = new PictureKey(source, width, isLogo);
+            if (_memory.Find(key) is { } known)
             {
                 return known;
             }
 
-            if (await Task.Run(() => LoadOneAsync(source, width)) is { } picture)
+            BitmapSource? picture;
+            try
             {
-                _shown[(source, width)] = new WeakReference<BitmapSource>(picture);
+                picture = await Task.Run(() => LoadOneAsync(key, cancellation), cancellation);
+            }
+            catch (OperationCanceledException)
+            {
+                return null;
+            }
+
+            if (picture is not null)
+            {
+                _memory.Keep(key, picture);
                 return picture;
             }
 
@@ -44,23 +63,10 @@ internal sealed class PictureLoader(PictureFiles files, Func<bool> mayDownload, 
         return null;
     }
 
-    private static BitmapImage Decode(string path, int width)
-    {
-        using var stream = File.OpenRead(path);
-        var picture = new BitmapImage();
-        picture.BeginInit();
-        picture.CacheOption = BitmapCacheOption.OnLoad;
-        picture.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-        picture.StreamSource = stream;
-        if (ReadWidth(path) > width)
-        {
-            picture.DecodePixelWidth = width;
-        }
+    /// <summary>For when a game starts, which needs the memory more.</summary>
+    public void FreeMemory() => _memory.Clear();
 
-        picture.EndInit();
-        picture.Freeze();
-        return picture;
-    }
+    public void Dispose() => _reads.Dispose();
 
     /// <summary>Has its own stream: a lazy decoder keeps reading from the one it was given.</summary>
     private static int ReadWidth(string path)
@@ -72,29 +78,47 @@ internal sealed class PictureLoader(PictureFiles files, Func<bool> mayDownload, 
             .PixelWidth;
     }
 
-    private async Task<BitmapSource?> LoadOneAsync(string source, int width)
+    private async Task<BitmapSource?> LoadOneAsync(PictureKey key, CancellationToken cancellation)
     {
-        if (await files.GetAsync(source, mayDownload()).ConfigureAwait(false) is not { } path)
+        if (await files.GetAsync(key.Source, mayDownload(), cancellation).ConfigureAwait(false) is not { } path)
         {
             return null;
         }
 
-        await _decodes.WaitAsync().ConfigureAwait(false);
+        await _reads.WaitAsync(cancellation).ConfigureAwait(false);
         try
         {
-            return Decode(path, width);
+            var picture = Read(path, key.Width);
+            return key.IsLogo ? PictureTools.TakeLogo(picture) : picture;
         }
         catch (Exception problem) when (problem is IOException or NotSupportedException or ArgumentException
             or UnauthorizedAccessException or OverflowException or COMException)
         {
-            log.Write($"Couldn't show the picture {source}", problem);
+            log.Write($"Couldn't show the picture {key.Source}", problem);
             return null;
         }
         finally
         {
-            _decodes.Release();
+            _reads.Release();
         }
     }
 
-    public void Dispose() => _decodes.Dispose();
+    private BitmapImage Read(string path, int width)
+    {
+        var copy = copies.PathFor(path, width);
+        if (copies.Read(copy) is { } small)
+        {
+            return small;
+        }
+
+        var original = ReadWidth(path);
+        if (original <= width * WorthACopy)
+        {
+            return PictureTools.Decode(path, original > width ? width : null);
+        }
+
+        var picture = PictureTools.Decode(path, width);
+        copies.Keep(picture, copy);
+        return picture;
+    }
 }

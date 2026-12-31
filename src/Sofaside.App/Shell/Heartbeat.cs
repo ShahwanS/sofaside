@@ -46,6 +46,7 @@ internal sealed class Heartbeat : IDisposable
             _services.Launcher.Refresh();
             await _shell.RefreshLibraryAsync(_untilClosed);
             await Task.Run(() => _services.Backups.KeepDaily(DateOnly.FromDateTime(DateTime.Now)), _untilClosed);
+            await Task.Run(() => _services.SmallPictures.TidyUp(), _untilClosed);
         }
         catch (OperationCanceledException)
         {
@@ -97,7 +98,13 @@ internal sealed class Heartbeat : IDisposable
             var counting = _services.Sessions.LoadPlaying(DateTimeOffset.Now);
             var hasNewHours = !counting.SetEquals(_counting);
             _counting = counting;
-            if (_services.Launcher.Refresh() || hasNewHours || wasAway)
+            var hasChanged = _services.Launcher.Refresh();
+            if (hasChanged && _services.Launcher.IsBusy)
+            {
+                _services.Pictures.FreeMemory();
+            }
+
+            if (hasChanged || hasNewHours || wasAway)
             {
                 _services.Library.RefreshHours();
                 _shell.Page.Refresh();

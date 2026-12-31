@@ -4,7 +4,7 @@
              xmlns:controls="clr-namespace:Sofaside.App.Controls"
              xmlns:couch="clr-namespace:Sofaside.App.Couch" Focusable="False">
   <Grid>
-    <controls:ChangingPicture Sources="{Binding Background}" />
+    <controls:ChangingPicture Sources="{Binding Background}" Next="{Binding NextBackgrounds}" />
     <ItemsControl ItemsSource="{Binding Wall}" Focusable="False" IsHitTestVisible="False" Opacity="0.5"
                   Visibility="{Binding Current.IsLibrary, Converter={StaticResource VisibleWhenTrue}}">
       <ItemsControl.ItemsPanel>

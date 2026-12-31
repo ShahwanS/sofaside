@@ -35,6 +35,10 @@ internal sealed partial class CouchHomeViewModel : PageViewModel
     [ObservableProperty]
     public partial IReadOnlyList<string?>? Background { get; private set; }
 
+    /// <summary>Those of the tiles on either side.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<IReadOnlyList<string?>> NextBackgrounds { get; private set; } = [];
+
     public int CurrentIndex => Tiles.ToList().IndexOf(Current);
 
     /// <summary>Covers behind the last tile, which has no picture of its own.</summary>
@@ -134,6 +138,10 @@ internal sealed partial class CouchHomeViewModel : PageViewModel
         if (tile == Current)
         {
             Background = tile.Spotlight?.Background;
+            NextBackgrounds = new[] { CurrentIndex + 1, CurrentIndex - 1 }
+                .Select(index => Tiles.ElementAtOrDefault(index)?.Spotlight?.Background)
+                .OfType<IReadOnlyList<string?>>()
+                .ToList();
         }
     }
 }

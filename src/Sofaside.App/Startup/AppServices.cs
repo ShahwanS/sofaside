@@ -71,7 +71,8 @@ internal sealed class AppServices : IDisposable
         Sessions = new SessionLog(database);
         Library = new Library(new LibraryStorage(database), Sessions);
         PictureFiles = new PictureFiles(folders.Artwork, _http, Log);
-        Pictures = new PictureLoader(PictureFiles, () => Settings.LookUpGamesOnline, Log);
+        SmallPictures = new SmallPictures(folders.SmallArtwork, Log);
+        Pictures = new PictureLoader(PictureFiles, SmallPictures, () => Settings.LookUpGamesOnline, Log);
         Stores = KnownStores.Create(_steam);
         _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
         GogCatalog = new GogCatalog(_http, Path.Combine(folders.Catalogue, "gog-names"));
@@ -118,6 +119,7 @@ internal sealed class AppServices : IDisposable
     public ISessionLog Sessions { get; }
     public Library Library { get; }
     public PictureFiles PictureFiles { get; }
+    public SmallPictures SmallPictures { get; }
     public GogCatalog GogCatalog { get; }
     public MicrosoftCatalog Microsoft { get; }
     public PictureLoader Pictures { get; }

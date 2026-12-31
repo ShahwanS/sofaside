@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -9,14 +8,16 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
 {
     private const int ParallelDownloads = 6;
     private readonly SemaphoreSlim _downloads = new(ParallelDownloads);
-    private readonly ConcurrentDictionary<string, Lazy<Task<string?>>> _running = new();
+    private readonly Dictionary<string, Download> _running = [];
 
     public void Dispose() => _downloads.Dispose();
 
     /// <summary>The file's path, or null when the picture doesn't exist or can't be fetched now.</summary>
     /// <param name="source">A file or a web address.</param>
     /// <param name="mayDownload">When false, only pictures that are already here are returned.</param>
-    public async Task<string?> GetAsync(string source, bool mayDownload)
+    /// <param name="cancellation">Ends the wait. A download that nobody waits for any more never begins.</param>
+    public async Task<string?> GetAsync(
+        string source, bool mayDownload, CancellationToken cancellation = default)
     {
         if (!IsWebAddress(source))
         {
@@ -37,14 +38,40 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
         }
 
         // Several covers may ask for the same picture at once; they share one download.
-        var download = _running.GetOrAdd(source, _ => new Lazy<Task<string?>>(() => DownloadAsync(source, file)));
+        Download? download;
+        lock (_running)
+        {
+            if (!_running.TryGetValue(source, out download))
+            {
+                download = _running[source] = new Download();
+                download.Work = DownloadAsync(source, file, download);
+            }
+
+            download.Waiting++;
+        }
+
         try
         {
-            return await download.Value.ConfigureAwait(false);
+            return await download.Work.WaitAsync(cancellation).ConfigureAwait(false);
         }
         finally
         {
-            _running.TryRemove(source, out _);
+            Leave(source, download);
+        }
+    }
+
+    private void Leave(string source, Download download)
+    {
+        lock (_running)
+        {
+            if (--download.Waiting == 0)
+            {
+                download.IsAbandoned = true;
+                if (_running.GetValueOrDefault(source) == download)
+                {
+                    _running.Remove(source);
+                }
+            }
         }
     }
 
@@ -74,11 +101,16 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
     private static string NameFor(string source) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.Split('?')[0])))[..40];
 
-    private async Task<string?> DownloadAsync(string address, string file)
+    private async Task<string?> DownloadAsync(string address, string file, Download download)
     {
         await _downloads.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (download.IsAbandoned)
+            {
+                return null;
+            }
+
             using var response = await http.GetAsync(address).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType is not { } type
                 || !type.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
@@ -102,5 +134,15 @@ public sealed class PictureFiles(string folder, HttpClient http, LogFile log) : 
         {
             _downloads.Release();
         }
+    }
+
+    private sealed class Download
+    {
+        /// <summary>Set right after it is made, before anyone else can see it.</summary>
+        public Task<string?> Work { get; set; } = Task.FromResult<string?>(null);
+
+        public int Waiting { get; set; }
+
+        public volatile bool IsAbandoned;
     }
 }

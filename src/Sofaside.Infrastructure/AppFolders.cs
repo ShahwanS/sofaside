@@ -33,6 +33,7 @@ public sealed record AppFolders(string Data)
     public string Database => Path.Combine(Data, "sofaside.db");
     public string Backups => Path.Combine(Data, "backups");
     public string Artwork => Path.Combine(Data, "art");
+    public string SmallArtwork => Path.Combine(Data, "art-small");
     public string WebPlayer => Path.Combine(Data, "web");
     public string SignInBrowser => Path.Combine(Data, "sign-in");
     public string SignInKeys => Path.Combine(Data, "keys");

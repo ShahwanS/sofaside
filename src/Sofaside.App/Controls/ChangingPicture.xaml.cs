@@ -12,6 +12,12 @@ public partial class ChangingPicture : UserControl
         typeof(ChangingPicture),
         new PropertyMetadata(null, OnSourcesChanged));
 
+    public static readonly DependencyProperty NextProperty = DependencyProperty.Register(
+        nameof(Next),
+        typeof(IReadOnlyList<IReadOnlyList<string>>),
+        typeof(ChangingPicture),
+        new PropertyMetadata(null, (element, _) => ((ChangingPicture)element).Prepare()));
+
     private Picture _shown;
     private Picture? _incoming;
 
@@ -25,6 +31,13 @@ public partial class ChangingPicture : UserControl
     {
         get => (IReadOnlyList<string?>?)GetValue(SourcesProperty);
         set => SetValue(SourcesProperty, value);
+    }
+
+    /// <summary>The pictures that may well come next. They are read before anyone asks for them.</summary>
+    public IReadOnlyList<IReadOnlyList<string?>>? Next
+    {
+        get => (IReadOnlyList<IReadOnlyList<string?>>?)GetValue(NextProperty);
+        set => SetValue(NextProperty, value);
     }
 
     private static void OnSourcesChanged(DependencyObject element, DependencyPropertyChangedEventArgs e) =>
@@ -44,6 +57,19 @@ public partial class ChangingPicture : UserControl
         Panel.SetZIndex(_incoming, 1);
         Panel.SetZIndex(_shown, 0);
         _incoming.Sources = sources;
+    }
+
+    private void Prepare()
+    {
+        if (ActualWidth <= 0 || Picture.Loader is not { } loader)
+        {
+            return;
+        }
+
+        foreach (var sources in Next ?? [])
+        {
+            _ = loader.LoadAsync(sources, _shown.WidthInPixels());
+        }
     }
 
     private async void OnSettled(object? sender, EventArgs e)
