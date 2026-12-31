@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Sofaside.Infrastructure.Processes;
 
 /// <summary>One program that is running now.</summary>
-public sealed record RunningProgram(int Id, string Path);
+public sealed record RunningProgram(int Id, string Path, DateTimeOffset StartedAt = default);
 
 /// <summary>
 /// Lists the paths of running programs. Asks Windows directly, because .NET's own Process class opens far more
@@ -38,7 +38,10 @@ public sealed partial class RunningPrograms
             var length = _path.Length;
             if (QueryFullProcessImageName(handle, 0, _path, ref length))
             {
-                programs.Add(new RunningProgram(id, new string(_path, 0, length)));
+                var startedAt = GetProcessTimes(handle, out var created, out _, out _, out _)
+                    ? DateTimeOffset.FromFileTime(created)
+                    : default;
+                programs.Add(new RunningProgram(id, new string(_path, 0, length), startedAt));
             }
 
             CloseHandle(handle);
@@ -57,6 +60,11 @@ public sealed partial class RunningPrograms
     [LibraryImport("kernel32")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(nint handle);
+
+    [LibraryImport("kernel32")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetProcessTimes(
+        nint handle, out long created, out long exited, out long inKernel, out long inProgram);
 
     [LibraryImport("kernel32", EntryPoint = "QueryFullProcessImageNameW", StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]

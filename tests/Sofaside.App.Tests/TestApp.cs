@@ -30,6 +30,7 @@ internal sealed class TestApp : INavigator, IDisposable
     public bool WentHome { get; private set; }
     public bool WentBack { get; private set; }
     public Guid? OpenedGame { get; private set; }
+    public Question? Asked { get; private set; }
 
     public static FoundGame Found(string name, bool isInstalled = true, double hours = 0, params string[] genres) =>
         new()
@@ -95,6 +96,8 @@ internal sealed class TestApp : INavigator, IDisposable
     public Task RefreshLibraryAsync(CancellationToken cancellation = default) => Task.CompletedTask;
 
     public void Say(string message) => Messages.Add(message);
+
+    public void Ask(Question question) => Asked = question;
 
     public void Dispose()
     {

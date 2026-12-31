@@ -188,7 +188,11 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [RelayCommand]
     public void GoBack()
     {
-        if (Viewer is not null)
+        if (Question is not null)
+        {
+            Question = null;
+        }
+        else if (Viewer is not null)
         {
             Viewer = null;
         }
@@ -263,5 +267,4 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         _visited.Add(Page);
         Page = page;
     }
-
 }

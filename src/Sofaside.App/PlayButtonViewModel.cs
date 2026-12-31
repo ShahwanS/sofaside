@@ -4,6 +4,7 @@ using Sofaside.App.Playing;
 using Sofaside.App.Startup;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
+using Sofaside.Core.Text;
 
 namespace Sofaside.App;
 
@@ -25,12 +26,22 @@ internal sealed partial class PlayButtonViewModel(Guid id, AppServices services,
     };
 
     /// <summary>What else can be done now. Null when there is nothing.</summary>
-    public string? OtherText => services.Launcher.CanCancel(Game) ? "Cancel" : null;
+    public string? OtherText => services.Launcher.StateOf(Game) switch
+    {
+        PlayState.Playing => services.Launcher.IsEnding(Game) ? "Ending…" : "End game",
+        _ when services.Launcher.CanCancel(Game) => "Cancel",
+        _ => null,
+    };
+
+    /// <summary>How long the game has been open. Null when it isn't running.</summary>
+    public string? Session =>
+        services.Launcher.SessionOf(Game) is { } open ? $"Playing for {Wording.Session(open)}" : null;
 
     public void Refresh()
     {
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(OtherText));
+        OnPropertyChanged(nameof(Session));
     }
 
     private static string Describe(string doing, InstallProgress? install)
@@ -42,8 +53,27 @@ internal sealed partial class PlayButtonViewModel(Guid id, AppServices services,
     [RelayCommand]
     private void PressOther()
     {
+        if (services.Launcher.StateOf(Game) == PlayState.Playing)
+        {
+            navigator.Ask(new Question(
+                $"End {Game.Name}?",
+                "Anything you haven't saved is lost.",
+                "End game",
+                "Keep playing",
+                () => _ = EndAsync()));
+            return;
+        }
+
         services.Launcher.Cancel(Game);
         navigator.Say($"{Game.Name} won't start by itself after the update.");
+        Refresh();
+    }
+
+    private async Task EndAsync()
+    {
+        var ending = services.Launcher.EndAsync(Game);
+        Refresh();
+        navigator.Say(await ending);
         Refresh();
     }
 

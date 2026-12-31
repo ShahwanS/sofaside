@@ -46,7 +46,7 @@ internal sealed class StartingGames(TimeProvider clock)
             case InstallKind.Update:
                 _starts[id] = new Start(now + Patience, IsUpdating: true);
                 return false;
-            case InstallKind.UpdateNeeded:
+            case InstallKind.UpdateNeeded when !opensAfterUpdate:
                 var givesUpAt = start.IsWaiting ? start.GivesUpAt : now + PatienceBeforeUpdate;
                 _starts[id] = new Start(givesUpAt, IsUpdating: true, IsWaiting: true);
                 break;

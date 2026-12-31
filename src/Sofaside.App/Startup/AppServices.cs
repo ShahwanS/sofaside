@@ -97,6 +97,7 @@ internal sealed class AppServices : IDisposable
             new StartingGames(TimeProvider.System),
             Installs,
             OwnInstalls,
+            new GameEnder(playing, Log),
             Log);
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);

@@ -35,6 +35,7 @@ internal sealed class CouchMode
     {
         (_window, _root, _pageHost, _shell) = (window, root, pageHost, shell);
         window.SizeChanged += (_, _) => Enlarge();
+        window.GotKeyboardFocus += OnFocusMoved;
         shell.PropertyChanging += OnShellChanging;
         shell.PropertyChanged += OnShellChanged;
         window.Loaded += (_, _) =>
@@ -51,6 +52,27 @@ internal sealed class CouchMode
 
     /// <summary>Where the window was before, or null outside couch mode.</summary>
     public WindowPlacement? Before { get; private set; }
+
+    /// <summary>
+    /// The window itself gets focus when the button that had it is gone, for example after a game ended or the covers
+    /// were built again. Then the page looks for the best button.
+    /// </summary>
+    private void OnFocusMoved(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!_shell.IsCouchMode || _shell.Question is not null)
+        {
+            return;
+        }
+
+        if (e.NewFocus == _window)
+        {
+            FocusWhenReady();
+        }
+        else if (e.NewFocus is ButtonBase button && GameOf(button) is { } game)
+        {
+            _shell.Page.FocusedGame = game;
+        }
+    }
 
     private void OnShellChanging(object? sender, PropertyChangingEventArgs e)
     {

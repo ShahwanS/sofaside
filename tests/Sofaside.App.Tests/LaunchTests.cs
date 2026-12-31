@@ -22,11 +22,13 @@ public sealed class LaunchTests : IDisposable
     {
         _app.Add(StoreId.Riot, TestApp.Found("League") with { InstallFolder = @"C:\League" });
         _installs = new InstallWatcher([_store]);
+        var playing = new PlayingGames(_app.Services.Library, () => _app.Running);
         _launcher = new GameLauncher(
             [_store],
             _app.Services.Library,
-            new PlayingGames(_app.Services.Library, () => _app.Running),
+            playing,
             new StartingGames(_clock),
+            new GameEnder(playing, _app.Services.Log),
             _installs,
             _app.Services.OwnInstalls,
             _app.Services.Log)
@@ -84,6 +86,17 @@ public sealed class LaunchTests : IDisposable
         Assert.Equal(PlayState.Starting, await After(3));
         Assert.Equal(PlayState.Ready, await After(100));
         Assert.Equal(1, _opened);
+    }
+
+    [Fact]
+    public async Task A_store_that_opens_the_game_itself_shows_no_update_that_is_not_happening()
+    {
+        _store.OpensGameAfterUpdate = true;
+        await Press();
+
+        Assert.Equal(PlayState.Starting, await After(3, InstallKind.UpdateNeeded));
+        Assert.True(_launcher.NeedsUpdate(Game));
+        Assert.Equal(PlayState.Ready, await After(100, InstallKind.UpdateNeeded));
     }
 
     [Fact]

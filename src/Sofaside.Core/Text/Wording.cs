@@ -23,6 +23,11 @@ public static class Wording
         _ => Math.Round(played.TotalHours).ToString("N0", CultureInfo.InvariantCulture) + " hours",
     };
 
+    /// <summary>How long a game has been open: "42 min" or "1 h 5 min".</summary>
+    public static string Session(TimeSpan open) => open.TotalHours < 1
+        ? $"{Math.Max(1, (int)open.TotalMinutes)} min"
+        : $"{(int)open.TotalHours} h {open.Minutes} min";
+
     /// <summary>Only the number, the way someone would type it.</summary>
     public static string Hours(TimeSpan played) => played.TotalHours.ToString("0.#", CultureInfo.InvariantCulture);
 

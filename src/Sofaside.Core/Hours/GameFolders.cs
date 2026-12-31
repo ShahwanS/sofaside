@@ -22,7 +22,8 @@ public sealed partial class GameFolders
 
     public Guid? FindGame(string programPath)
     {
-        if (HelperProgram().IsMatch(Path.GetFileName(programPath)))
+        var program = Path.GetFileName(programPath);
+        if (HelperProgram().IsMatch(program) || StoreProgram().IsMatch(program))
         {
             return null;
         }
@@ -79,6 +80,14 @@ public sealed partial class GameFolders
         @"crash|unins|redist|dxsetup|^setup|easyanticheat|^beservice|^eac|dotnet|webhelper|cefprocess",
         RegexOptions.IgnoreCase)]
     private static partial Regex HelperProgram();
+
+    /// <summary>The stores' own programs, for a store that lives in the same folder as its games.</summary>
+    [GeneratedRegex(
+        @"^(steam|steamservice|epicgameslauncher|epiconlineservices.*|galaxyclient.*|goggalaxy.*|riotclient.*"
+        + @"|battle\.net.*|agent|eadesktop|ealauncher|eabackgroundservice|origin|upc|uplay.*|ubisoftconnect"
+        + @"|ubisoftgamelauncher.*|rockstarservice|socialclubhelper|amazon games.*|itch|humbleapp)\.exe$",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex StoreProgram();
 
     [GeneratedRegex(
         @"^[a-z]:\\(program files( \(x86\))?|games|users"

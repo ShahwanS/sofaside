@@ -204,6 +204,8 @@
     <couch:CouchHints Grid.Row="1"
                       Visibility="{Binding IsCouchMode, Converter={StaticResource VisibleWhenTrue}}" />
 
+    <local:QuestionBox Grid.RowSpan="2" />
+
     <Border x:Name="Message" Background="{StaticResource Raised}" CornerRadius="8" Padding="18,11,18,12"
             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28" MaxWidth="700" Opacity="0"
             IsHitTestVisible="False">

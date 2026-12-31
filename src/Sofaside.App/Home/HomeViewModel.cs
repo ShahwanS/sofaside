@@ -12,6 +12,7 @@ internal sealed partial class HomeViewModel : PageViewModel
     private const int SpotlightSize = 5;
     private readonly AppServices _services;
     private readonly INavigator _navigator;
+    private Guid? _playing;
 
     public HomeViewModel(AppServices services, INavigator navigator)
     {
@@ -52,6 +53,14 @@ internal sealed partial class HomeViewModel : PageViewModel
             Turn(1);
         }
 
+        // A game that just began takes the banner, until the user turns it.
+        var playing = ChoosePlaying(library).FirstOrDefault()?.Game.Id;
+        if (playing != _playing && Spotlights.FirstOrDefault(s => s.Game.Id == playing) is { } begun)
+        {
+            Select(begun);
+        }
+
+        _playing = playing;
         Current?.Play.Refresh();
         OnPropertyChanged(nameof(HasSpotlight));
         OnPropertyChanged(nameof(HasSeveral));
@@ -88,15 +97,23 @@ internal sealed partial class HomeViewModel : PageViewModel
 
     private static (Guid, (string, Artwork, Artwork)) LookOf(Game game) => (game.Id, game.Look);
 
-    /// <summary>What was played last comes first. Untouched games only fill a library without a past.</summary>
-    private static IEnumerable<LibraryEntry> ChooseSpotlights(IReadOnlyList<LibraryEntry> library)
+    /// <summary>The one that was started last comes first.</summary>
+    private IEnumerable<LibraryEntry> ChoosePlaying(IReadOnlyList<LibraryEntry> library) => library
+        .Where(entry => _services.Launcher.SessionOf(entry.Game) is not null)
+        .OrderBy(entry => _services.Launcher.SessionOf(entry.Game));
+
+    /// <summary>
+    /// What is being played or was played last comes first. Untouched games only fill a library without a past.
+    /// </summary>
+    private IEnumerable<LibraryEntry> ChooseSpotlights(IReadOnlyList<LibraryEntry> library)
     {
         var games = library.Where(entry => !entry.Game.IsSoftware).ToList();
         var recent = games.Where(e => e.LastPlayed is not null).OrderByDescending(e => e.LastPlayed).ToList();
         var fresh = games
             .Where(e => e.Game.IsInstalled && e.IsUntouched)
             .OrderByDescending(e => e.Game.Facts.BestScore);
-        return recent.Where(e => e.Game.IsInstalled)
+        return ChoosePlaying(library)
+            .Concat(recent.Where(e => e.Game.IsInstalled))
             .Concat(recent)
             .Concat(fresh)
             .Distinct()

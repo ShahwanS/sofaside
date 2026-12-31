@@ -104,7 +104,8 @@ internal sealed partial class CouchHomeViewModel : PageViewModel
     {
         var games = _services.Library.Entries
             .Where(entry => !entry.Game.IsSoftware)
-            .OrderByDescending(entry => entry.LastPlayed)
+            .OrderBy(entry => _services.Launcher.SessionOf(entry.Game) ?? TimeSpan.MaxValue)
+            .ThenByDescending(entry => entry.LastPlayed)
             .ThenByDescending(entry => entry.Played)
             .ToList();
         var installed = games.Where(entry => entry.Game.IsInstalled).Take(MostGames).ToList();

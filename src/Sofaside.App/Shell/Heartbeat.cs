@@ -34,6 +34,7 @@ internal sealed class Heartbeat : IDisposable
         {
             RefreshGames(wasAway: false);
             CheckInstalls();
+            _shell.Page.PlayButton?.Refresh();
             _timer.IsEnabled = IsNeeded;
         };
     }

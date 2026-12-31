@@ -54,6 +54,36 @@ public sealed class HomeTests : IDisposable
     }
 
     [Fact]
+    public void The_game_being_played_takes_the_banner_and_can_be_ended()
+    {
+        _app.Services.Library.Update(_app.Find("Hades").Id, game => game with { InstallFolder = @"C:\Hades" });
+        _app.Services.Library.Update(_app.Find("Control").Id, game => game with
+        {
+            InstallFolder = @"C:\Control",
+            IsInstalled = true,
+        });
+        _app.Running.Add(new RunningProgram(2, @"C:\Control\idle.exe", DateTimeOffset.Now.AddHours(-3)));
+        var home = new HomeViewModel(_app.Services, _app);
+        Assert.Equal("Portal", home.Current!.Name);
+        Assert.Null(home.Current.Play.OtherText);
+
+        _app.Running.Add(new RunningProgram(1, @"C:\Hades\hades.exe", DateTimeOffset.Now.AddMinutes(-65)));
+        _app.Services.Launcher.Refresh();
+        home.Refresh();
+
+        Assert.Equal("Hades", home.Current.Name);
+        Assert.Equal("Playing for 1 h 5 min", home.Current.History);
+        Assert.Equal("End game", home.Current.Play.OtherText);
+        home.Current.Play.PressOtherCommand.Execute(null);
+        Assert.Equal("End Hades?", _app.Asked!.Title);
+
+        _app.Running.Clear();
+        _app.Services.Launcher.Refresh();
+        home.Refresh();
+        Assert.Null(home.Current.Play.OtherText);
+    }
+
+    [Fact]
     public void The_banner_stays_put_from_pressing_play_until_the_game_closes()
     {
         // A Windows program that does nothing and closes at once stands in for the game.

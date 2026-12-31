@@ -13,6 +13,9 @@ internal static class ControllerCommands
             case GamepadButtons.B:
                 shell.GoBackCommand.Execute(null);
                 return true;
+            case not (GamepadButtons.A or GamepadButtons.Left or GamepadButtons.Right)
+                when shell.Question is not null:
+                return true;
             case GamepadButtons.Menu:
                 shell.ToggleCouchModeCommand.Execute(null);
                 return true;

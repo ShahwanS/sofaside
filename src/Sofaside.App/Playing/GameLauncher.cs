@@ -15,6 +15,7 @@ internal sealed class GameLauncher(
     Library library,
     PlayingGames playing,
     StartingGames starting,
+    GameEnder ender,
     InstallWatcher installs,
     OwnInstalls ownInstalls,
     LogFile log)
@@ -76,6 +77,21 @@ internal sealed class GameLauncher(
     public bool CanCancel(Game game) => starting.IsUpdating(game.Id) && !OpensAfterUpdate(game.Store);
 
     public void Cancel(Game game) => starting.Remove(game.Id);
+
+    /// <summary>How long the game has been open. Null when it isn't running.</summary>
+    public TimeSpan? SessionOf(Game game) =>
+        playing.Since(game.Id) is { } start ? DateTimeOffset.Now - start : null;
+
+    public bool IsEnding(Game game) => ender.IsEnding(game.Id);
+
+    /// <returns>What to tell the user.</returns>
+    public async Task<string> EndAsync(Game game) => await ender.EndAsync(game)
+        ? $"{game.Name} is closed."
+        : $"Windows didn't let Sofaside end {game.Name}. Its anti-cheat may protect it. Close it in the game itself.";
+
+    /// <summary>Its store knows of a newer version that isn't here yet. False when nobody can tell.</summary>
+    public bool NeedsUpdate(Game game) =>
+        game.IsInstalled && installs.Find(game) is { Kind: InstallKind.UpdateNeeded };
 
     /// <returns>What to tell the user, or null when there is nothing to say.</returns>
     public string? PlayOrInstall(Game game) => StateOf(game) switch
