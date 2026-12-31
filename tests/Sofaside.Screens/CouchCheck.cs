@@ -1,8 +1,11 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using Sofaside.App;
 using Sofaside.App.Couch;
 using Sofaside.App.Input;
 using Sofaside.App.Shell;
+using Sofaside.App.Shelves;
 
 namespace Sofaside.Screens;
 
@@ -32,6 +35,7 @@ internal static class CouchCheck
         await CheckRow(window, shell, capture);
         shell.ShowLibraryCommand.Execute(null);
         await capture("couch-library");
+        await CheckSearch(window, shell, capture);
         shell.OpenGame(game);
         controller.Update(new GamepadState("DualSense", GamepadKind.PlayStation, GamepadButtons.None));
         await capture("couch-game");
@@ -87,6 +91,39 @@ internal static class CouchCheck
         await capture("couch-home-end");
     }
 
+    /// <summary>Types with nothing but a controller's buttons.</summary>
+    private static async Task CheckSearch(ShellWindow window, ShellViewModel shell, Func<string, Task> capture)
+    {
+        var library = (LibraryViewModel)shell.Page;
+        ControllerCommands.Run(shell, GamepadButtons.X);
+        await Task.Delay(300);
+        ExpectFocusOn("A");
+        Press(window, Key.Right);
+        Press(window, Key.Right);
+        PressFocused();
+        await capture("couch-search");
+        if (library.Search != "C")
+        {
+            throw new InvalidOperationException($"The search says {library.Search} instead of C.");
+        }
+
+        Press(window, Key.Down);
+        ExpectFocusOn("P");
+        ControllerCommands.Run(shell, GamepadButtons.B);
+        await Task.Delay(300);
+        await capture("couch-search-found");
+        if ((Keyboard.FocusedElement as FrameworkElement)?.DataContext is not GameCardViewModel)
+        {
+            throw new InvalidOperationException("Focus isn't on the first game that was found.");
+        }
+
+        ControllerCommands.Run(shell, GamepadButtons.B);
+        library.SortNextCommand.Execute(null);
+        await capture("couch-library-sorted");
+    }
+
+    private static void PressFocused() => DirectionalInput.Press((ButtonBase)Keyboard.FocusedElement);
+
     private static void Press(Window window, Key key) =>
         window.RaiseEvent(new KeyEventArgs(
             Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, Environment.TickCount, key)
@@ -97,7 +134,7 @@ internal static class CouchCheck
     private static void ExpectFocusOn(object expected)
     {
         var focused = (Keyboard.FocusedElement as FrameworkElement)?.DataContext;
-        if (focused != expected)
+        if (!Equals(focused, expected))
         {
             throw new InvalidOperationException($"Focus is on {focused ?? "nothing"}, not on {expected}.");
         }

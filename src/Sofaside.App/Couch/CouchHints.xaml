@@ -37,6 +37,9 @@
       <HeaderedContentControl Header="{Binding Controller.Buttons.Back}" Content="Back"
                               Style="{StaticResource Hint}"
                               Visibility="{Binding CanGoBack, Converter={StaticResource VisibleWhenTrue}}" />
+      <HeaderedContentControl Header="{Binding Controller.Buttons.Search}" Content="Search"
+                              Style="{StaticResource Hint}"
+                              Visibility="{Binding IsLibrary, Converter={StaticResource VisibleWhenTrue}}" />
       <HeaderedContentControl Header="{Binding Controller.Buttons.Surprise}" Content="Surprise me"
                               Style="{StaticResource Hint}" />
       <HeaderedContentControl Header="{Binding Controller.Buttons.Pages}" Content="Change page"

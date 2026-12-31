@@ -65,6 +65,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
     public partial IReadOnlyList<CollectionFilterViewModel> Collections { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWords), nameof(CanLeaveSearch))]
     public partial string Search { get; set; } = "";
 
     public StoreTabViewModel Everything => _everything;

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sofaside.App.FreeGames;
 using Sofaside.App.Preferences;
@@ -32,6 +33,35 @@ internal sealed partial class ShellViewModel
 
     [RelayCommand]
     public void ShowLibrary() => StartAt(NewLibrary());
+
+    /// <summary>Shows letters to press, or puts them away again.</summary>
+    public void SearchLibrary()
+    {
+        if (HasMenu)
+        {
+            if (!IsLibrary)
+            {
+                ShowLibrary();
+            }
+
+            ((LibraryViewModel)Page).ToggleSearching();
+        }
+    }
+
+    partial void OnPageChanged(PageViewModel oldValue, PageViewModel newValue)
+    {
+        // There is none before the first page.
+        oldValue?.PropertyChanged -= OnPagePropertyChanged;
+        newValue.PropertyChanged += OnPagePropertyChanged;
+    }
+
+    private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.CanLeaveSearch))
+        {
+            OnPropertyChanged(nameof(CanGoBack));
+        }
+    }
 
     [RelayCommand]
     private void ShowFreeGames() => StartAt(new FreeGamesViewModel(_services, this));

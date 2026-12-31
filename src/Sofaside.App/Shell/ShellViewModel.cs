@@ -60,7 +60,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     /// <summary>Fills the screen with larger controls, for a controller and a sofa.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDeskMode), nameof(FillsScreen))]
+    [NotifyPropertyChangedFor(nameof(IsDeskMode), nameof(FillsScreen), nameof(CanGoBack))]
     public partial bool IsCouchMode { get; private set; }
 
     public bool IsDeskMode => !IsCouchMode;
@@ -79,7 +79,9 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
 
     public bool IsSettings => Page is SettingsViewModel;
 
-    public bool CanGoBack => !_visited.IsEmpty || Viewer is not null;
+    public bool CanGoBack => !_visited.IsEmpty || Viewer is not null || IsInCouchSearch;
+
+    private bool IsInCouchSearch => IsCouchMode && Page is LibraryViewModel { CanLeaveSearch: true };
 
     /// <summary>Does what Sofaside was started for, if anything.</summary>
     public void Start(StartRequest request)
@@ -196,6 +198,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
         {
             Viewer = null;
         }
+        else if (IsInCouchSearch)
+        {
+            ((LibraryViewModel)Page).LeaveSearch();
+        }
         else if (_visited.Leave() is { } previous)
         {
             Page = previous;
@@ -225,6 +231,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     {
         _visited.Replace(ForThisMode);
         Page = ForThisMode(Page);
+        Search = (Page as LibraryViewModel)?.Search ?? "";
 
         PageViewModel ForThisMode(PageViewModel page) =>
             page is HomeViewModel or CouchHomeViewModel ? NewHome() : page;

@@ -39,6 +39,9 @@ internal static class ControllerCommands
             case GamepadButtons.Y:
                 shell.SurpriseMeCommand.Execute(null);
                 return true;
+            case GamepadButtons.X when shell.IsCouchMode:
+                shell.SearchLibrary();
+                return true;
             case GamepadButtons.LeftShoulder:
                 shell.ShowNeighbouringPage(-1);
                 return true;

@@ -3,7 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Sofaside.App.Input;
 
 /// <summary>What is printed on the buttons that Sofaside uses.</summary>
-internal sealed record ButtonNames(string Select, string Back, string Surprise, string Pages, string Menu);
+internal sealed record ButtonNames(
+    string Select, string Back, string Surprise, string Search, string Pages, string Menu);
 
 /// <summary>The controller that was used last, for the screens that show its buttons.</summary>
 internal sealed partial class ControllerInfo : ObservableObject
@@ -36,8 +37,8 @@ internal sealed partial class ControllerInfo : ObservableObject
 
     private static ButtonNames NamesFor(GamepadKind kind) => kind switch
     {
-        GamepadKind.PlayStation => new ButtonNames("✕", "○", "△", "L1  R1", "☰"),
-        GamepadKind.Nintendo => new ButtonNames("A", "B", "Y", "L  R", "+"),
-        _ => new ButtonNames("A", "B", "Y", "LB  RB", "☰"),
+        GamepadKind.PlayStation => new ButtonNames("✕", "○", "△", "□", "L1  R1", "☰"),
+        GamepadKind.Nintendo => new ButtonNames("A", "B", "Y", "X", "L  R", "+"),
+        _ => new ButtonNames("A", "B", "Y", "X", "LB  RB", "☰"),
     };
 }
