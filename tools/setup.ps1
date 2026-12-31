@@ -13,9 +13,10 @@ $work = "$artifacts\setup"
 function Build-Setup([string]$To, [string[]]$More) {
     $options = '/nologo', '/target:winexe', '/platform:x64', '/optimize+', "/out:$To",
         "/win32icon:$root\src\Sofaside.App\sofaside.ico", "/win32manifest:$PSScriptRoot\setup\Setup.manifest",
-        '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', '/r:Microsoft.CSharp.dll'
+        '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', '/r:Microsoft.CSharp.dll',
+        '/r:Microsoft.VisualBasic.dll'
     if ($Test) { $options += '/define:TEST' }
-    & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" $options $More "$PSScriptRoot\setup\Setup.cs"
+    & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" $options $More "$PSScriptRoot\setup\*.cs"
     if ($LASTEXITCODE -ne 0) { throw "Couldn't build $To." }
 }
 

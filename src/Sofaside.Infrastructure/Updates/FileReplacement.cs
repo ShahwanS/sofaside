@@ -6,6 +6,12 @@ namespace Sofaside.Infrastructure.Updates;
 /// </summary>
 public static class FileReplacement
 {
+    /// <summary>
+    /// The installer notes there what it put in the folder. Removing Sofaside only deletes those, because someone may
+    /// have put other things next to them.
+    /// </summary>
+    public const string InstalledFiles = "installed-files.txt";
+
     private const string Aside = ".before-update";
 
     /// <exception cref="IOException">Nothing was replaced, for example because the disk is full.</exception>
@@ -28,6 +34,8 @@ public static class FileReplacement
                 done.Add((target, hadOld));
                 File.Copy(source, target);
             }
+
+            AddToList(Path.Combine(to, InstalledFiles), done.Select(file => Path.GetRelativePath(to, file.Path)));
         }
         catch
         {
@@ -36,6 +44,15 @@ public static class FileReplacement
         }
 
         done.Where(file => file.HadOld).ToList().ForEach(file => DeleteIfUnused(file.Path + Aside));
+    }
+
+    /// <summary>A copy that came from the zip has no list, and doesn't need one.</summary>
+    private static void AddToList(string list, IEnumerable<string> files)
+    {
+        if (File.Exists(list))
+        {
+            File.WriteAllLines(list, File.ReadAllLines(list).Union(files, StringComparer.OrdinalIgnoreCase));
+        }
     }
 
     /// <summary>Removes old files that were still in use right after they were replaced.</summary>

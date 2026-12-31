@@ -66,6 +66,24 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public void Adds_new_files_to_the_list_the_installer_keeps()
+    {
+        var (from, to) = (_folder.File("from"), _folder.File("to"));
+        Directory.CreateDirectory(from);
+        Directory.CreateDirectory(to);
+        var list = Path.Combine(to, FileReplacement.InstalledFiles);
+        File.WriteAllText(Path.Combine(from, "new.dll"), "");
+        FileReplacement.Run(from, to);
+        Assert.False(File.Exists(list));
+
+        File.WriteAllLines(list, ["old.dll", "NEW.dll"]);
+        File.WriteAllText(Path.Combine(from, "newer.dll"), "");
+        FileReplacement.Run(from, to);
+
+        Assert.Equal(["old.dll", "NEW.dll", "newer.dll"], File.ReadAllLines(list));
+    }
+
+    [Fact]
     public async Task Refuses_a_download_that_is_not_what_was_released()
     {
         _gitHub.Download = Pack(("Sofaside/Sofaside.exe", "someone else's"));
