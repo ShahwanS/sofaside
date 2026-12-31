@@ -21,6 +21,21 @@ internal static class ReleaseNotes
     /// <summary>The newest first.</summary>
     public static IReadOnlyList<Release> All { get; } =
     [
+        new(new Version(0, 4, 0), "What's new in Sofaside",
+        [
+            new("\uE7FC", "PlayStation controllers too",
+                "Xbox, PlayStation, Switch and most others, by cable or Bluetooth, with their own buttons on screen."),
+            new("\uE768", "See what you're playing",
+                "With the time so far, and a button to end the game."),
+            new("\uE896", "Games that need an update",
+                "Sofaside says so before you play. Riot's games open by themselves once theirs is done."),
+            new("\uE721", "Search from the sofa",
+                "Find and sort your games in couch mode with only a controller."),
+            new("\uE735", "More about every game",
+                "Other games by the same developer, and scores from more critics."),
+            new("\uE895", "Updates are your choice",
+                "Sofaside now asks first. For updates by themselves, switch them on in Settings."),
+        ]),
         new(new Version(0, 3, 0), "What Sofaside can do",
         [
             new("\uE8FD", "All your games together",
