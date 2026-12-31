@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
 using Sofaside.App.Accounts;
+using Sofaside.App.Input;
 using Sofaside.App.Playing;
 using Sofaside.App.Startup;
 using Sofaside.App.Updates;
@@ -43,6 +44,8 @@ internal sealed partial class SettingsViewModel : PageViewModel
     public UpdateViewModel Update => _services.Update;
 
     public StoreListViewModel Stores { get; }
+
+    public ControllerInfo Controller => _services.Controller;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRemovedGames))]

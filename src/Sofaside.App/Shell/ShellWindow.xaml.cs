@@ -36,7 +36,9 @@ internal sealed partial class ShellWindow : Window
         this.FitOnScreen();
         this.GoTo(services.Settings.Window);
 
-        _input = new DirectionalInput(this, pressed => ControllerCommands.Run(shell, pressed));
+        _input = new DirectionalInput(
+            this, pressed => ControllerCommands.Run(shell, pressed), services.Controller, services.Log);
+        _input.ControllerFound += (_, name) => ShowMessage($"{name} is ready.");
         CouchMode = new CouchMode(this, Root, PageHost, shell);
         _heartbeat = new Heartbeat(shell, services);
 
@@ -44,9 +46,9 @@ internal sealed partial class ShellWindow : Window
         shell.PropertyChanged += OnShellChanged;
         services.SettingsChanged += (_, _) => ApplySettings();
         services.Launcher.GameStarted += (_, _) => GetOutOfTheWay();
+        services.Launcher.NothingStarting += (_, _) => CloseForGame();
         PageHost.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnPageScrolled));
         IsVisibleChanged += (_, _) => UpdateHeartbeat();
-        services.Launcher.NothingStarting += (_, _) => CloseForGame();
         StateChanged += (_, _) => OnStateChanged();
         ContentRendered += OnFirstShown;
         ApplySettings();
@@ -64,8 +66,6 @@ internal sealed partial class ShellWindow : Window
         Activate();
     }
 
-    /// <summary>The next search can be typed right away.</summary>
-    private void OnClearSearch(object sender, RoutedEventArgs e)
     /// <summary>A press beside the picture or trailer closes it.</summary>
     private void OnBesideViewer(object sender, MouseButtonEventArgs e)
     {
@@ -75,6 +75,8 @@ internal sealed partial class ShellWindow : Window
         }
     }
 
+    /// <summary>The next search can be typed right away.</summary>
+    private void OnClearSearch(object sender, RoutedEventArgs e)
     {
         _shell.Search = "";
         SearchBox.Focus();
@@ -132,6 +134,7 @@ internal sealed partial class ShellWindow : Window
     {
         base.OnClosing(e);
         _heartbeat.Dispose();
+        _input.Dispose();
         if ((CouchMode.Before ?? this.ReadPlacement()) is { } placement)
         {
             _services.ChangeSettings(settings => settings with { Window = placement });

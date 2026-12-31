@@ -48,7 +48,7 @@
         </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl Header="Use a controller" Style="{StaticResource Setting}"
-                              Tag="A opens, B goes back, LB and RB switch pages, Menu fills the screen.">
+                              Tag="{Binding Controller.Description}">
         <CheckBox IsChecked="{Binding UseController}" Style="{StaticResource Switch}"
                   AutomationProperties.Name="Use a controller" />
       </HeaderedContentControl>

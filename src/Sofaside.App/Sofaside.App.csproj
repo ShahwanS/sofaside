@@ -19,6 +19,7 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Web.WebView2" />
+    <PackageReference Include="ppy.SDL3-CS" />
     <ProjectReference Include="..\Sofaside.Core\Sofaside.Core.csproj" />
     <ProjectReference Include="..\Sofaside.Infrastructure\Sofaside.Infrastructure.csproj" />
     <ProjectReference Include="..\Sofaside.Stores\Sofaside.Stores.csproj" />

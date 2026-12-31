@@ -12,9 +12,6 @@ internal sealed class ButtonRepeater
     private GamepadButtons _held;
     private TimeSpan _nextRepeat;
 
-    /// <summary>Buttons already down when Sofaside comes to the front don't count until they are let go.</summary>
-    public void IgnoreHeld(GamepadButtons held) => (_held, _nextRepeat) = (held, TimeSpan.MaxValue);
-
     public GamepadButtons Next(GamepadButtons held, TimeSpan now)
     {
         var pressed = held & ~_held;

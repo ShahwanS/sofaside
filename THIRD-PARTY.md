@@ -9,6 +9,8 @@
 | Microsoft.Data.Sqlite, © .NET Foundation and Contributors | The database | MIT |
 | SQLitePCLRaw, © SourceGear | The database | Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0 |
 | SQLite | The database | Public domain |
+| SDL, © 1997-2026 Sam Lantinga | Controllers | zlib, https://www.libsdl.org/license.php |
+| SDL3-CS, © 2024 ppy Pty Ltd | Lets Sofaside use SDL | MIT |
 | Microsoft Edge WebView2, © Microsoft Corporation | Trailers and sign-in pages | https://www.nuget.org/packages/Microsoft.Web.WebView2/ |
 
 Sofaside isn't connected to any of the stores it reads. Their names and pictures belong to them.

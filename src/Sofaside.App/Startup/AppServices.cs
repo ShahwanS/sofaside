@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Sofaside.App.Accounts;
 using Sofaside.App.Adding;
 using Sofaside.App.FreeGames;
+using Sofaside.App.Input;
 using Sofaside.App.Pictures;
 using Sofaside.App.Playing;
 using Sofaside.App.Updates;
@@ -131,6 +132,7 @@ internal sealed class AppServices : IDisposable
     public LibraryUpdater Updater { get; }
     public AppUpdates Updates { get; }
     public UpdateViewModel Update { get; }
+    public ControllerInfo Controller { get; } = new();
     public Settings Settings { get; private set; }
 
     /// <summary>Empty until it was read, and when the user doesn't want anything looked up online.</summary>
@@ -139,11 +141,11 @@ internal sealed class AppServices : IDisposable
     /// <summary>What Windows says is installed. Tests bring their own list.</summary>
     public Func<IReadOnlyList<RegistryRecord>> InstalledPrograms { get; init; } = RegistryRecord.InstalledPrograms;
 
-    /// <summary>False in tests, which must not replace the program they test.</summary>
-    public bool UpdatesItself { get; init; }
     /// <summary>What is running on this PC. Tests bring their own list.</summary>
     public Func<IReadOnlyList<RunningProgram>> RunningPrograms { get; init; } = new RunningPrograms().List;
 
+    /// <summary>False in tests, which must not replace the program they test.</summary>
+    public bool UpdatesItself { get; init; }
 
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }

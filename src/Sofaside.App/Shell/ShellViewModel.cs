@@ -6,6 +6,7 @@ using Sofaside.App.Editing;
 using Sofaside.App.FreeGames;
 using Sofaside.App.GamePages;
 using Sofaside.App.Home;
+using Sofaside.App.Input;
 using Sofaside.App.Preferences;
 using Sofaside.App.Shelves;
 using Sofaside.App.Startup;
@@ -36,6 +37,8 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     }
 
     public UpdateViewModel Update => _services.Update;
+
+    public ControllerInfo Controller => _services.Controller;
 
     /// <summary>Null in tests, which must not change the taskbar.</summary>
     public TaskbarShortcuts? Shortcuts { get; init; }
@@ -178,13 +181,13 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [RelayCommand]
     private void ToggleCouchMode() => IsCouchMode = !IsCouchMode;
 
-    [RelayCommand]
-    public void GoBack()
-    {
     /// <summary>Never leaves the page, also when a key arrives twice: from the browser and from the window.</summary>
     [RelayCommand]
     private void CloseViewer() => Viewer = null;
 
+    [RelayCommand]
+    public void GoBack()
+    {
         if (Viewer is not null)
         {
             Viewer = null;

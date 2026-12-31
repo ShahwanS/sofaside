@@ -6,39 +6,61 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Sofaside.Infrastructure;
 
 namespace Sofaside.App.Input;
 
 /// <summary>
-/// Moves around the window with a controller or the arrow keys. The controller is read only while the window is in
-/// front, and rarely when none is connected.
+/// Moves around the window with a controller or the arrow keys. Controllers are read only while Sofaside is in front,
+/// so a game never has to share them.
 /// </summary>
-internal sealed class DirectionalInput
+internal sealed class DirectionalInput : IDisposable
 {
-    private static readonly TimeSpan WhileConnected = TimeSpan.FromMilliseconds(30);
-    private static readonly TimeSpan WhileMissing = TimeSpan.FromSeconds(2);
+    /// <summary>How often to look whether a held arrow has to repeat.</summary>
+    private static readonly TimeSpan WhileHeld = TimeSpan.FromMilliseconds(30);
 
     private readonly Window _window;
     private readonly Func<GamepadButtons, bool> _onCommand;
     private readonly DispatcherTimer _timer;
     private readonly ButtonRepeater _repeater = new();
+    private readonly ControllerInfo _controller;
+    private readonly LogFile _log;
+    private GamepadReader? _reader;
+    private GamepadButtons _held;
     private Point _lastMouse;
 
     /// <param name="window">The window to move around in.</param>
     /// <param name="onCommand">Asked first about every button. Returns false to leave it to this class.</param>
-    public DirectionalInput(Window window, Func<GamepadButtons, bool> onCommand)
+    /// <param name="controller">Told which controller is in use.</param>
+    /// <param name="log">Takes what went wrong.</param>
+    public DirectionalInput(
+        Window window, Func<GamepadButtons, bool> onCommand, ControllerInfo controller, LogFile log)
     {
-        _window = window;
-        _onCommand = onCommand;
-        _timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = WhileMissing };
-        _timer.Tick += (_, _) => Poll();
-        window.Activated += (_, _) => Resume();
-        window.Deactivated += (_, _) => Pause();
+        (_window, _onCommand, _controller, _log) = (window, onCommand, controller, log);
+        _timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = WhileHeld };
+        _timer.Tick += (_, _) => Handle(_repeater.Next(_held, Stopwatch.GetElapsedTime(0)));
+
+        // The whole program and not only the window: a trailer that fills the screen has a window of its own.
+        Application.Current.Activated += (_, _) => Listen();
+        Application.Current.Deactivated += (_, _) => Rest();
         window.PreviewKeyDown += OnKeyDown;
         window.PreviewMouseMove += OnMouseMove;
     }
 
-    public bool UseController { get; set; } = true;
+    /// <summary>Raised with the name of a controller that wasn't here before.</summary>
+    public event EventHandler<string>? ControllerFound;
+
+    public bool UseController
+    {
+        get;
+        set
+        {
+            field = value;
+            Listen();
+        }
+    }
+
+    public void Dispose() => Rest();
 
     /// <summary>Moves focus one step. Starts at the first control when nothing has focus yet.</summary>
     public void Move(FocusNavigationDirection direction)
@@ -92,16 +114,51 @@ internal sealed class DirectionalInput
         _ => null,
     };
 
-    private void Resume()
+    private static bool IsInFront =>
+        Application.Current?.Windows.OfType<Window>().Any(window => window.IsActive) == true;
+
+    private void Listen()
     {
-        _repeater.IgnoreHeld(Gamepad.Read() ?? GamepadButtons.None);
-        _timer.Start();
+        if (!UseController)
+        {
+            Rest();
+            _controller.Update(GamepadState.None);
+        }
+        else if (_reader is null && IsInFront)
+        {
+            GamepadReader? reader = null;
+            reader = _reader = new GamepadReader(
+                state => _window.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Take(reader!, state)), _log);
+            reader.Start();
+        }
     }
 
-    private void Pause()
+    private void Rest()
     {
+        _reader?.Dispose();
+        _reader = null;
+        _held = GamepadButtons.None;
         _timer.Stop();
+        _repeater.Next(_held, TimeSpan.Zero);
         ShowPointer(true);
+    }
+
+    private void Take(GamepadReader reader, GamepadState state)
+    {
+        // The last words of a reader that was already stopped.
+        if (reader != _reader)
+        {
+            return;
+        }
+
+        if (_controller.Update(state))
+        {
+            ControllerFound?.Invoke(this, state.Name!);
+        }
+
+        _held = state.Held;
+        _timer.IsEnabled = _held != GamepadButtons.None;
+        Handle(_repeater.Next(_held, Stopwatch.GetElapsedTime(0)));
     }
 
     /// <summary>While it is hidden, nothing may light up under it either.</summary>
@@ -114,11 +171,8 @@ internal sealed class DirectionalInput
         }
     }
 
-    private void Poll()
+    private void Handle(GamepadButtons pressed)
     {
-        var held = UseController ? Gamepad.Read() : null;
-        _timer.Interval = held is null ? WhileMissing : WhileConnected;
-        var pressed = _repeater.Next(held ?? GamepadButtons.None, Stopwatch.GetElapsedTime(0));
         if (pressed == GamepadButtons.None)
         {
             return;

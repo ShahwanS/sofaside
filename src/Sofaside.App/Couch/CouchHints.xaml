@@ -32,12 +32,17 @@
       </LinearGradientBrush>
     </Border.Background>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <HeaderedContentControl Header="A" Content="Select" Style="{StaticResource Hint}" />
-      <HeaderedContentControl Header="B" Content="Back" Style="{StaticResource Hint}"
+      <HeaderedContentControl Header="{Binding Controller.Buttons.Select}" Content="Select"
+                              Style="{StaticResource Hint}" />
+      <HeaderedContentControl Header="{Binding Controller.Buttons.Back}" Content="Back"
+                              Style="{StaticResource Hint}"
                               Visibility="{Binding CanGoBack, Converter={StaticResource VisibleWhenTrue}}" />
-      <HeaderedContentControl Header="Y" Content="Surprise me" Style="{StaticResource Hint}" />
-      <HeaderedContentControl Header="LB  RB" Content="Change page" Style="{StaticResource Hint}" />
-      <HeaderedContentControl Header="&#x2630;" Content="Leave couch mode" Style="{StaticResource Hint}" />
+      <HeaderedContentControl Header="{Binding Controller.Buttons.Surprise}" Content="Surprise me"
+                              Style="{StaticResource Hint}" />
+      <HeaderedContentControl Header="{Binding Controller.Buttons.Pages}" Content="Change page"
+                              Style="{StaticResource Hint}" />
+      <HeaderedContentControl Header="{Binding Controller.Buttons.Menu}" Content="Leave couch mode"
+                              Style="{StaticResource Hint}" />
     </StackPanel>
   </Border>
 </UserControl>

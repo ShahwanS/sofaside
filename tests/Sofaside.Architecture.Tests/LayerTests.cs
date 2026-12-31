@@ -20,7 +20,7 @@ public class LayerTests
         ["Sofaside.Stores"] = [],
         ["Sofaside.Infrastructure"] = ["Microsoft.Data.Sqlite", "System.Security.Cryptography.ProtectedData"],
         ["Sofaside.Tracker"] = [],
-        ["Sofaside.App"] = ["CommunityToolkit.Mvvm", "Microsoft.Web.WebView2"],
+        ["Sofaside.App"] = ["CommunityToolkit.Mvvm", "Microsoft.Web.WebView2", "ppy.SDL3-CS"],
     };
 
     public static TheoryData<string> Projects =>
