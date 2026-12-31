@@ -100,29 +100,54 @@ public sealed class EditGameTests : IDisposable
     }
 
     [Fact]
-    public void Only_changed_details_are_kept_and_an_empty_field_goes_back_to_the_store()
+    public void What_a_store_says_can_only_be_read_and_gaps_can_be_filled()
     {
         _app.Add(StoreId.Steam, TestApp.Found("Portal", genres: ["Puzzle"]) with
         {
-            Details = new GameDetails { Genres = ["Puzzle"], Developers = ["Capcom Co., Ltd."], CriticScore = 90 },
+            Details = new GameDetails { Genres = ["Puzzle"], CriticScore = 90 },
         });
         var page = Edit("Portal");
+        Assert.True(Field(page, "Genres").IsFixed);
+        Assert.False(Field(page, "Made by").IsFixed);
+
+        Field(page, "Genres").Text = "Mine";
+        Field(page, "Made by").Text = "Valve";
+        page.SaveCommand.Execute(null);
+        _app.Restart();
+
+        var game = _app.Find("Portal");
+        Assert.Equal(["Puzzle"], game.Facts.Genres);
+        Assert.Equal(["Valve"], game.Facts.Developers);
+        Assert.Empty(game.OwnDetails.Genres);
+
+        // Later the store does say it.
+        Assert.Equal(["Real"], game.FactsWith(new GameDetails { Developers = ["Real"] }).Developers);
+    }
+
+    [Fact]
+    public void Everything_about_a_game_added_by_hand_can_be_changed()
+    {
+        _app.Add(StoreId.Manual, TestApp.Found("Own") with
+        {
+            Details = new GameDetails { Genres = ["Puzzle"], Developers = ["Capcom Co., Ltd."], CriticScore = 90 },
+        });
+        var page = Edit("Own");
         Field(page, "Genres").Text = "Puzzle, Funny";
         page.Details.Description.Text = "# About\r\nA <great> game\r\n- Cake";
         page.SaveCommand.Execute(null);
         _app.Restart();
 
-        var game = _app.Find("Portal");
+        var game = _app.Find("Own");
         Assert.Equal(["Puzzle", "Funny"], game.Facts.Genres);
         Assert.Equal(["Capcom Co., Ltd."], game.Facts.Developers);
         Assert.Empty(game.OwnDetails.Developers);
         Assert.Null(game.OwnDetails.CriticScore);
-        Assert.Equal("# About\nA <great> game\n- Cake", Edit("Portal").Details.Description.Text);
+        Assert.Equal("# About\nA <great> game\n- Cake", Edit("Own").Details.Description.Text);
 
-        var again = Edit("Portal");
+        var again = Edit("Own");
         Field(again, "Genres").Text = "";
         again.SaveCommand.Execute(null);
-        Assert.Equal(["Puzzle"], _app.Find("Portal").Facts.Genres);
+        Assert.Equal(["Puzzle"], _app.Find("Own").Facts.Genres);
     }
 
     [Theory]
@@ -142,7 +167,8 @@ public sealed class EditGameTests : IDisposable
     [Fact]
     public void A_store_page_that_arrives_late_leaves_typed_text_alone()
     {
-        var form = new DetailsFormViewModel(GameDetails.Empty, GameDetails.Empty);
+        _app.Add(StoreId.Manual, TestApp.Found("Own"));
+        var form = new DetailsFormViewModel(_app.Find("Own"));
         form.Fields.Single(field => field.Label == "Genres").Text = "Mine";
 
         form.UseOriginal(new GameDetails { Genres = ["Action"], CriticScore = 80 });

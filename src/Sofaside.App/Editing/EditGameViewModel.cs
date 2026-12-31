@@ -36,7 +36,7 @@ internal sealed partial class EditGameViewModel : PageViewModel
         Collections = services.Library.Collections()
             .Select(name => new CollectionChoiceViewModel(name, game.Collections.Contains(name)))
             .ToList();
-        Details = new DetailsFormViewModel(game.OwnDetails, game.Details);
+        Details = new DetailsFormViewModel(game);
         _ = FindPageAsync();
     }
 
@@ -110,7 +110,7 @@ internal sealed partial class EditGameViewModel : PageViewModel
 
     private async Task FindPageAsync()
     {
-        _page = await _services.FindStorePageAsync(_game);
+        _page = await _services.Facts.FindPageAsync(_game);
         Details.UseOriginal(_game.Details.FillFrom(_page?.Details ?? GameDetails.Empty) with
         {
             Description = DescriptionText.Choose(
@@ -226,7 +226,7 @@ internal sealed partial class EditGameViewModel : PageViewModel
         if (name != _game.Name)
         {
             // The better name may find a page that the old one didn't.
-            _services.ForgetStorePage(_game);
+            _services.Facts.ForgetPage(_game);
         }
 
         _navigator.GoBack();

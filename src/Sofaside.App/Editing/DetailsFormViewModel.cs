@@ -13,28 +13,44 @@ internal sealed class DetailsFormViewModel
     private const char BetweenGenres = ',';
     private const char BetweenNames = ';';
 
-    private readonly DetailFieldViewModel _released = new("Released", "Year-month-day");
-    private readonly DetailFieldViewModel _series = new("Series", "Separate with semicolons");
-    private readonly DetailFieldViewModel _genres = new("Genres", "Separate with commas");
-    private readonly DetailFieldViewModel _developers = new("Made by", "Separate with semicolons");
-    private readonly DetailFieldViewModel _publishers = new("Published by", "Separate with semicolons");
-    private readonly DetailFieldViewModel _critics = new("Critics' score", "0 to 100");
-    private readonly DetailFieldViewModel _players = new("Players' score", "0 to 100");
+    private readonly DetailFieldViewModel _released;
+    private readonly DetailFieldViewModel _series;
+    private readonly DetailFieldViewModel _genres;
+    private readonly DetailFieldViewModel _developers;
+    private readonly DetailFieldViewModel _publishers;
+    private readonly DetailFieldViewModel _critics;
+    private readonly DetailFieldViewModel _players;
 
-    public DetailsFormViewModel(GameDetails own, GameDetails original)
+    public DetailsFormViewModel(Game game)
     {
-        UseOriginal(original);
-        foreach (var (field, text) in Fill(own).Where(filled => filled.Text.Length > 0))
+        var storeDecides = game.Store != StoreId.Manual;
+        Explanation = storeDecides
+            ? "What the store says can't be changed. You can fill in what it leaves out."
+            : "Leave a field empty to use what Sofaside finds online.";
+        _released = Field("Released", "Year-month-day");
+        _series = Field("Series", "Separate with semicolons");
+        _genres = Field("Genres", "Separate with commas");
+        _developers = Field("Made by", "Separate with semicolons");
+        _publishers = Field("Published by", "Separate with semicolons");
+        _critics = Field("Critics' score", "0 to 100");
+        _players = Field("Players' score", "0 to 100");
+        Description = Field("Description", "Start a heading with # and a bullet with -");
+
+        UseOriginal(game.Details);
+        foreach (var (field, text) in Fill(game.OwnDetails).Where(own => own.Text.Length > 0 && !own.Field.IsFixed))
         {
             field.Text = text;
         }
+
+        DetailFieldViewModel Field(string label, string format) => new(label, format, storeDecides);
     }
+
+    public string Explanation { get; }
 
     public IReadOnlyList<DetailFieldViewModel> Fields =>
         [_genres, _released, _developers, _publishers, _series, _critics, _players];
 
-    public DetailFieldViewModel Description { get; } =
-        new("Description", "Start a heading with # and a bullet with -");
+    public DetailFieldViewModel Description { get; }
 
     /// <summary>The store page may arrive after the form is open. What the user typed stays.</summary>
     public void UseOriginal(GameDetails original)
@@ -45,7 +61,7 @@ internal sealed class DetailsFormViewModel
         }
     }
 
-    /// <returns>Only what the user changed, or what is wrong with it.</returns>
+    /// <returns>Only what the user filled in, or what is wrong with it.</returns>
     public (GameDetails Own, string? Problem) Read()
     {
         var released = ReadDate(_released.Own);

@@ -27,7 +27,7 @@ public sealed partial record Game
     /// <summary>What the store says. Screens show <see cref="Facts"/>.</summary>
     public GameDetails Details { get; init; } = GameDetails.Empty;
 
-    /// <summary>Only the details the user changed.</summary>
+    /// <summary>What the user filled in.</summary>
     public GameDetails OwnDetails { get; init; } = GameDetails.Empty;
 
     public Artwork Artwork { get; init; } = Artwork.None;
@@ -45,8 +45,7 @@ public sealed partial record Game
     public bool IsFavourite { get; init; }
     public bool IsHidden { get; init; }
 
-    /// <summary>The user's details where they gave some, otherwise the store's.</summary>
-    public GameDetails Facts => OwnDetails.FillFrom(Details);
+    public GameDetails Facts => FactsWith(GameDetails.Empty);
 
     /// <summary>What a game looks like on a page. A page only has to redraw it when this changes.</summary>
     public (string Name, Artwork FromStore, Artwork Own) Look => (Name, Artwork, OwnArtwork);
@@ -56,6 +55,15 @@ public sealed partial record Game
 
     [GeneratedRegex(@"\b(REDkit|ModKit|SDK|Wallpaper Engine|Redistributables)\b")]
     private static partial Regex ModKitName();
+
+    /// <summary>
+    /// A store knows its games best, so the user only fills in what it leaves out. A game added by hand is the user's
+    /// own, and there their word counts first.
+    /// </summary>
+    /// <param name="page">What a store page says, which may be more than the store itself.</param>
+    public GameDetails FactsWith(GameDetails page) => Store == StoreId.Manual
+        ? OwnDetails.FillFrom(Details).FillFrom(page)
+        : Details.FillFrom(page).FillFrom(OwnDetails);
 
     /// <summary>A cover that Sofaside drew has the old name on it, so it goes.</summary>
     public Game WithName(string name) => name == Name

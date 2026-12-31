@@ -117,7 +117,7 @@
           <StackPanel DataContext="{Binding Details}"
                       Visibility="{Binding DataContext.IsShowingDetails, RelativeSource={RelativeSource
                                    AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="Leave a field empty to use what the store says." Style="{StaticResource Secondary}"
+            <TextBlock Text="{Binding Explanation}" Style="{StaticResource Secondary}"
                        Margin="0,0,0,20" />
             <ItemsControl ItemsSource="{Binding Fields}" Focusable="False" Margin="0,0,-20,0">
               <ItemsControl.ItemsPanel>
@@ -130,6 +130,7 @@
                   <StackPanel Margin="0,0,20,20">
                     <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                     <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                             IsReadOnly="{Binding IsFixed}" TextWrapping="Wrap"
                              Style="{StaticResource Entry}" AutomationProperties.Name="{Binding Label}"
                              AutomationProperties.HelpText="{Binding Hint}" />
                     <TextBlock Text="{Binding Hint}" Style="{StaticResource Label}" Margin="0,6,0,0" />
@@ -139,6 +140,7 @@
             </ItemsControl>
             <TextBlock Text="Description" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
             <TextBox Text="{Binding Description.Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                     IsReadOnly="{Binding Description.IsFixed}"
                      TextWrapping="Wrap" MinHeight="140" Style="{StaticResource Entry}"
                      AutomationProperties.Name="Description" />
             <TextBlock Text="{Binding Description.Hint}" Style="{StaticResource Label}" Margin="0,6,0,0" />
