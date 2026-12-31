@@ -79,15 +79,18 @@
   </Style>
 
   <Style x:Key="CouchPlayButton" TargetType="Button">
+    <Setter Property="Background" Value="{StaticResource Text}" />
+    <Setter Property="Foreground" Value="{StaticResource Page}" />
+    <Setter Property="MinWidth" Value="250" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid MinWidth="250" Height="56">
-            <Border Background="{StaticResource Text}" CornerRadius="28" Padding="36,0">
+          <Grid MinWidth="{TemplateBinding MinWidth}" Height="56">
+            <Border Background="{TemplateBinding Background}" CornerRadius="28" Padding="36,0">
               <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource Body}" FontSize="19"
-                         FontWeight="SemiBold" Foreground="{StaticResource Page}" HorizontalAlignment="Center"
+                         FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
             </Border>
             <Border x:Name="Ring" BorderBrush="{StaticResource Text}" BorderThickness="3" CornerRadius="34"
@@ -105,6 +108,19 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!-- What else can be done with the game, gone when that is nothing. -->
+  <Style x:Key="CouchBesidePlay" TargetType="Button" BasedOn="{StaticResource CouchPlayButton}">
+    <Setter Property="Background" Value="#26FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Margin" Value="16,0,0,0" />
+    <Style.Triggers>
+      <Trigger Property="Content" Value="{x:Null}">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
   <!-- Only words: the chosen one is white, the others are held back. -->

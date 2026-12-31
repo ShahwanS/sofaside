@@ -45,7 +45,7 @@ internal sealed class TrackingLoop(ILibraryStorage library, ISessionLog sessions
             _lastLibraryRead = now;
         }
 
-        var update = _tracker.Check(now, _programs.List());
+        var update = _tracker.Check(now, _programs.List().Select(program => program.Path));
         var isTimeToSave = update.Playing.Count > 0 && now - _lastSave >= BetweenSaves;
         if (update.StartedOrStopped || isTimeToSave)
         {

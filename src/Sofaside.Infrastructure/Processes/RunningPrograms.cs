@@ -2,6 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace Sofaside.Infrastructure.Processes;
 
+/// <summary>One program that is running now.</summary>
+public sealed record RunningProgram(int Id, string Path);
+
 /// <summary>
 /// Lists the paths of running programs. Asks Windows directly, because .NET's own Process class opens far more
 /// than a path and this runs every few seconds.
@@ -15,14 +18,14 @@ public sealed partial class RunningPrograms
     private readonly int[] _ids = new int[MostProcesses];
     private readonly char[] _path = new char[LongestPath];
 
-    public IReadOnlyList<string> List()
+    public IReadOnlyList<RunningProgram> List()
     {
         if (!EnumProcesses(_ids, _ids.Length * sizeof(int), out var bytes))
         {
             return [];
         }
 
-        var programs = new List<string>();
+        var programs = new List<RunningProgram>();
         foreach (var id in _ids.AsSpan(0, bytes / sizeof(int)))
         {
             // Zero means the program belongs to Windows or has just closed. Neither is a game.
@@ -35,7 +38,7 @@ public sealed partial class RunningPrograms
             var length = _path.Length;
             if (QueryFullProcessImageName(handle, 0, _path, ref length))
             {
-                programs.Add(new string(_path, 0, length));
+                programs.Add(new RunningProgram(id, new string(_path, 0, length)));
             }
 
             CloseHandle(handle);

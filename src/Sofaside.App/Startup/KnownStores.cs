@@ -35,7 +35,7 @@ internal static class KnownStores
         new UbisoftStore(UbisoftStore.ReadRegistry, RegistryRecord.InstalledPrograms),
         new EaStore(RegistryRecord.InstalledPrograms),
         new BattleNetStore(RegistryRecord.InstalledPrograms),
-        new RiotStore(RegistryRecord.InstalledPrograms),
+        new RiotStore(RegistryRecord.InstalledPrograms, RiotUpdates.OnThisPc()),
         new RockstarStore(RegistryRecord.InstalledPrograms),
         new ManualStore(),
     ];

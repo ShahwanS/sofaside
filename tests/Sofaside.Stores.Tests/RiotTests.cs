@@ -1,4 +1,5 @@
 using Sofaside.Core.Games;
+using Sofaside.Core.Stores;
 using Sofaside.Stores.Gog;
 using Sofaside.Stores.Riot;
 using static Sofaside.Stores.Tests.StoreSamples;
@@ -7,7 +8,9 @@ namespace Sofaside.Stores.Tests;
 
 public sealed class RiotTests : IDisposable
 {
+    private const string LogName = @"Logs\2026-12-31T14-00-00_1_Riot Client.log";
     private readonly TemporaryFolder _disk = new();
+    private readonly StoppedClock _clock = new();
 
     public void Dispose() => _disk.Dispose();
 
@@ -51,6 +54,73 @@ public sealed class RiotTests : IDisposable
         Assert.Null(Assert.Single(gog.Asked).Token);
     }
 
+    [Fact]
+    public void An_update_is_followed_in_the_clients_log()
+    {
+        var store = League();
+        Assert.Empty(store.FindInstalls());
+
+        WriteNote(isNeeded: false);
+        var log = _disk.Write(LogName, StatusLine("lion", "Updating", 50) + StatusLine("UpToDate", 0));
+        Assert.Empty(store.FindInstalls());
+
+        File.AppendAllText(log, StatusLine("OutOfDate", 0));
+        Assert.Equal(InstallKind.UpdateNeeded, Assert.Single(store.FindInstalls()).Kind);
+
+        File.AppendAllText(log, StatusLine("Updating", 0));
+        Assert.Null(Assert.Single(store.FindInstalls()).Fraction);
+
+        File.AppendAllText(log, StatusLine("Updating", 12.5) + "000002.1 half a li");
+        var update = Assert.Single(store.FindInstalls());
+        Assert.Equal((InstallKind.Update, 0.125), (update.Kind, update.Fraction));
+
+        File.AppendAllText(log, "ne\n" + StatusLine("UpToDate", 0));
+        Assert.Empty(store.FindInstalls());
+    }
+
+    [Fact]
+    public void A_client_that_was_closed_halfway_is_not_updating()
+    {
+        var store = League();
+        WriteNote(isNeeded: false);
+        File.SetLastWriteTimeUtc(_disk.Write(LogName, StatusLine("Updating", 40)), _clock.Now.UtcDateTime);
+        File.SetLastWriteTimeUtc(NotePath, _clock.Now.UtcDateTime.AddHours(-1));
+        Assert.Equal(InstallKind.Update, Assert.Single(store.FindInstalls()).Kind);
+
+        _clock.Now += TimeSpan.FromMinutes(5);
+
+        Assert.Equal(InstallKind.UpdateNeeded, Assert.Single(store.FindInstalls()).Kind);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Without_a_log_the_clients_note_counts(bool isNeeded, int expected)
+    {
+        WriteNote(isNeeded);
+
+        Assert.Equal(expected, League().FindInstalls().Count);
+    }
+
+    private string NotePath =>
+        Path.Combine(_disk.Path, "Metadata", "league_of_legends.live", "league_of_legends.live.update-status.json");
+
+    private void WriteNote(bool isNeeded)
+    {
+        _disk.Write(NotePath, $$"""
+            { "productSessionId": "x", "status": { "updateAvailable": {{(isNeeded ? "true" : "false")}} } }
+            """);
+        File.SetLastWriteTimeUtc(NotePath, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+    }
+
+    private static string StatusLine(string status, double progress) =>
+        StatusLine("league_of_legends", status, progress);
+
+    private static string StatusLine(string product, string status, double progress) =>
+        FormattableString.Invariant(
+            $"000001.861|   OKAY| patch-proxy: HandleProductPatchlineStatusUpdate: productId: {product}, ")
+        + FormattableString.Invariant($"patchlineId: live, status: {status}, progress: {progress}\n");
+
     private RiotStore League() => new(() =>
     [
         Record(
@@ -58,8 +128,16 @@ public sealed class RiotTests : IDisposable
             ("DisplayName", "League of Legends"),
             ("InstallLocation", _disk.Path),
             ("UninstallString", @"""C:\r.exe"" --uninstall-product=league_of_legends --uninstall-patchline=live")),
-    ]);
+    ],
+    new RiotUpdates(Path.Combine(_disk.Path, "Metadata"), Path.Combine(_disk.Path, "Logs"), _clock));
 
     private void WriteMatch(string name, DateTime end) =>
         File.SetLastWriteTime(_disk.Write($@"Logs\GameLogs\{name}\{name}_r3dlog.txt"), end);
+
+    private sealed class StoppedClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 }

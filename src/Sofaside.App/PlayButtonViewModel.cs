@@ -7,7 +7,7 @@ using Sofaside.Core.Stores;
 
 namespace Sofaside.App;
 
-/// <summary>The button that plays or installs a game, and says when it is already running.</summary>
+/// <summary>The button that plays or installs a game, and says what the game is doing.</summary>
 internal sealed partial class PlayButtonViewModel(Guid id, AppServices services, INavigator navigator)
     : ObservableObject
 {
@@ -19,16 +19,32 @@ internal sealed partial class PlayButtonViewModel(Guid id, AppServices services,
         PlayState.Playing => "Playing now",
         PlayState.Starting => "Starting…",
         PlayState.NotInstalled => "Install",
-        PlayState.Installing => Describe(services.Installs.Find(Game)),
+        PlayState.Installing => Describe("Installing", services.Installs.Find(Game)),
+        PlayState.Updating => Describe("Updating", services.Installs.Find(Game)),
         _ => "Play",
     };
 
-    public void Refresh() => OnPropertyChanged(nameof(Text));
+    /// <summary>What else can be done now. Null when there is nothing.</summary>
+    public string? OtherText => services.Launcher.CanCancel(Game) ? "Cancel" : null;
 
-    private static string Describe(InstallProgress? install)
+    public void Refresh()
     {
-        var word = install is { IsPaused: true } ? "Paused" : "Installing";
+        OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(OtherText));
+    }
+
+    private static string Describe(string doing, InstallProgress? install)
+    {
+        var word = install is { IsPaused: true } ? "Paused" : doing;
         return install?.Fraction is { } fraction ? $"{word} {Math.Floor(fraction * 100)}%" : $"{word}…";
+    }
+
+    [RelayCommand]
+    private void PressOther()
+    {
+        services.Launcher.Cancel(Game);
+        navigator.Say($"{Game.Name} won't start by itself after the update.");
+        Refresh();
     }
 
     [RelayCommand]

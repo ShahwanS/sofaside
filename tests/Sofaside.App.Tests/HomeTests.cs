@@ -4,6 +4,8 @@ using Sofaside.App.Playing;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
 
+using Sofaside.Infrastructure.Processes;
+
 namespace Sofaside.App.Tests;
 
 public sealed class HomeTests : IDisposable
@@ -58,19 +60,19 @@ public sealed class HomeTests : IDisposable
         // A Windows program that does nothing and closes at once stands in for the game.
         var program = new LaunchTarget(Path.Combine(Environment.SystemDirectory, "rundll32.exe"));
         var id = _app.Find("Portal").Id;
-        _app.Services.Library.Update(id, game => game with { Launch = program });
+        _app.Services.Library.Update(id, game => game with { Launch = program, InstallFolder = @"C:\Portal" });
         var home = new HomeViewModel(_app.Services, _app);
         Assert.True(home.MayTurnByItself);
 
         home.Current!.Play.PressCommand.Execute(null);
         Assert.False(home.MayTurnByItself);
 
-        _app.Services.Sessions.ReportPlaying(new HashSet<Guid> { id }, DateTimeOffset.Now);
-        _app.Services.Launcher.RefreshPlaying();
+        _app.Running.Add(new RunningProgram(1, @"C:\Portal\portal.exe"));
+        _app.Services.Launcher.Refresh();
         Assert.False(home.MayTurnByItself);
 
-        _app.Services.Sessions.ReportPlaying(new HashSet<Guid>(), DateTimeOffset.Now);
-        _app.Services.Launcher.RefreshPlaying();
+        _app.Running.Clear();
+        _app.Services.Launcher.Refresh();
         Assert.True(home.MayTurnByItself);
     }
 
@@ -92,6 +94,13 @@ public sealed class HomeTests : IDisposable
 
         store.Installs = [];
         Assert.Equal(InstallChange.Games, await watcher.RefreshAsync());
+
+        store.Installs = [new InstallProgress("Portal", null, false, InstallKind.UpdateNeeded)];
+        Assert.Equal(InstallChange.Updates, await watcher.RefreshAsync());
+        store.Installs = [new InstallProgress("Portal", 0.1, false, InstallKind.Update)];
+        Assert.Equal(InstallChange.Updates, await watcher.RefreshAsync());
+        store.Installs = [new InstallProgress("Portal", 0.2, false, InstallKind.Update)];
+        Assert.Equal(InstallChange.Progress, await watcher.RefreshAsync());
     }
 
     private sealed class FakeStore : IReportsInstalls

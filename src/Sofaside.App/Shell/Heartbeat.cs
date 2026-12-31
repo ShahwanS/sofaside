@@ -8,7 +8,7 @@ namespace Sofaside.App.Shell;
 
 /// <summary>
 /// Keeps the window up to date while someone looks at it: which games run, how far installs are, and whether there
-/// is a new Sofaside. It rests while the window is hidden.
+/// is a new Sofaside. It rests while the window is hidden, unless a game still has to be started.
 /// </summary>
 internal sealed class Heartbeat : IDisposable
 {
@@ -19,6 +19,8 @@ internal sealed class Heartbeat : IDisposable
     private readonly DispatcherTimer _timer;
 
     private readonly CancellationTokenSource _closing = new();
+    private IReadOnlySet<Guid> _counting = new HashSet<Guid>();
+    private bool _isResting;
 
     /// <summary>Kept apart, because work that is still finishing may ask for it after the window closed.</summary>
     private readonly CancellationToken _untilClosed;
@@ -30,8 +32,9 @@ internal sealed class Heartbeat : IDisposable
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = BetweenBeats };
         _timer.Tick += (_, _) =>
         {
-            RefreshHours(wasAway: false);
+            RefreshGames(wasAway: false);
             CheckInstalls();
+            _timer.IsEnabled = IsNeeded;
         };
     }
 
@@ -40,7 +43,7 @@ internal sealed class Heartbeat : IDisposable
     {
         try
         {
-            _services.Launcher.RefreshPlaying();
+            _services.Launcher.Refresh();
             await _shell.RefreshLibraryAsync(_untilClosed);
             await Task.Run(() => _services.Backups.KeepDaily(DateOnly.FromDateTime(DateTime.Now)), _untilClosed);
         }
@@ -57,14 +60,25 @@ internal sealed class Heartbeat : IDisposable
     /// <summary>Some people never close Sofaside, so it also looks for a new version when they return.</summary>
     public void Rest(bool isResting)
     {
-        if (!isResting && !_timer.IsEnabled)
+        var wasAway = _isResting && !isResting;
+        _isResting = isResting;
+        if (wasAway || !_timer.IsEnabled)
         {
-            RefreshHours(wasAway: true);
+            RefreshGames(wasAway);
+        }
+
+        if (wasAway)
+        {
             LookForUpdate();
         }
 
-        _timer.IsEnabled = !isResting;
+        _timer.IsEnabled = IsNeeded;
     }
+
+    /// <summary>A game was started, which may have to be repeated after an update.</summary>
+    public void Wake() => _timer.IsEnabled = true;
+
+    private bool IsNeeded => !_isResting || _services.Launcher.IsStarting;
 
     /// <summary>The window closes.</summary>
     public void Dispose()
@@ -75,11 +89,15 @@ internal sealed class Heartbeat : IDisposable
     }
 
     /// <param name="wasAway">True after a break, when a game may have come and gone unnoticed.</param>
-    public void RefreshHours(bool wasAway)
+    private void RefreshGames(bool wasAway)
     {
         try
         {
-            if (_services.Launcher.RefreshPlaying() || wasAway)
+            // The helper stores a game's last hours a little after the game closed, and then stops counting it.
+            var counting = _services.Sessions.LoadPlaying(DateTimeOffset.Now);
+            var hasNewHours = !counting.SetEquals(_counting);
+            _counting = counting;
+            if (_services.Launcher.Refresh() || hasNewHours || wasAway)
             {
                 _services.Library.RefreshHours();
                 _shell.Page.Refresh();
@@ -101,6 +119,9 @@ internal sealed class Heartbeat : IDisposable
             {
                 case InstallChange.Games:
                     await _shell.RefreshLibraryAsync(_untilClosed);
+                    break;
+                case InstallChange.Updates:
+                    _shell.Page.Refresh();
                     break;
                 case InstallChange.Progress:
                     _shell.Page.PlayButton?.Refresh();

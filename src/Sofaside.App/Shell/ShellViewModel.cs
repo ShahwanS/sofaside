@@ -94,7 +94,7 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
             return;
         }
 
-        _services.Launcher.RefreshPlaying();
+        _services.Launcher.Refresh();
         OpenGame(id);
         Page.PlayButton?.PressCommand.Execute(null);
     }

@@ -8,6 +8,7 @@ namespace Sofaside.Stores.Steam;
 /// <param name="folder">Where Steam is installed, or null when it isn't.</param>
 public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
 {
+    private const int UpdateRequired = 2;
     private const int FullyInstalled = 4;
     private const int Paused = 512;
     private const int Started = 1024;
@@ -105,9 +106,13 @@ public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
         }
 
         var state = app.Number("StateFlags");
-        if ((state & FullyInstalled) != 0 || (state & (Started | Paused)) == 0)
+        var isInstalled = (state & FullyInstalled) != 0;
+        var isPaused = (state & Paused) != 0;
+        if ((state & (Started | Paused)) == 0 || (isInstalled && isPaused))
         {
-            return null;
+            return isInstalled && (state & (UpdateRequired | Paused)) != 0
+                ? new InstallProgress(id, null, IsPaused: false, InstallKind.UpdateNeeded)
+                : null;
         }
 
         // Steam first downloads, then unpacks. Together they are the whole job.
@@ -116,7 +121,8 @@ public sealed class SteamStore(string? folder) : IGameStore, IReportsInstalls
         return new InstallProgress(
             id,
             total > 0 ? Math.Clamp((double)done / total, 0, 1) : null,
-            IsPaused: (state & Paused) != 0);
+            isPaused,
+            isInstalled ? InstallKind.Update : InstallKind.Install);
     }
 
     private static FoundGame? ReadManifest(string path)

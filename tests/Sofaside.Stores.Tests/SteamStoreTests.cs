@@ -47,11 +47,15 @@ public sealed class SteamStoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1026, 0.5, false)]
-    [InlineData(1538, 0.5, true)] // Paused.
-    [InlineData(1542, null, false)] // An update of a game that can already be played isn't an install.
-    [InlineData(2, null, false)] // Not started yet.
-    public void Reports_how_far_an_install_is(int stateFlags, double? expected, bool isPaused)
+    [InlineData(1026, 0.5, false, InstallKind.Install)]
+    [InlineData(1538, 0.5, true, InstallKind.Install)] // Paused.
+    [InlineData(2, null, false, null)] // Not started yet.
+    [InlineData(4, null, false, null)]
+    [InlineData(6, null, false, InstallKind.UpdateNeeded)]
+    [InlineData(1030, 0.5, false, InstallKind.Update)]
+    [InlineData(1542, null, false, InstallKind.UpdateNeeded)] // An update that was paused.
+    public void Reports_how_far_an_install_or_update_is(
+        int stateFlags, double? expected, bool isPaused, InstallKind? kind)
     {
         _steam.Write("steamapps/appmanifest_1.acf", $$"""
             "AppState" { "appid" "1" "name" "Game" "StateFlags" "{{stateFlags}}"
@@ -62,6 +66,7 @@ public sealed class SteamStoreTests : IDisposable
 
         Assert.Equal(expected, install?.Fraction);
         Assert.Equal(isPaused, install?.IsPaused ?? false);
+        Assert.Equal(kind, install?.Kind);
     }
 
     [Fact]

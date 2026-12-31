@@ -4,6 +4,7 @@ using Sofaside.Core;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
 using Sofaside.Infrastructure;
+using Sofaside.Infrastructure.Processes;
 using Sofaside.Stores.Reading;
 
 namespace Sofaside.App.Tests;
@@ -21,6 +22,8 @@ internal sealed class TestApp : INavigator, IDisposable
 
     /// <summary>What Windows says is installed.</summary>
     public List<RegistryRecord> Programs { get; } = [];
+
+    public List<RunningProgram> Running { get; } = [];
 
     public AppServices Services { get; private set; }
     public List<string> Messages { get; } = [];
@@ -100,5 +103,9 @@ internal sealed class TestApp : INavigator, IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
-    private AppServices Open() => new(new AppFolders(_folder)) { InstalledPrograms = () => Programs };
+    private AppServices Open() => new(new AppFolders(_folder))
+    {
+        InstalledPrograms = () => Programs,
+        RunningPrograms = () => Running,
+    };
 }

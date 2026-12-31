@@ -9,11 +9,14 @@ internal enum InstallChange
     None,
     Progress,
 
+    /// <summary>An update began, ended or turned up.</summary>
+    Updates,
+
     /// <summary>An install began or ended, so the library has to be read again.</summary>
     Games,
 }
 
-/// <summary>Follows the installs that stores report.</summary>
+/// <summary>Follows the installs and updates that stores report.</summary>
 internal sealed class InstallWatcher(IReadOnlyList<IReportsInstalls> stores)
 {
     private Dictionary<(StoreId Store, string Id), InstallProgress>? _installs;
@@ -53,10 +56,17 @@ internal sealed class InstallWatcher(IReadOnlyList<IReportsInstalls> stores)
         return before switch
         {
             null when now.Count == 0 => InstallChange.None,
-            null => InstallChange.Progress,
-            _ when !now.Keys.ToHashSet().SetEquals(before.Keys) => InstallChange.Games,
+            null => InstallChange.Updates,
+            _ when !InstallsIn(now).SetEquals(InstallsIn(before)) => InstallChange.Games,
+            _ when now.Count != before.Count || now.Any(install => KindBefore(install.Key) != install.Value.Kind) =>
+                InstallChange.Updates,
             _ when now.Any(install => before[install.Key] != install.Value) => InstallChange.Progress,
             _ => InstallChange.None,
         };
+
+        InstallKind? KindBefore((StoreId, string) key) => before.GetValueOrDefault(key)?.Kind;
     }
+
+    private static HashSet<(StoreId, string)> InstallsIn(Dictionary<(StoreId, string), InstallProgress> found) =>
+        found.Where(work => work.Value.Kind == InstallKind.Install).Select(work => work.Key).ToHashSet();
 }

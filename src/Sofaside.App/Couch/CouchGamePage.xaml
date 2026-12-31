@@ -40,6 +40,8 @@
             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
               <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
                       Style="{StaticResource CouchPlayButton}" />
+              <Button Content="{Binding Play.OtherText}" Command="{Binding Play.PressOtherCommand}"
+                      Style="{StaticResource CouchBesidePlay}" />
               <Button Command="{Binding ToggleFavouriteCommand}" Width="56" Height="56" Margin="16,0,0,0">
                 <Button.Style>
                   <Style TargetType="Button" BasedOn="{StaticResource Arrow}">

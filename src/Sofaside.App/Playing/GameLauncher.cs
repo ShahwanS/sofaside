@@ -9,56 +9,80 @@ using Sofaside.Infrastructure;
 
 namespace Sofaside.App.Playing;
 
-/// <summary>Starts and installs games, and knows which ones are running.</summary>
+/// <summary>Starts and installs games, and knows what each of them is doing.</summary>
 internal sealed class GameLauncher(
     IReadOnlyList<IGameStore> stores,
-    ISessionLog sessions,
+    Library library,
+    PlayingGames playing,
+    StartingGames starting,
     InstallWatcher installs,
     OwnInstalls ownInstalls,
     LogFile log)
 {
-    /// <summary>How long "Starting…" shows if no game appears. Steam may have to start and sign in first.</summary>
-    private static readonly TimeSpan PatienceWhileStarting = TimeSpan.FromSeconds(90);
-
-    private readonly Dictionary<Guid, DateTimeOffset> _starting = [];
-    private IReadOnlySet<Guid> _playing = new HashSet<Guid>();
+    /// <summary>Tests replace this, because they must not start anything.</summary>
+    public Func<LaunchTarget, bool>? OpensWith { get; init; }
 
     /// <summary>Raised after a game was started, so the window can get out of the way.</summary>
     public event EventHandler? GameStarted;
 
+    /// <summary>Raised when every game that was started runs, or was given up on.</summary>
+    public event EventHandler? NothingStarting;
+
     /// <summary>True from the moment a game is started until it closes.</summary>
-    public bool IsBusy => _starting.Count > 0 || _playing.Count > 0;
+    public bool IsBusy => starting.Any || playing.Any;
+
+    /// <summary>While this is true, somebody has to keep calling <see cref="Refresh"/>.</summary>
+    public bool IsStarting => starting.Any;
 
     public string StoreName(StoreId store) => StoreFor(store)?.DisplayName ?? store.Value;
 
-    /// <returns>True when a game started or stopped since the last look.</returns>
-    public bool RefreshPlaying()
+    /// <summary>Looks at which games run, and starts the ones again that waited for an update.</summary>
+    /// <returns>True when a game's state changed since the last look.</returns>
+    public bool Refresh()
     {
-        var now = DateTimeOffset.Now;
-        var playing = sessions.LoadPlaying(now);
-        var changed = !playing.SetEquals(_playing);
-        foreach (var id in _starting.Where(start => start.Value < now || playing.Contains(start.Key)).ToList())
+        var changed = playing.Refresh();
+        if (!starting.Any)
         {
-            changed |= _starting.Remove(id.Key);
+            return changed;
         }
 
-        _playing = playing;
+        foreach (var id in starting.Games)
+        {
+            var wasUpdating = starting.IsUpdating(id);
+            Follow(id);
+            changed |= !starting.Contains(id) || wasUpdating != starting.IsUpdating(id);
+        }
+
+        if (!starting.Any)
+        {
+            NothingStarting?.Invoke(this, EventArgs.Empty);
+        }
+
         return changed;
     }
 
     public PlayState StateOf(Game game) => game switch
     {
-        _ when _playing.Contains(game.Id) => PlayState.Playing,
-        _ when _starting.ContainsKey(game.Id) => PlayState.Starting,
+        _ when playing.Contains(game.Id) => PlayState.Playing,
+        _ when starting.IsUpdating(game.Id) => PlayState.Updating,
         { IsInstalled: false } when IsInstalling(game) => PlayState.Installing,
         { IsInstalled: false } => PlayState.NotInstalled,
+        _ when installs.Find(game) is { Kind: InstallKind.Update } => PlayState.Updating,
+        _ when starting.Contains(game.Id) => PlayState.Starting,
         _ => PlayState.Ready,
     };
+
+    /// <summary>Only a start that Sofaside itself still has to do can be cancelled. The update goes on.</summary>
+    public bool CanCancel(Game game) => starting.IsUpdating(game.Id) && !OpensAfterUpdate(game.Store);
+
+    public void Cancel(Game game) => starting.Remove(game.Id);
 
     /// <returns>What to tell the user, or null when there is nothing to say.</returns>
     public string? PlayOrInstall(Game game) => StateOf(game) switch
     {
         PlayState.Ready => Play(game),
+        PlayState.Updating when !starting.Contains(game.Id) =>
+            Play(game) ?? $"{game.Name} starts when {StoreName(game.Store)} has updated it.",
         PlayState.NotInstalled => Install(game),
         PlayState.Installing when ownInstalls.IsWorkingOn(game) => ownInstalls.Toggle(game),
         PlayState.Installing => $"{StoreName(game.Store)} is installing {game.Name}. You can pause it there.",
@@ -70,6 +94,11 @@ internal sealed class GameLauncher(
 
     public bool TryOpen(LaunchTarget target)
     {
+        if (OpensWith is not null)
+        {
+            return OpensWith(target);
+        }
+
         try
         {
             Process.Start(ToStartInfo(target))?.Dispose();
@@ -103,16 +132,34 @@ internal sealed class GameLauncher(
 
     private string? Play(Game game)
     {
-        if (FindLaunchTarget(game) is not { } target
-            || !TryOpen(StartsGameItself(game, target) ? target.With(game.ExtraOptions) : target))
+        if (!TryStart(game))
         {
             return $"Couldn't start {game.Name}. Its files may have moved.";
         }
 
-        _starting[game.Id] = DateTimeOffset.Now + PatienceWhileStarting;
+        starting.Begin(game.Id);
         GameStarted?.Invoke(this, EventArgs.Empty);
         return null;
     }
+
+    private bool TryStart(Game game) => FindLaunchTarget(game) is { } target
+        && TryOpen(StartsGameItself(game, target) ? target.With(game.ExtraOptions) : target);
+
+    private void Follow(Guid id)
+    {
+        if (playing.Contains(id) || library.Find(id)?.Game is not { } game)
+        {
+            starting.Remove(id);
+        }
+        else if (starting.Follow(id, installs.Find(game), OpensAfterUpdate(game.Store)))
+        {
+            log.Write($"Starting {game.Name} again after its update");
+            TryStart(game);
+        }
+    }
+
+    private bool OpensAfterUpdate(StoreId store) =>
+        StoreFor(store) is not IReportsInstalls { OpensGameAfterUpdate: false };
 
     private bool IsInstalling(Game game) => ownInstalls.IsWorkingOn(game) || installs.Find(game) is not null;
 

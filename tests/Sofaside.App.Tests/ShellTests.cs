@@ -7,6 +7,8 @@ using Sofaside.App.Shelves;
 using Sofaside.Core.Games;
 using Sofaside.Core.Hours;
 
+using Sofaside.Infrastructure.Processes;
+
 namespace Sofaside.App.Tests;
 
 public sealed class ShellTests : IDisposable
@@ -78,7 +80,8 @@ public sealed class ShellTests : IDisposable
             [new PlaySession(Guid.NewGuid(), portal, end.AddHours(-1), end, TimeSpan.FromHours(1))]);
 
         using var heartbeat = new Heartbeat(shell, _app.Services);
-        heartbeat.RefreshHours(wasAway: true);
+        heartbeat.Rest(isResting: true);
+        heartbeat.Rest(isResting: false);
 
         Assert.Equal(TimeSpan.FromHours(10), _app.Services.Library.Find(portal)!.Played);
     }
@@ -173,16 +176,20 @@ public sealed class ShellTests : IDisposable
     }
 
     [Fact]
-    public void A_game_the_helper_sees_shows_as_playing()
+    public void A_game_whose_own_program_runs_shows_as_playing()
     {
+        _app.Services.Library.Update(
+            _app.Find("Portal").Id, game => game with { InstallFolder = @"C:\Portal" });
         var portal = _app.Find("Portal");
         Assert.Equal(PlayState.Ready, _app.Services.Launcher.StateOf(portal));
         Assert.Equal(PlayState.NotInstalled, _app.Services.Launcher.StateOf(_app.Find("Control")));
 
-        _app.Services.Sessions.ReportPlaying([portal.Id], DateTimeOffset.Now);
+        _app.Running.Add(new RunningProgram(1, @"C:\Steam\steam.exe"));
+        Assert.False(_app.Services.Launcher.Refresh());
+        _app.Running.Add(new RunningProgram(2, @"C:\Portal\bin\portal.exe"));
 
-        Assert.True(_app.Services.Launcher.RefreshPlaying());
+        Assert.True(_app.Services.Launcher.Refresh());
         Assert.Equal(PlayState.Playing, _app.Services.Launcher.StateOf(portal));
-        Assert.False(_app.Services.Launcher.RefreshPlaying());
+        Assert.False(_app.Services.Launcher.Refresh());
     }
 }

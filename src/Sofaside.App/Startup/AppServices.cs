@@ -88,7 +88,14 @@ internal sealed class AppServices : IDisposable
             RunInstaller = InstallerProgram.RunAsync,
         };
         Installs = new InstallWatcher([.. Stores.OfType<IReportsInstalls>(), OwnInstalls]);
-        Launcher = new GameLauncher(Stores, Sessions, Installs, OwnInstalls, Log);
+        Launcher = new GameLauncher(
+            Stores,
+            Library,
+            new PlayingGames(Library, () => RunningPrograms()),
+            new StartingGames(TimeProvider.System),
+            Installs,
+            OwnInstalls,
+            Log);
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);
         Updater = new LibraryUpdater(this);
@@ -134,6 +141,9 @@ internal sealed class AppServices : IDisposable
 
     /// <summary>False in tests, which must not replace the program they test.</summary>
     public bool UpdatesItself { get; init; }
+    /// <summary>What is running on this PC. Tests bring their own list.</summary>
+    public Func<IReadOnlyList<RunningProgram>> RunningPrograms { get; init; } = new RunningPrograms().List;
+
 
     /// <summary>Null in tests, which must not change what starts with Windows.</summary>
     public HoursHelper? HoursHelper { get; init; }

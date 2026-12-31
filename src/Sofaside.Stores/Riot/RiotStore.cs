@@ -6,13 +6,17 @@ using Sofaside.Stores.Reading;
 namespace Sofaside.Stores.Riot;
 
 /// <summary>Finds Riot's games by their entries in Windows' uninstall list, which also say how to start them.</summary>
-public sealed partial class RiotStore(Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+public sealed partial class RiotStore(Func<IReadOnlyList<RegistryRecord>> readPrograms, RiotUpdates updates)
+    : IGameStore, IReportsInstalls
 {
     private const string League = "league_of_legends";
 
     public StoreId Id => StoreId.Riot;
 
     public string DisplayName => "Riot Games";
+
+    /// <summary>Its client updates a game and then forgets that it was asked to start it.</summary>
+    public bool OpensGameAfterUpdate => false;
 
     public StoreScan? Scan(CancellationToken cancellation) => new(
         Id,
@@ -34,6 +38,8 @@ public sealed partial class RiotStore(Func<IReadOnlyList<RegistryRecord>> readPr
             product.Client,
             $"--launch-product={product.Name} --launch-patchline={product.Version}"))
         .FirstOrDefault();
+
+    public IReadOnlyList<InstallProgress> FindInstalls() => updates.Find(Products().Select(product => product.Id));
 
     /// <summary>Riot's client has no link of its own, so its games are installed from there by hand.</summary>
     public LaunchTarget? GetInstallTarget(Game game) => null;

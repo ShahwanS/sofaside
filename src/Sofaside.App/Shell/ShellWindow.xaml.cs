@@ -46,6 +46,7 @@ internal sealed partial class ShellWindow : Window
         services.Launcher.GameStarted += (_, _) => GetOutOfTheWay();
         PageHost.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnPageScrolled));
         IsVisibleChanged += (_, _) => UpdateHeartbeat();
+        services.Launcher.NothingStarting += (_, _) => CloseForGame();
         StateChanged += (_, _) => OnStateChanged();
         ContentRendered += OnFirstShown;
         ApplySettings();
@@ -184,15 +185,21 @@ internal sealed partial class ShellWindow : Window
 
     private void GetOutOfTheWay()
     {
-        switch (_services.Settings.WhenGameStarts)
+        _heartbeat.Wake();
+        if (_services.Settings.WhenGameStarts != WhenGameStarts.Stay)
         {
-            case WhenGameStarts.Minimise:
-            case WhenGameStarts.Close when _services.OwnInstalls.IsBusy:
-                WindowState = WindowState.Minimized;
-                break;
-            case WhenGameStarts.Close:
-                Close();
-                break;
+            WindowState = WindowState.Minimized;
+        }
+    }
+
+    /// <summary>Not before the game runs, because a store may have to be asked again after an update.</summary>
+    private void CloseForGame()
+    {
+        if (_services.Settings.WhenGameStarts == WhenGameStarts.Close
+            && WindowState == WindowState.Minimized
+            && !_services.OwnInstalls.IsBusy)
+        {
+            Close();
         }
     }
 

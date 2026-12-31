@@ -26,8 +26,9 @@
             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
               <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
                       Style="{StaticResource PlayButton}" />
-              <Button Content="See more" Command="{Binding OpenCommand}" Style="{StaticResource Chip}"
-                      FontSize="16" Padding="24,13" Margin="12,0,0,0" />
+              <Button Content="{Binding Play.OtherText}" Command="{Binding Play.PressOtherCommand}"
+                      Style="{StaticResource BesidePlay}" />
+              <Button Content="See more" Command="{Binding OpenCommand}" Style="{StaticResource BesidePlay}" />
             </StackPanel>
           </StackPanel>
           <!-- In the free edges beside the text, so they never lie on a game's title. -->

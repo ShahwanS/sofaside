@@ -55,6 +55,8 @@
       <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
         <Button Content="{Binding Play.Text}" Command="{Binding Play.PressCommand}"
                 Style="{StaticResource CouchPlayButton}" />
+        <Button Content="{Binding Play.OtherText}" Command="{Binding Play.PressOtherCommand}"
+                Style="{StaticResource CouchBesidePlay}" />
         <Button Command="{Binding OpenCommand}" Style="{StaticResource Arrow}" Tag="&#xE712;" Width="56"
                 Height="56" Margin="16,0,0,0" AutomationProperties.Name="See more" />
       </StackPanel>

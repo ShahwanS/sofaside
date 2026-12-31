@@ -55,7 +55,8 @@ public sealed class LauncherStoreTests : IDisposable
                 ("DisplayName", "Riot Client"),
                 ("InstallLocation", _disk.Path),
                 ("UninstallString", $"\"{client}\" --uninstall-product=Riot_Client --uninstall-patchline=")),
-        ]);
+        ],
+        new RiotUpdates(_disk.Path, _disk.Path, TimeProvider.System));
 
         var game = Assert.Single(Scan(store).Games);
 
