@@ -18,8 +18,8 @@ public static class HomeRows
         var suggested = new HashSet<Guid>();
 
         Add(HomeRowKind.MostPlayed, games.Where(e => e.IsStarted).OrderByDescending(e => e.Played));
-        Add(HomeRowKind.JumpBackIn, games.Where(e => e.LastPlayed is not null).OrderByDescending(e => e.LastPlayed));
         Add(HomeRowKind.Favourites, games.Where(e => e.Game.IsFavourite).OrderByDescending(e => e.LastPlayed));
+        Add(HomeRowKind.JumpBackIn, games.Where(e => e.LastPlayed is not null).OrderByDescending(e => e.LastPlayed));
         Suggest(
             HomeRowKind.ReadyToPlay,
             games.Where(e => e.Game.IsInstalled && e.IsUntouched).OrderByDescending(Score));
