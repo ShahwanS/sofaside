@@ -11,7 +11,7 @@ internal sealed class PictureMemory(long capacity)
 {
     private const int BytesPerPixel = 4;
 
-    /// <summary>One picture may take this part of the space at most, or a background would push out all covers.</summary>
+    /// <summary>One picture may take this part of the space at most, or a background would push out the covers.</summary>
     private const int LargestPart = 4;
 
     private readonly Lock _lock = new();
