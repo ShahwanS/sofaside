@@ -23,7 +23,7 @@ public static partial class TitleMatcher
     public static string WithoutEdition(string title)
     {
         var simple = Simplify(title);
-        foreach (var edition in Editions.Where(edition => simple.EndsWith(" " + edition, StringComparison.Ordinal)))
+        while (Editions.FirstOrDefault(name => simple.EndsWith(" " + name, StringComparison.Ordinal)) is { } edition)
         {
             simple = simple[..^edition.Length].Trim();
         }

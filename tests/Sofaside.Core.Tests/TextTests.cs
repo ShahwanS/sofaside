@@ -53,6 +53,10 @@ public class TextTests
         static string? Begin(string html) => DescriptionText.BeginningOf(DescriptionParser.Parse(html));
     }
 
+    [Fact]
+    public void A_title_can_have_more_than_one_edition() => Assert.Equal(
+        "the witcher", TitleMatcher.WithoutEdition("The Witcher: Enhanced Edition Director's Cut"));
+
     [Theory]
     [InlineData(30, "Not played yet")]
     [InlineData(1500, "25 min")]

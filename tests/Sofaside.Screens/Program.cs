@@ -14,6 +14,7 @@ namespace Sofaside.Screens;
 /// Usage: Sofaside.Screens --data (folder) --out (folder) [--width 1440] [--height 900] [--games "Name;Name"]
 /// With an empty data folder it shows the first start instead.
 /// With --trailer it only plays a trailer of each game it was given.
+/// With --facts it looks at what is said about each game it was given, and scans for games again.
 /// With --playing it plays a small program and ends it.
 /// With --speed it measures how smoothly couch mode moves.
 /// With --couch it only looks at couch mode, with --menus at the small menus, and with --list at the library's list.
@@ -79,6 +80,7 @@ internal static class Program
                     : args.Contains("--menus") ? tour.RunMenusAsync()
                     : args.Contains("--list") ? tour.RunListAsync()
                     : args.Contains("--trailer") ? tour.RunTrailersAsync()
+                    : args.Contains("--facts") ? tour.RunFactsAsync()
                     : args.Contains("--playing") ? tour.RunPlayingAsync()
                     : args.Contains("--speed") ? SpeedCheck.RunAsync(window, shell, window.Input, services)
                     : args.Contains("--couch") ? tour.RunCouchAsync()

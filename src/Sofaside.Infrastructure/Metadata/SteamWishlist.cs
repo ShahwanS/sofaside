@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Sofaside.Core.Discovery;
 using Sofaside.Core.Text;
@@ -12,8 +11,6 @@ namespace Sofaside.Infrastructure.Metadata;
 public sealed class SteamWishlist(string folder, HttpClient http, LogFile log)
 {
     private const int MostWishes = 30;
-    private const string Service = "https://api.steampowered.com";
-    private const string Pictures = "https://shared.cloudflare.steamstatic.com/store_item_assets/";
 
     public IReadOnlyList<Wish> LoadSaved(long steamId)
     {
@@ -37,12 +34,12 @@ public sealed class SteamWishlist(string folder, HttpClient http, LogFile log)
     {
         try
         {
-            var list = await http.GetStringAsync(
-                $"{Service}/IWishlistService/GetWishlist/v1/?steamid={steamId}", cancellation).ConfigureAwait(false);
+            var address = $"{SteamItems.Service}/IWishlistService/GetWishlist/v1/?steamid={steamId}";
+            var list = await http.GetStringAsync(address, cancellation).ConfigureAwait(false);
             var ids = ParseIds(list).Take(MostWishes).ToList();
             var wishes = ids.Count == 0
                 ? []
-                : ParseItems(await http.GetStringAsync(ItemsAddress(ids, country), cancellation).ConfigureAwait(false));
+                : await SteamItems.FetchAsync(http, ids, country, cancellation).ConfigureAwait(false);
 
             Directory.CreateDirectory(folder);
             await File.WriteAllTextAsync(
@@ -71,43 +68,6 @@ public sealed class SteamWishlist(string folder, HttpClient http, LogFile log)
             .ThenByDescending(item => item.Added)
             .Select(item => item.Id)
             .ToList();
-    }
-
-    public static IReadOnlyList<Wish> ParseItems(string json)
-    {
-        using var answer = JsonDocument.Parse(json);
-        return answer.RootElement.GetProperty("response").Items("store_items")
-            .Where(item => item.Flag("visible"))
-            .Select(ParseItem)
-            .ToList();
-    }
-
-    private static Wish ParseItem(JsonElement item)
-    {
-        JsonElement? offer = item.TryGetProperty("best_purchase_option", out var option) ? option : null;
-        return new Wish(
-            item.GetProperty("appid").GetInt32().ToString(CultureInfo.InvariantCulture),
-            item.Text("name") ?? "",
-            item.TryGetProperty("assets", out var assets) ? CoverIn(assets) : null,
-            offer?.Text("formatted_final_price"),
-            (int)(offer?.Number("discount_pct") ?? 0));
-    }
-
-    private static string? CoverIn(JsonElement assets) =>
-        assets.Text("asset_url_format") is { } format
-        && (assets.Text("library_capsule_2x") ?? assets.Text("library_capsule")) is { } file
-            ? Pictures + format.Replace("${FILENAME}", file, StringComparison.Ordinal)
-            : null;
-
-    private static string ItemsAddress(IEnumerable<int> ids, string country)
-    {
-        var question = JsonSerializer.Serialize(new
-        {
-            ids = ids.Select(id => new { appid = id }),
-            context = new { language = "english", country_code = country },
-            data_request = new { include_assets = true },
-        });
-        return $"{Service}/IStoreBrowseService/GetItems/v1/?input_json={Uri.EscapeDataString(question)}";
     }
 
     private string PathFor(long steamId) => Path.Combine(folder, $"wishlist-{steamId}.json");

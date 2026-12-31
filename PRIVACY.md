@@ -27,6 +27,8 @@ Every request also shows the receiver your IP address, as any website sees it.
 | --- | --- | --- |
 | Steam | Descriptions, pictures, trailers, free games | Game names or numbers, your country |
 | Steam | Your wishlist | Your Steam ID, your country |
+| Steam | Other games by the same developer | The developer's name, your country |
+| Wikidata | Critics' scores | The game's Steam number |
 | GOG | Descriptions, pictures, free games | Game names or numbers, your country |
 | GOG | Whether your GOG games need an update, a few times a day | Game numbers |
 | Microsoft | Descriptions and pictures | Game names or numbers |

@@ -27,9 +27,7 @@ using Sofaside.Infrastructure.Updates;
 using Sofaside.Stores.Epic;
 using Sofaside.Stores.Gog;
 using Sofaside.Stores.Reading;
-using Sofaside.Stores.Riot;
 using Sofaside.Stores.Steam;
-using Sofaside.Stores.Xbox;
 
 namespace Sofaside.App.Startup;
 
@@ -53,9 +51,7 @@ internal sealed class AppServices : IDisposable
         };
 
     private readonly SettingsStorage _settingsStorage;
-    private readonly StorePages _storePages;
     private readonly SteamWishlist _wishlists;
-    private readonly GamesDatabase _descriptions;
     private readonly SteamStore _steam = new(SteamStore.Locate());
 
     public AppServices(AppFolders folders)
@@ -66,7 +62,6 @@ internal sealed class AppServices : IDisposable
         Backups = new Backups(database, folders.Backups);
         FinishRestore();
         _settingsStorage = new SettingsStorage(database);
-        _storePages = new StorePages(folders.StorePages, _http, Log);
         _wishlists = new SteamWishlist(folders.StorePages, _http, Log);
         Settings = _settingsStorage.Load();
         Sessions = new SessionLog(database);
@@ -76,9 +71,8 @@ internal sealed class AppServices : IDisposable
         Pictures = new PictureLoader(PictureFiles, SmallPictures, () => Settings.LookUpGamesOnline, Log);
         Versions = new NewerVersions(_http);
         Stores = KnownStores.Create(_steam, Versions);
-        _descriptions = new GamesDatabase(_http, Path.Combine(folders.Catalogue, "gog"));
+        Facts = new OnlineFacts(_http, folders, Log, () => Settings.LookUpGamesOnline);
         GogCatalog = new GogCatalog(_http, Path.Combine(folders.Catalogue, "gog-names"));
-        Microsoft = new MicrosoftCatalog(_http, Path.Combine(folders.Catalogue, "microsoft"));
         Accounts = CreateAccounts();
         Giveaways = new GiveawayFinder(
             [
@@ -99,13 +93,13 @@ internal sealed class AppServices : IDisposable
             playing,
             new StartingGames(TimeProvider.System),
             new GameEnder(playing, Log),
-        Scan = new ScanViewModel(this);
             Installs,
             OwnInstalls,
             Log);
         Refresher = new LibraryRefresher(Stores, Log);
         NewGames = new NewGames(this, Log);
         Updater = new LibraryUpdater(this);
+        Scan = new ScanViewModel(this);
         Updates = new AppUpdates(new UpdateSource(_http), new UpdateFolder(folders.Updates, _http), Log);
         Update = new UpdateViewModel(Updates, Restart);
     }
@@ -127,7 +121,7 @@ internal sealed class AppServices : IDisposable
     public SmallPictures SmallPictures { get; }
     public NewerVersions Versions { get; }
     public GogCatalog GogCatalog { get; }
-    public MicrosoftCatalog Microsoft { get; }
+    public OnlineFacts Facts { get; }
     public PictureLoader Pictures { get; }
     public IReadOnlyList<IGameStore> Stores { get; }
     public StoreAccounts Accounts { get; }
@@ -135,13 +129,13 @@ internal sealed class AppServices : IDisposable
     public InstallWatcher Installs { get; }
     public OwnInstalls OwnInstalls { get; }
     public GameLauncher Launcher { get; }
-    public ScanViewModel Scan { get; }
 
     /// <summary>Reads every store. Tests bring their own.</summary>
     public LibraryRefresher Refresher { get; init; }
 
     public NewGames NewGames { get; }
     public LibraryUpdater Updater { get; }
+    public ScanViewModel Scan { get; }
     public AppUpdates Updates { get; }
     public UpdateViewModel Update { get; }
     public ControllerInfo Controller { get; } = new();
@@ -174,12 +168,6 @@ internal sealed class AppServices : IDisposable
 
     public void Restart() => RestartNeeded?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>The saved store page, or a new one if the user allows looking games up online.</summary>
-    public async Task<StorePage?> FindStorePageAsync(Game game) =>
-        Settings.LookUpGamesOnline
-            ? await _storePages.GetAsync(game, CancellationToken.None)
-            : _storePages.FindSaved(game);
-
     /// <summary>Shows the saved wishlist at once and then asks Steam for the current one.</summary>
     /// <param name="onChange">Called each time there is something new to show.</param>
     /// <param name="cancellation">Stops the request.</param>
@@ -207,19 +195,6 @@ internal sealed class AppServices : IDisposable
             }
         }
     }
-
-    /// <summary>For games that Steam may not have: GOG's public list knows Riot's, and Microsoft its own.</summary>
-    public Task<GameDescription?> DescribeAsync(Game game, CancellationToken cancellation) =>
-        game.Store == StoreId.Riot
-            ? _descriptions.FindAsync("riot", RiotStore.NameInDatabase(game), cancellation)
-            : game.Store == StoreId.Xbox
-                ? Microsoft.FindAsync(game.StoreGameId, cancellation)
-                : Task.FromResult<GameDescription?>(null);
-
-    public Task<string?> FindTitleAsync(string name, CancellationToken cancellation) =>
-        _storePages.FindTitleAsync(name, cancellation);
-
-    public void ForgetStorePage(Game game) => _storePages.Forget(game);
 
     /// <summary>Remembered from the first time on, so a download that was paused is found again.</summary>
     private string ChooseInstallFolder()
@@ -292,7 +267,7 @@ internal sealed class AppServices : IDisposable
     private StoreAccounts CreateAccounts() => new(
         [
             new EpicAccount(_http, Path.Combine(Folders.Catalogue, "epic")),
-            new GogAccount(_http, _descriptions),
+            new GogAccount(_http, Facts.Descriptions),
             new SteamAccount(_plainHttp, _steam.FindUserName),
         ],
         new SignInKeys(Folders.SignInKeys, Log),

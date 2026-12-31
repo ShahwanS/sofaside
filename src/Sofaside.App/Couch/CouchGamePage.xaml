@@ -79,6 +79,8 @@
 
         <ItemsControl ItemsSource="{Binding Media}" Tag="Trailers and screenshots" Margin="16,0,0,34"
                       Style="{StaticResource MediaStrip}" />
+        <ItemsControl ItemsSource="{Binding MoreFromDeveloper}" Tag="{Binding MoreTitle}" Margin="16,0,0,34"
+                      Style="{StaticResource GameStrip}" />
         <ItemsControl ItemsSource="{Binding Similar}" Tag="More like this in your library" Margin="16,0,0,34"
                       Style="{StaticResource GameStrip}" />
         <WrapPanel Margin="72,8,72,0">
@@ -90,6 +92,14 @@
           <HeaderedContentControl Header="Released" Content="{Binding Released}" Style="{StaticResource Fact}" />
           <HeaderedContentControl Header="Series" Content="{Binding Series}" Style="{StaticResource Fact}" />
         </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Reviews}" Style="{StaticResource Chips}" Margin="72,0,72,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <HeaderedContentControl Header="{Binding Critic}" Content="{Binding Score}"
+                                      Style="{StaticResource Fact}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </controls:SmoothScrollViewer>
   </Grid>

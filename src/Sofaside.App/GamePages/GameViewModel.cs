@@ -20,6 +20,7 @@ internal sealed partial class GameViewModel : PageViewModel
     private const int FewestExtraLetters = 60;
     private const int TrailersShown = 3;
     private const double TallestBar = 60;
+    private const string Metacritic = "Metacritic";
     private readonly AppServices _services;
     private readonly INavigator _navigator;
     private LibraryEntry _entry;
@@ -70,9 +71,10 @@ internal sealed partial class GameViewModel : PageViewModel
         _services.Launcher.StoreName(_entry.Game.Store),
         Details.Released?.Year.ToString(CultureInfo.InvariantCulture),
         Details.Developers.FirstOrDefault(),
-        Details.CriticScore is { } score ? $"{score} from critics" : null,
-        _services.Launcher.NeedsUpdate(_entry.Game) ? "Update needed" : null,
-    }.OfType<string>());
+    }
+        .Concat(Averages)
+        .Append(_services.Launcher.NeedsUpdate(_entry.Game) ? "Update needed" : null)
+        .OfType<string>());
 
     public string? MadeBy => Join(Details.Developers);
 
@@ -85,6 +87,24 @@ internal sealed partial class GameViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Facts), nameof(MadeBy), nameof(PublishedBy), nameof(Released), nameof(Series))]
     public partial GameDetails Details { get; private set; }
+
+    /// <summary>What sites that average critics say, each with its name.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Facts))]
+    public partial IReadOnlyList<string> Averages { get; private set; } = [];
+
+    /// <summary>Single critics.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Review> Reviews { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MoreTitle))]
+    public partial string? Developer { get; private set; }
+
+    public string MoreTitle => $"More from {Developer}";
+
+    [ObservableProperty]
+    public partial IReadOnlyList<CardViewModel> MoreFromDeveloper { get; private set; } = [];
 
     [ObservableProperty]
     public partial IReadOnlyList<string?>? Background { get; private set; }
@@ -152,17 +172,47 @@ internal sealed partial class GameViewModel : PageViewModel
 
     private async Task DescribeAsync()
     {
-        var page = await _services.FindStorePageAsync(_entry.Game);
-        Details = _entry.Game.Facts.FillFrom(page?.Details ?? GameDetails.Empty);
-        var own = _entry.Game.OwnDetails.Description;
-        About = DescriptionParser.Parse(own
-            ?? DescriptionText.Choose(_entry.Game.Details.Description, page?.Details.Description, page?.Summary));
-        Summary = own is null && !string.IsNullOrWhiteSpace(page?.Summary)
+        var page = await _services.Facts.FindPageAsync(_entry.Game);
+        var game = _entry.Game;
+        Details = game.FactsWith(page?.Details ?? GameDetails.Empty);
+        var own = game.OwnDetails.Description;
+        var theirs = DescriptionText.Choose(game.Details.Description, page?.Details.Description, page?.Summary);
+        var usesOwn = own is not null && (game.Store == StoreId.Manual || string.IsNullOrWhiteSpace(theirs));
+        About = DescriptionParser.Parse(usesOwn ? own : theirs);
+        Summary = !usesOwn && !string.IsNullOrWhiteSpace(page?.Summary)
             ? page.Summary
             : DescriptionText.BeginningOf(About);
         ShowMedia(page);
         Background = ArtworkSources.Wide(_entry.Game, page);
         Logo = ArtworkSources.Logo(_entry.Game, page);
+        await Task.WhenAll(FindReviewsAsync(page), FindMoreAsync(page));
+    }
+
+    private async Task FindReviewsAsync(StorePage? page)
+    {
+        var reviews = page?.SteamAppId is { } id ? await _services.Facts.FindReviewsAsync(id) : [];
+        var averages = reviews.Where(review => review.IsAverage)
+            .Select(review => $"{review.Score.Split('/')[0]} on {review.Critic}");
+
+        // Every score has to say whose it is, and Steam always means Metacritic's.
+        Averages = (page?.Details.CriticScore, _entry.Game.OwnDetails.CriticScore) switch
+        {
+            ({ } score, _) => [$"{score} on {Metacritic}", .. averages.Where(text => !text.Contains(Metacritic))],
+            (null, { } own) => [$"{own} from critics", .. averages],
+            _ => averages.ToList(),
+        };
+        Reviews = reviews.Where(review => !review.IsAverage).ToList();
+    }
+
+    private async Task FindMoreAsync(StorePage? page)
+    {
+        if (Details.Developers.Count > 0)
+        {
+            Developer = Details.Developers[0];
+            MoreFromDeveloper = await DeveloperGames.FindAsync(
+                _services, _navigator, _entry.Game, page?.Details.Developers.FirstOrDefault() ?? Developer);
+            Similar = FindSimilar();
+        }
     }
 
     /// <summary>The first trailers, then the screenshots. The player itself goes through all trailers.</summary>
@@ -180,8 +230,10 @@ internal sealed partial class GameViewModel : PageViewModel
         CanSearchTrailers = trailers.Count == 0;
     }
 
+    /// <summary>Without those that are in the row of the same developer.</summary>
     private List<GameCardViewModel> FindSimilar() =>
         Taste.Similar(_entry.Game, _services.Library.Entries, SimilarGames)
+            .Where(similar => !MoreFromDeveloper.OfType<GameCardViewModel>().Any(c => c.Game.Id == similar.Game.Id))
             .Select(similar => new GameCardViewModel(similar, Wording.PlayTime(similar), _navigator))
             .ToList();
 

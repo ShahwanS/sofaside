@@ -133,7 +133,7 @@ internal sealed partial class CouchHomeViewModel : PageViewModel
     {
         if (tile.Spotlight is { Background: null } spotlight)
         {
-            spotlight.Describe(await _services.FindStorePageAsync(spotlight.Game));
+            spotlight.Describe(await _services.Facts.FindPageAsync(spotlight.Game));
         }
 
         if (tile == Current)

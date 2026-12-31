@@ -24,7 +24,7 @@ public sealed class SteamWishlistTests
     [Fact]
     public void Reads_price_and_cover_and_skips_games_steam_no_longer_shows()
     {
-        var wishes = SteamWishlist.ParseItems("""
+        var wishes = SteamItems.ParseItems("""
             { "response": { "store_items": [
                 { "appid": 7, "visible": true, "name": "Biped",
                   "best_purchase_option": { "formatted_final_price": "1,24€", "discount_pct": 90 },

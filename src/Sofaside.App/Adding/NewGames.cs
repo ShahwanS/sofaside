@@ -62,7 +62,7 @@ internal sealed class NewGames(AppServices services, LogFile log)
         {
             if (game.LooksLikeGame && services.Settings.LookUpGamesOnline && !_titles.ContainsKey(game.Name))
             {
-                _titles[game.Name] = await services.FindTitleAsync(game.Name, cancellation);
+                _titles[game.Name] = await services.Facts.FindTitleAsync(game.Name, cancellation);
             }
 
             named.Add(game with { Name = _titles.GetValueOrDefault(game.Name) ?? game.Name });

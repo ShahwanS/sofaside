@@ -151,5 +151,5 @@ internal sealed partial class HomeViewModel : PageViewModel
     }
 
     private async Task DescribeAsync(SpotlightViewModel spotlight) =>
-        spotlight.Describe(await _services.FindStorePageAsync(spotlight.Game));
+        spotlight.Describe(await _services.Facts.FindPageAsync(spotlight.Game));
 }

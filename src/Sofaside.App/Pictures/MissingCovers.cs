@@ -34,10 +34,10 @@ internal sealed class MissingCovers(AppServices services)
     }
 
     private async Task<bool> LookUpAsync(Game game, CancellationToken cancellation) =>
-        await TryAsync(game, () => services.DescribeAsync(game, cancellation))
+        await TryAsync(game, () => services.Facts.DescribeAsync(game, cancellation))
         || await BorrowFromSteamAsync(game)
         || await TryAsync(game, () => services.GogCatalog.FindByNameAsync(game.Name, cancellation))
-        || await TryAsync(game, () => services.Microsoft.FindByNameAsync(game.Name, cancellation));
+        || await TryAsync(game, () => services.Facts.Microsoft.FindByNameAsync(game.Name, cancellation));
 
     private async Task<bool> TryAsync(Game game, Func<Task<GameDescription?>> ask)
     {
@@ -66,7 +66,7 @@ internal sealed class MissingCovers(AppServices services)
     /// <summary>Works when Steam sells the game too.</summary>
     private async Task<bool> BorrowFromSteamAsync(Game game)
     {
-        var appId = (await services.FindStorePageAsync(game))?.SteamAppId;
+        var appId = (await services.Facts.FindPageAsync(game))?.SteamAppId;
         var cover = ArtworkSources.CoverOnSteam(appId?.ToString(CultureInfo.InvariantCulture));
         if (cover is null || await services.PictureFiles.GetAsync(cover, mayDownload: true) is null)
         {
