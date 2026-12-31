@@ -45,6 +45,8 @@ internal sealed partial class SettingsViewModel : PageViewModel
 
     public StoreListViewModel Stores { get; }
 
+    public ScanViewModel Scan => _services.Scan;
+
     public ControllerInfo Controller => _services.Controller;
 
     [ObservableProperty]

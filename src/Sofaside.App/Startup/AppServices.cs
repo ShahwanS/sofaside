@@ -9,6 +9,7 @@ using Sofaside.App.FreeGames;
 using Sofaside.App.Input;
 using Sofaside.App.Pictures;
 using Sofaside.App.Playing;
+using Sofaside.App.Preferences;
 using Sofaside.App.Updates;
 using Sofaside.App.WhatsNew;
 using Sofaside.Core;
@@ -98,6 +99,7 @@ internal sealed class AppServices : IDisposable
             playing,
             new StartingGames(TimeProvider.System),
             new GameEnder(playing, Log),
+        Scan = new ScanViewModel(this);
             Installs,
             OwnInstalls,
             Log);
@@ -133,7 +135,11 @@ internal sealed class AppServices : IDisposable
     public InstallWatcher Installs { get; }
     public OwnInstalls OwnInstalls { get; }
     public GameLauncher Launcher { get; }
-    public LibraryRefresher Refresher { get; }
+    public ScanViewModel Scan { get; }
+
+    /// <summary>Reads every store. Tests bring their own.</summary>
+    public LibraryRefresher Refresher { get; init; }
+
     public NewGames NewGames { get; }
     public LibraryUpdater Updater { get; }
     public AppUpdates Updates { get; }

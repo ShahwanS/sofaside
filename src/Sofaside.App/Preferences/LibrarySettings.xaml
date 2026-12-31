@@ -4,7 +4,12 @@
   <StackPanel>
     <Border Style="{StaticResource SettingCard}">
       <StackPanel>
-        <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}" BorderThickness="0"
+        <HeaderedContentControl Header="Scan for games again" Style="{StaticResource Setting}" BorderThickness="0"
+                                Tag="{Binding Scan.Status}">
+          <Button Content="Scan" Command="{Binding Scan.ScanCommand}" Style="{StaticResource Chip}" Margin="0"
+                  AutomationProperties.Name="Scan for games again" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Header="Look games up online" Style="{StaticResource Setting}"
                                 Tag="Details, pictures, wishlist, free games. Sends game names, Steam ID and country.">
           <CheckBox IsChecked="{Binding LookUpOnline}" Style="{StaticResource Switch}"
                     AutomationProperties.Name="Look games up online" />

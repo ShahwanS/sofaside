@@ -1,4 +1,5 @@
 using System.IO;
+using Sofaside.App.Playing;
 using Sofaside.App.Startup;
 using Sofaside.Core;
 using Sofaside.Core.Games;
@@ -19,6 +20,9 @@ internal sealed class TestApp : INavigator, IDisposable
         Services = Open();
         Services.ChangeSettings(_ => new Settings { LookUpGamesOnline = false, SeenVersion = "99.0" });
     }
+
+    /// <summary>What a scan reads, instead of the stores on this PC.</summary>
+    public List<IGameStore> Stores { get; } = [];
 
     /// <summary>What Windows says is installed.</summary>
     public List<RegistryRecord> Programs { get; } = [];
@@ -108,6 +112,7 @@ internal sealed class TestApp : INavigator, IDisposable
 
     private AppServices Open() => new(new AppFolders(_folder))
     {
+        Refresher = new LibraryRefresher(Stores, new LogFile(Path.Combine(_folder, "refresh.log"))),
         InstalledPrograms = () => Programs,
         RunningPrograms = () => Running,
     };

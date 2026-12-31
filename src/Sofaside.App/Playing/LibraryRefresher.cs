@@ -19,9 +19,21 @@ internal sealed record StoreResult(IGameStore Store, StoreScan? Scan, bool Faile
 /// </summary>
 internal sealed class LibraryRefresher(IReadOnlyList<IGameStore> stores, LogFile log)
 {
-    public async Task<IReadOnlyList<StoreResult>> ReadAllAsync(CancellationToken cancellation) =>
-        WithoutRepeats(await Task.WhenAll(
-            stores.Select(store => Task.Run(() => Read(store, cancellation), cancellation))));
+    /// <param name="cancellation">Stops reading.</param>
+    /// <param name="progress">Told how many stores are done, of how many.</param>
+    public async Task<IReadOnlyList<StoreResult>> ReadAllAsync(
+        CancellationToken cancellation, IProgress<(int Done, int All)>? progress = null)
+    {
+        var done = 0;
+        return WithoutRepeats(await Task.WhenAll(stores.Select(store => Task.Run(
+            () =>
+            {
+                var result = Read(store, cancellation);
+                progress?.Report((Interlocked.Increment(ref done), stores.Count));
+                return result;
+            },
+            cancellation))));
+    }
 
     /// <summary>
     /// A game bought on Steam or Epic can also show up in its publisher's launcher. Only the first store keeps it.
