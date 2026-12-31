@@ -23,7 +23,6 @@ internal sealed partial class ShellWindow : Window
 
     private readonly ShellViewModel _shell;
     private readonly AppServices _services;
-    private readonly DirectionalInput _input;
     private readonly Heartbeat _heartbeat;
     private bool? _countsHours;
 
@@ -36,9 +35,9 @@ internal sealed partial class ShellWindow : Window
         this.FitOnScreen();
         this.GoTo(services.Settings.Window);
 
-        _input = new DirectionalInput(
+        Input = new DirectionalInput(
             this, pressed => ControllerCommands.Run(shell, pressed), services.Controller, services.Log);
-        _input.ControllerFound += (_, name) => ShowMessage($"{name} is ready.");
+        Input.ControllerFound += (_, name) => ShowMessage($"{name} is ready.");
         CouchMode = new CouchMode(this, Root, PageHost, shell);
         _heartbeat = new Heartbeat(shell, services);
 
@@ -55,6 +54,8 @@ internal sealed partial class ShellWindow : Window
     }
 
     public CouchMode CouchMode { get; }
+
+    public DirectionalInput Input { get; }
 
     public void BringToFront()
     {
@@ -134,7 +135,7 @@ internal sealed partial class ShellWindow : Window
     {
         base.OnClosing(e);
         _heartbeat.Dispose();
-        _input.Dispose();
+        Input.Dispose();
         if ((CouchMode.Before ?? this.ReadPlacement()) is { } placement)
         {
             _services.ChangeSettings(settings => settings with { Window = placement });
@@ -149,7 +150,7 @@ internal sealed partial class ShellWindow : Window
 
     private void ApplySettings()
     {
-        _input.UseController = _services.Settings.UseController;
+        Input.UseController = _services.Settings.UseController;
         var countHours = _services.Settings.CountHoursInBackground;
         if (_services.HoursHelper is null || _services.Settings.NeedsWelcome || countHours == _countsHours)
         {

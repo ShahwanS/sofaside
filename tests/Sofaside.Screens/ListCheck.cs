@@ -49,6 +49,23 @@ internal static class ListCheck
         shell.Search = "";
         library.ToggleListCommand.Execute(null);
         Expect(library.Chosen is null, "go back to covers");
+        CheckMoving(window, library);
+    }
+
+    /// <summary>What dragging does to the covers, without the mouse.</summary>
+    private static void CheckMoving(ShellWindow window, LibraryViewModel library)
+    {
+        window.UpdateLayout();
+        var games = library.Shelves.First(shelf => shelf.Count > 3).Games;
+        var expected = new[] { games[1], games[2], games[0], games[3] };
+        games.Move(0, 2);
+        window.UpdateLayout();
+        var shown = Tour.FindAll<Button>(window)
+            .Where(button => button.DataContext is GameCardViewModel card && expected.Contains(card))
+            .OrderBy(button => button.TranslatePoint(default, window).Y)
+            .ThenBy(button => button.TranslatePoint(default, window).X)
+            .Select(button => button.DataContext);
+        Expect(shown.SequenceEqual(expected), "move a cover to its new place");
     }
 
     private static void Expect(bool worked, string what)

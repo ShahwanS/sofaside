@@ -56,6 +56,20 @@ public sealed class LibraryPageTests : IDisposable
     }
 
     [Fact]
+    public void A_refresh_without_news_keeps_the_covers_that_are_there()
+    {
+        var page = OpenPage();
+        var before = page.Shelves;
+
+        page.Refresh();
+        Assert.Same(before, page.Shelves);
+
+        _app.Services.Library.Update(_app.Find("Portal").Id, game => game with { IsInstalled = false });
+        page.Refresh();
+        Assert.NotSame(before, page.Shelves);
+    }
+
+    [Fact]
     public void A_genre_narrows_the_shelves()
     {
         var page = OpenPage();

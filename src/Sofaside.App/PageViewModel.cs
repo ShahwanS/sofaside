@@ -12,6 +12,9 @@ internal abstract partial class PageViewModel : ObservableObject
     /// <summary>Which of the page's buttons had focus, counted from the top. Only couch mode uses it.</summary>
     public int? FocusedButton { get; set; }
 
+    /// <summary>The game that had focus. Long lists make buttons as needed, so counting them may mislead.</summary>
+    public Guid? FocusedGame { get; set; }
+
     /// <summary>The page's play button, if it has one. It also shows how far an install is.</summary>
     public virtual PlayButtonViewModel? PlayButton => null;
 

@@ -101,7 +101,13 @@
                     <TextBlock Text="{Binding Count}" Style="{StaticResource Label}" Margin="8,0,0,0" />
                   </StackPanel>
                   <ItemsControl ItemsSource="{Binding Games}" ItemTemplate="{StaticResource Row}" Focusable="False"
-                                Background="Transparent" controls:DragToReorder.IsOn="True" />
+                                Background="Transparent" controls:DragToReorder.IsOn="True">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <controls:StretchingWrapPanel ItemWidth="Infinity" GapY="0" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
                 </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

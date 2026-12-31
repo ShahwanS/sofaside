@@ -107,7 +107,7 @@ internal sealed class DragToReorder
         _window = Window.GetWindow(_list);
         _page = FindAncestor<SmoothScrollViewer>(_list);
         _ghost = DragGhost.Show(_list, item, pressedAt - item.TranslatePoint(default, _list));
-        item.Opacity = 0.2;
+        Hold(item);
 
         // Captures take the click away from the button underneath, so dropping doesn't open the game.
         Mouse.Capture(_list, CaptureMode.SubTree);
@@ -133,9 +133,23 @@ internal sealed class DragToReorder
             _items!.Move(_index, target);
             _index = target;
             _list.UpdateLayout();
+            LetGo(_item!);
             _item = _list.ItemContainerGenerator.ContainerFromIndex(_index) as FrameworkElement ?? _item!;
-            _item.Opacity = 0.2;
+            Hold(_item);
         }
+    }
+
+    /// <summary>Its place stays visible, and the list keeps it even when it scrolls out of sight.</summary>
+    private static void Hold(FrameworkElement item)
+    {
+        item.Opacity = 0.2;
+        VirtualizingPanel.SetIsContainerVirtualizable(item, false);
+    }
+
+    private static void LetGo(FrameworkElement item)
+    {
+        item.ClearValue(UIElement.OpacityProperty);
+        item.ClearValue(VirtualizingPanel.IsContainerVirtualizableProperty);
     }
 
     /// <summary>Otherwise items of different widths would swap back and forth under a still mouse.</summary>
@@ -216,7 +230,7 @@ internal sealed class DragToReorder
         _scrollTimer.Stop();
         _window!.PreviewKeyDown -= OnKeyDown;
         _ghost!.Remove();
-        item.ClearValue(UIElement.OpacityProperty);
+        LetGo(item);
         Mouse.Capture(null);
 
         if (_index == _startIndex || Items != _items)

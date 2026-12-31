@@ -56,8 +56,10 @@ internal sealed class CouchMode
     {
         if (e.PropertyName == nameof(ShellViewModel.Page) && _shell.IsCouchMode)
         {
-            var focused = Buttons().ToList().FindIndex(button => button.IsKeyboardFocused);
+            var buttons = Buttons().ToList();
+            var focused = buttons.FindIndex(button => button.IsKeyboardFocused);
             _shell.Page.FocusedButton = focused < 0 ? null : focused;
+            _shell.Page.FocusedGame = focused < 0 ? null : GameOf(buttons[focused]);
         }
     }
 
@@ -149,9 +151,12 @@ internal sealed class CouchMode
         if (_shell.IsCouchMode && buttons.Count > 0)
         {
             var index = _shell.Page.FocusedButton ?? Math.Max(0, buttons.FindIndex(IsAboutGame));
-            buttons[Math.Min(index, buttons.Count - 1)].Focus();
+            var same = _shell.Page.FocusedGame is { } game ? buttons.Find(button => GameOf(button) == game) : null;
+            (same ?? buttons[Math.Min(index, buttons.Count - 1)]).Focus();
         }
     }
+
+    private static Guid? GameOf(ButtonBase button) => (button.DataContext as GameCardViewModel)?.Game.Id;
 
     /// <summary>A new page starts at its first game, not at the sorting and filters above it.</summary>
     private static bool IsAboutGame(ButtonBase button) =>

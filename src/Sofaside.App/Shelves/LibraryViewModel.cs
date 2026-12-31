@@ -173,11 +173,18 @@ internal sealed partial class LibraryViewModel : PageViewModel
 
         // A search looks everywhere, whichever tab is open.
         var words = TitleMatcher.Simplify(Search);
-        Shelves = _services.Library.Stores()
+        var shelves = _services.Library.Stores()
             .Where(store => _tab.Store is null || _tab.Store == store || words.Length > 0)
             .Select(store => BuildShelf(store, sort, words))
             .Where(shelf => shelf.Count > 0)
             .ToList();
+
+        // New covers for the same games would blink, and take the controller away from the chosen one.
+        if (!shelves.Select(shelf => shelf.Look).SequenceEqual(Shelves.Select(shelf => shelf.Look)))
+        {
+            Shelves = shelves;
+        }
+
         EmptyMessage = Shelves.Count > 0 ? null : DescribeNothing();
         UpdateChosen(isNarrowed);
     }

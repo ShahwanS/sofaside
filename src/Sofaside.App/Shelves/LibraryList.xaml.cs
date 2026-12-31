@@ -36,21 +36,21 @@ public partial class LibraryList : UserControl
         }
     }
 
-    private void ShowChosenRow() => Dispatcher.BeginInvoke(
-        DispatcherPriority.Loaded, () => FindChosenRow(Rows)?.BringIntoView());
-
-    private static FrameworkElement? FindChosenRow(DependencyObject parent)
+    private void ShowChosenRow() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
     {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        // The row itself may not exist yet, so its list is asked to go there.
+        foreach (var list in FindLists(Rows))
         {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            var row = child is ChoiceButton { IsSelected: true } chosen ? chosen : FindChosenRow(child);
-            if (row is not null)
+            var rows = ItemsControl.GetItemsOwner(list).Items.OfType<GameCardViewModel>().ToList();
+            if (rows.FindIndex(row => row.IsChosen) is >= 0 and var index)
             {
-                return row;
+                list.BringIndexIntoViewPublic(index);
             }
         }
+    });
 
-        return null;
-    }
+    private static IEnumerable<StretchingWrapPanel> FindLists(DependencyObject parent) =>
+        Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(parent))
+            .Select(index => VisualTreeHelper.GetChild(parent, index))
+            .SelectMany(child => child is StretchingWrapPanel list ? [list] : FindLists(child));
 }
