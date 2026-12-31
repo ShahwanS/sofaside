@@ -40,6 +40,7 @@ internal sealed class TrailerPlayer : Decorator
           const tell = message => chrome.webview.postMessage(message);
           video.volume = 0.6;
           video.onerror = () => tell('failed');
+          // The browser is a window of its own, so Sofaside never sees what is pressed inside it.
           let leftFullScreen = 0;
           document.onfullscreenchange = () => leftFullScreen = document.fullscreenElement ? Infinity : Date.now();
           addEventListener('keydown', e => {
@@ -79,6 +80,19 @@ internal sealed class TrailerPlayer : Decorator
     {
         get => (ICommand?)GetValue(CloseCommandProperty);
         set => SetValue(CloseCommandProperty, value);
+    }
+
+    /// <summary>
+    /// The browser gets the shape of a trailer and no more, so everything around it belongs to the window and a press
+    /// there closes the player.
+    /// </summary>
+    protected override Size ArrangeOverride(Size arrangeSize)
+    {
+        var width = Math.Min(arrangeSize.Width, arrangeSize.Height * 16 / 9);
+        var size = new Size(width, width * 9 / 16);
+        var corner = new Point((arrangeSize.Width - size.Width) / 2, (arrangeSize.Height - size.Height) / 2);
+        Child?.Arrange(new Rect(corner, size));
+        return arrangeSize;
     }
 
     private static void OnAddressChanged(DependencyObject element, DependencyPropertyChangedEventArgs e) =>

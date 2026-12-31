@@ -54,7 +54,7 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type local:TrailerViewModel}">
       <controls:TrailerPlayer Folder="{Binding PlayerFolder}" Address="{Binding Address}"
-                              CloseCommand="{Binding DataContext.GoBackCommand, RelativeSource={RelativeSource
+                              CloseCommand="{Binding DataContext.CloseViewerCommand, RelativeSource={RelativeSource
                                              AncestorType=Window}}" />
     </DataTemplate>
     <Style x:Key="WindowButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
@@ -79,7 +79,7 @@
       </ContentControl.Style>
     </ContentControl>
 
-    <Grid Background="#F208080A" DataContext="{Binding Viewer}">
+    <Grid Background="#F208080A" DataContext="{Binding Viewer}" MouseLeftButtonDown="OnBesideViewer">
       <Grid.Style>
         <Style TargetType="Grid">
           <Style.Triggers>

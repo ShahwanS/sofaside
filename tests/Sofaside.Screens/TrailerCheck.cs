@@ -1,9 +1,12 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Input;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Sofaside.App.GamePages;
+using Sofaside.App.Input;
 using Sofaside.App.Shell;
 
 namespace Sofaside.Screens;
@@ -40,6 +43,8 @@ internal static class TrailerCheck
             await CheckFullScreen(window, browser);
         }
 
+        using var process = Process.GetProcessById((int)browser.CoreWebView2.BrowserProcessId);
+
         // Not awaited: the key closes the browser, which then may never answer.
         _ = browser.CoreWebView2.CallDevToolsProtocolMethodAsync(
             "Input.dispatchKeyEvent", """{ "type": "keyDown", "key": "Escape", "windowsVirtualKeyCode": 27 }""");
@@ -47,6 +52,46 @@ internal static class TrailerCheck
         if (Tour.FindAll<WebView2>(window).Any())
         {
             throw new InvalidOperationException("Escape didn't close the trailer player.");
+        }
+
+        if (!process.WaitForExit(TimeSpan.FromSeconds(8)))
+        {
+            throw new InvalidOperationException("The browser is still running after the trailer was closed.");
+        }
+
+        await CheckPressBeside(window, trailer);
+    }
+
+    /// <summary>Asks the window what lies under the edge of the trailer, and presses there.</summary>
+    private static async Task CheckPressBeside(ShellWindow window, MediaViewModel trailer)
+    {
+        trailer.OpenCommand.Execute(null);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        var browser = Tour.FindAll<WebView2>(window).Single();
+        var corner = browser.TranslatePoint(default, window);
+        foreach (var beside in new[] { new Point(corner.X - 8, 400), new Point(700, corner.Y - 4) })
+        {
+            var hit = (UIElement)window.InputHitTest(beside);
+            hit.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            {
+                RoutedEvent = UIElement.MouseLeftButtonDownEvent,
+                Source = hit,
+            });
+            await Task.Delay(700);
+            if (Tour.FindAll<WebView2>(window).Any())
+            {
+                throw new InvalidOperationException($"A press at {beside} didn't close the trailer player.");
+            }
+
+            trailer.OpenCommand.Execute(null);
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+
+        ControllerCommands.Run((ShellViewModel)window.DataContext, GamepadButtons.B);
+        await Task.Delay(700);
+        if (Tour.FindAll<WebView2>(window).Any() || window.DataContext is ShellViewModel { Page: not GameViewModel })
+        {
+            throw new InvalidOperationException("B has to close the trailer player and stay on the page.");
         }
     }
 

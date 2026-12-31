@@ -181,6 +181,10 @@ internal sealed partial class ShellViewModel : ObservableObject, INavigator
     [RelayCommand]
     public void GoBack()
     {
+    /// <summary>Never leaves the page, also when a key arrives twice: from the browser and from the window.</summary>
+    [RelayCommand]
+    private void CloseViewer() => Viewer = null;
+
         if (Viewer is not null)
         {
             Viewer = null;

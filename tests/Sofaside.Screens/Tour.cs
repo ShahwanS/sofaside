@@ -53,9 +53,7 @@ internal sealed class Tour(
         await Scroll(1500, "library-lower");
         foreach (var name in games)
         {
-            var entry = services.Library.Entries
-                .First(e => e.Game.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
-            shell.OpenGame(entry.Game.Id);
+            OpenGame(name);
             await Capture("game-" + name);
             await TrailerCheck.RunAsync(window, (GameViewModel)shell.Page, output, showsFullScreen, Capture);
             ((GameViewModel)shell.Page).ToggleFavouriteCommand.Execute(null);
@@ -102,6 +100,19 @@ internal sealed class Tour(
         Console.WriteLine($"Memory after the tour: {self.PrivateMemorySize64 / 1024 / 1024} MB");
     }
 
+    public async Task RunTrailersAsync()
+    {
+        foreach (var name in games)
+        {
+            OpenGame(name);
+            await Capture("trailer-page-" + name);
+            await TrailerCheck.RunAsync(window, (GameViewModel)shell.Page, output, showsFullScreen, Capture);
+        }
+    }
+
+    private void OpenGame(string name) => shell.OpenGame(services.Library.Entries
+        .First(entry => entry.Game.Name.Contains(name, StringComparison.OrdinalIgnoreCase)).Game.Id);
+
     public Task RunMenusAsync() => MenuCheck.RunAsync(window, shell, output, Capture);
 
     public Task RunListAsync() => ListCheck.RunAsync(window, shell, Capture);
@@ -109,7 +120,7 @@ internal sealed class Tour(
     public Task RunCouchAsync()
     {
         var played = services.Library.Entries.MaxBy(entry => entry.Played)!;
-        return CouchCheck.RunAsync(window, shell, played.Game.Id, showsFullScreen, Capture);
+        return CouchCheck.RunAsync(window, shell, services.Controller, played.Game.Id, showsFullScreen, Capture);
     }
 
     /// <summary>What someone sees who has just downloaded Sofaside.</summary>

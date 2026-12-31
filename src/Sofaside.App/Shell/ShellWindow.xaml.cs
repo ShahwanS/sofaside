@@ -66,6 +66,15 @@ internal sealed partial class ShellWindow : Window
 
     /// <summary>The next search can be typed right away.</summary>
     private void OnClearSearch(object sender, RoutedEventArgs e)
+    /// <summary>A press beside the picture or trailer closes it.</summary>
+    private void OnBesideViewer(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource == sender)
+        {
+            _shell.CloseViewerCommand.Execute(null);
+        }
+    }
+
     {
         _shell.Search = "";
         SearchBox.Focus();
