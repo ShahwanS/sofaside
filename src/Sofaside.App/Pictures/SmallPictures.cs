@@ -37,6 +37,7 @@ internal sealed class SmallPictures(string folder, LogFile log)
             or UnauthorizedAccessException or OverflowException or COMException)
         {
             log.Write("Couldn't read a small copy of a picture", problem);
+            TryDelete(path);
             return null;
         }
     }
@@ -57,7 +58,12 @@ internal sealed class SmallPictures(string folder, LogFile log)
                 encoder.Save(file);
             }
 
-            File.Move(unfinished, path, overwrite: true);
+            File.Move(unfinished, path, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            // The same picture was on the page twice, and the other one was quicker.
+            File.Delete(unfinished);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -88,6 +94,19 @@ internal sealed class SmallPictures(string folder, LogFile log)
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
             log.Write("Couldn't tidy up the small pictures", problem);
+        }
+    }
+
+    /// <summary>A damaged copy has to go, or a new one could never take its place.</summary>
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            // Then the picture itself is read each time, which is only slower.
         }
     }
 
