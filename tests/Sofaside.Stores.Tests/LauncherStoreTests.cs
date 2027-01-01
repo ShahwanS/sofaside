@@ -1,6 +1,7 @@
 using Sofaside.Core.Games;
 using Sofaside.Stores.Ea;
 using Sofaside.Stores.Humble;
+using Sofaside.Stores.Reading;
 using Sofaside.Stores.Riot;
 using Sofaside.Stores.Rockstar;
 using Sofaside.Stores.Xbox;
@@ -31,7 +32,8 @@ public sealed class LauncherStoreTests : IDisposable
         [
             Record("{1}", ("DisplayName", "Dead Space"), ("InstallLocation", _disk.Path)),
             Record("{2}", ("DisplayName", "EA app"), ("InstallLocation", _disk.Path + "-gone")),
-        ]);
+        ],
+        new PublishedVersions());
 
         var game = Assert.Single(Scan(store).Games);
 
@@ -56,7 +58,8 @@ public sealed class LauncherStoreTests : IDisposable
                 ("InstallLocation", _disk.Path),
                 ("UninstallString", $"\"{client}\" --uninstall-product=Riot_Client --uninstall-patchline=")),
         ],
-        new RiotUpdates(_disk.Path, _disk.Path, TimeProvider.System));
+        new RiotUpdates(_disk.Path, _disk.Path, TimeProvider.System),
+        new PublishedVersions());
 
         var game = Assert.Single(Scan(store).Games);
 
@@ -75,7 +78,8 @@ public sealed class LauncherStoreTests : IDisposable
             Rockstar("Rockstar Games Launcher", "uninstall.exe", "launcher"),
             Rockstar("Red Dead Redemption 2", "Launcher.exe", "rdr2"),
             Record("GTA VI_is1", ("DisplayName", "GTA VI"), ("UninstallString", @"""F:\GTA VI\unins000.exe""")),
-        ]);
+        ],
+        new PublishedVersions());
 
         var game = Assert.Single(Scan(store).Games);
 
@@ -109,7 +113,8 @@ public sealed class LauncherStoreTests : IDisposable
         [
             new WindowsPackage("Forza_1.0.0.0_x64__abc", "@{Forza?ms-resource://Title}", folder),
             new WindowsPackage("Calculator_1.0.0.0_x64__abc", "Calculator", _disk.Path),
-        ]);
+        ],
+        new PublishedVersions());
 
         var game = Assert.Single(Scan(store).Games);
 
@@ -130,7 +135,7 @@ public sealed class LauncherStoreTests : IDisposable
             command.WaitForExit();
         }
 
-        var game = Assert.Single(Scan(new XboxStore(() => [new("Forza_1_x64__abc", null, link)])).Games);
+        var game = Assert.Single(Scan(new XboxStore(() => [new("Forza_1_x64__abc", null, link)], new())).Games);
         Directory.Delete(link);
 
         Assert.Equal((real, "Forza"), (game.InstallFolder, game.Name));

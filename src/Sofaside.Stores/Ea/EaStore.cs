@@ -11,15 +11,19 @@ namespace Sofaside.Stores.Ea;
 /// Finds games from the EA app. The app's own list is encrypted, but each game leaves an entry in Windows' uninstall
 /// list and a description of itself in its folder.
 /// </summary>
-public sealed partial class EaStore(Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+/// <param name="readPrograms">Reads the uninstall list.</param>
+/// <param name="versions">What was found out about updates. Here a version is the time a game last changed.</param>
+public sealed partial class EaStore(Func<IReadOnlyList<RegistryRecord>> readPrograms, PublishedVersions versions)
+    : IGameStore, IReportsInstalls
 {
     public StoreId Id => StoreId.Ea;
 
     public string DisplayName => "EA app";
 
-    public StoreScan? Scan(CancellationToken cancellation) => new(
-        Id,
-        readPrograms().Select(ReadGame).OfType<FoundGame>().DistinctBy(game => game.StoreGameId).ToList());
+    public StoreScan? Scan(CancellationToken cancellation) => new(Id, ReadGames().ToList());
+
+    public IReadOnlyList<InstallProgress> FindInstalls() => versions.FindOld(
+        () => ReadGames().Select(game => (game.StoreGameId, LastChange.OfFolder(game.InstallFolder))));
 
     /// <summary>The game's own program opens the EA app by itself when it needs it.</summary>
     public LaunchTarget? GetLaunchTarget(Game game)
@@ -41,6 +45,9 @@ public sealed partial class EaStore(Func<IReadOnlyList<RegistryRecord>> readProg
     }
 
     public LaunchTarget? GetInstallTarget(Game game) => new("origin2://library/open");
+
+    private IEnumerable<FoundGame> ReadGames() =>
+        readPrograms().Select(ReadGame).OfType<FoundGame>().DistinctBy(game => game.StoreGameId);
 
     private static FoundGame? ReadGame(RegistryRecord program)
     {

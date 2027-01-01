@@ -52,11 +52,29 @@ public sealed class StoreReadingTests : IDisposable
                                      ('y', 8, 'main', 'celeste', '', 0, null);
             """);
 
-        var game = Assert.Single(new ItchStore(Database, OtherDatabase.Read).Scan(CancellationToken.None)!.Games);
+        var store = new ItchStore(Database, OtherDatabase.Read, new());
+        var game = Assert.Single(store.Scan(CancellationToken.None)!.Games);
 
         Assert.Equal(("7", "Celeste", TimeSpan.FromHours(1)), (game.StoreGameId, game.Name, game.Played));
         Assert.Equal("https://img.itch.zone/c.png", game.Artwork.Cover);
         Assert.Equal(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero), game.LastPlayed);
+    }
+
+    [Fact]
+    public void Itch_leaves_out_pinned_games_and_those_without_a_version()
+    {
+        Fill("""
+            create table caves (id text, game_id integer, upload_id integer, build_id integer, pinned integer);
+            create table uploads (id integer, channel_name text);
+            create table builds (id integer, user_version text);
+            insert into uploads values (1, 'windows-64'), (2, '');
+            insert into builds values (10, '1.4'), (11, '');
+            insert into caves values ('a', 7, 1, 10, 0), ('b', 8, 1, 10, 1), ('c', 9, 1, 11, 0), ('d', 10, 2, 10, 0);
+            """);
+
+        var builds = new ItchStore(Database, OtherDatabase.Read, new()).FindBuilds();
+
+        Assert.Equal([new ItchBuild("7", "windows-64", "1.4")], builds);
     }
 
     [Fact]

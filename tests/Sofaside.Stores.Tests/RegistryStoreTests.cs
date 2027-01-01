@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
@@ -84,7 +85,7 @@ public sealed class RegistryStoreTests : IDisposable
     {
         var file = Path.Combine(_disk.Path, "product.db");
         File.WriteAllBytes(file, [.. Product("prometheus", isUpToDate: true), .. Product("fen", isUpToDate: false)]);
-        var store = new BattleNetStore(() => [], file);
+        var store = new BattleNetStore(() => [], new PublishedVersions(), file);
 
         var needed = Assert.Single(store.FindInstalls());
         Assert.Equal(("Fen", InstallKind.UpdateNeeded), (needed.StoreGameId, needed.Kind));
@@ -102,12 +103,58 @@ public sealed class RegistryStoreTests : IDisposable
         static byte[] Part(int number, byte[] content) => [(byte)((number << 3) | 2), (byte)content.Length, .. content];
     }
 
+    /// <summary>Its own notes say that all is well, because Battle.net hasn't run since.</summary>
+    [Theory]
+    [InlineData("2.22.0.0.148915", true)]
+    [InlineData("2.26.0.1.156318", false)]
+    [InlineData("2.27.0.0.160000", false)]
+    [InlineData("", false)]
+    public async Task Blizzard_knows_newer_versions_than_battle_net_wrote_down(string installed, bool isOld)
+    {
+        _disk.Write(".build.info", $"""
+            Branch!STRING:0|Active!DEC:1|Tags!STRING:0|Version!STRING:0|Product!STRING:0
+            eu|0|old|1.0.0.0.1|pro
+            eu|1|DX11|{installed}|pro
+            """);
+        using var blizzard = new FakeStore().On("https://us.version.battle.net/v2/products/pro/versions", """
+            Region!STRING:0|BuildConfig!HEX:16|BuildId!DEC:4|VersionsName!String:0
+            ## seqn = 4201937
+            us|ab|170000|2.28.0.0.170000
+            eu|ab|156318|2.26.0.1.156318
+            """);
+        using var http = new HttpClient(blizzard);
+        var versions = new PublishedVersions();
+        var store = new BattleNetStore(
+            () => [Blizzard("Overwatch", "prometheus")], versions, Path.Combine(_disk.Path, "no product.db"));
+        Assert.Empty(store.FindInstalls());
+
+        await new BattleNetBuilds(http).FindVersionsAsync("Pro", _disk.Path, versions, CancellationToken.None);
+
+        Assert.Equal(isOld ? ["Pro"] : [], store.FindInstalls().Select(install => install.StoreGameId));
+    }
+
+    [Fact]
+    public void Ubisoft_games_need_an_update_that_came_after_their_last_change()
+    {
+        var file = _disk.Write("uplay_install.state", "");
+        var versions = new PublishedVersions();
+        var store = new UbisoftStore(() => [Record("635", ("InstallDir", _disk.Path))], () => [], versions);
+        var update = new DateTime(2026, 10, 15, 0, 0, 0, DateTimeKind.Utc);
+        versions.Set("635", changed => DateTimeOffset.Parse(changed, CultureInfo.InvariantCulture) < update);
+
+        File.SetLastWriteTimeUtc(file, update.AddDays(-1));
+        Assert.Equal("635", Assert.Single(store.FindInstalls()).StoreGameId);
+        File.SetLastWriteTimeUtc(file, update.AddDays(1));
+        Assert.Empty(store.FindInstalls());
+    }
+
     [Fact]
     public void Ubisoft_takes_names_from_the_uninstall_list()
     {
         var store = new UbisoftStore(
             () => [Record("635", ("InstallDir", _disk.Path + "/"))],
-            () => [Record("Uplay Install 635", ("DisplayName", "Rainbow Six Siege"))]);
+            () => [Record("Uplay Install 635", ("DisplayName", "Rainbow Six Siege"))],
+            new PublishedVersions());
 
         var game = Assert.Single(Scan(store).Games);
 
@@ -124,7 +171,7 @@ public sealed class RegistryStoreTests : IDisposable
             Blizzard("Battle.net", "battle.net"),
             Blizzard("Overwatch", "prometheus"),
             Record("Other", ("DisplayName", "Notepad"), ("UninstallString", "uninstall.exe")),
-        ]);
+        ], new PublishedVersions());
 
         var game = Assert.Single(Scan(store).Games);
 

@@ -7,7 +7,11 @@ using Sofaside.Stores.Reading;
 namespace Sofaside.Stores.Itch;
 
 /// <summary>Reads the games the itch.io app installed. The app calls an installed game a cave.</summary>
-public sealed class ItchStore(string databasePath, DatabaseReader read) : IGameStore
+/// <param name="databasePath">Where the app keeps its database.</param>
+/// <param name="read">Reads it.</param>
+/// <param name="versions">What itch.io said about newer versions.</param>
+public sealed class ItchStore(string databasePath, DatabaseReader read, PublishedVersions versions)
+    : IGameStore, IReportsInstalls
 {
     private const string Query =
         """
@@ -20,6 +24,15 @@ public sealed class ItchStore(string databasePath, DatabaseReader read) : IGameS
         join games on games.id = caves.game_id
         left join install_locations on install_locations.id = caves.install_location_id
         where games.classification = 'game'
+        """;
+
+    private const string BuildsQuery =
+        """
+        select caves.game_id as game, uploads.channel_name as channel, builds.user_version as version
+        from caves
+        join uploads on uploads.id = caves.upload_id
+        join builds on builds.id = caves.build_id
+        where coalesce(caves.pinned, 0) = 0 and uploads.channel_name <> '' and builds.user_version <> ''
         """;
 
     public StoreId Id => StoreId.Itch;
@@ -38,6 +51,22 @@ public sealed class ItchStore(string databasePath, DatabaseReader read) : IGameS
                 .DistinctBy(game => game.StoreGameId)
                 .ToList())
         : null;
+
+    /// <summary>Most games start without the app, in the version that is there.</summary>
+    public bool UpdatesBeforeStarting => false;
+
+    public IReadOnlyList<InstallProgress> FindInstalls() => versions.FindOld(
+        () => FindBuilds().Select(build => (build.Game, (string?)build.Version)));
+
+    /// <summary>
+    /// The versions of the games whose makers number them. The user can tell the app to leave a game as it is, which
+    /// it calls pinned.
+    /// </summary>
+    public IReadOnlyList<ItchBuild> FindBuilds() => File.Exists(databasePath)
+        ? read(databasePath, BuildsQuery)
+            .Select(row => new ItchBuild(row["game"], row["channel"], row["version"]))
+            .ToList()
+        : [];
 
     /// <summary>Most of these games are one program. The others, like browser games, need the itch.io app.</summary>
     public LaunchTarget? GetLaunchTarget(Game game) =>

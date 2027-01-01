@@ -9,7 +9,10 @@ namespace Sofaside.Stores.Rockstar;
 /// Finds games from the Rockstar Games Launcher by their entries in Windows' uninstall list.
 /// How to recognise and start them comes from Playnite's Rockstar extension (MIT, © Josef Němec).
 /// </summary>
-public sealed partial class RockstarStore(Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+/// <param name="readPrograms">Reads that list.</param>
+/// <param name="versions">What was found out about updates. Here a version is the time a game last changed.</param>
+public sealed partial class RockstarStore(
+    Func<IReadOnlyList<RegistryRecord>> readPrograms, PublishedVersions versions) : IGameStore, IReportsInstalls
 {
     private const string LauncherTitle = "launcher";
 
@@ -29,6 +32,9 @@ public sealed partial class RockstarStore(Func<IReadOnlyList<RegistryRecord>> re
                 InstallFolder = Path.GetFullPath(title.Record["InstallLocation"]!),
             })
             .ToList());
+
+    public IReadOnlyList<InstallProgress> FindInstalls() => versions.FindOld(
+        () => Titles().Select(title => (title.Id, LastChange.OfFolder(title.Record["InstallLocation"]))));
 
     public LaunchTarget? GetLaunchTarget(Game game) =>
         game.InstallFolder is { } folder && FindLauncher() is { } launcher

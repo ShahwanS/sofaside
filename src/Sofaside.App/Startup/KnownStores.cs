@@ -1,4 +1,5 @@
 using Sofaside.App.Playing;
+using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
 using Sofaside.Infrastructure.Database;
 using Sofaside.Stores.Amazon;
@@ -29,17 +30,18 @@ internal static class KnownStores
     public static IReadOnlyList<IGameStore> Create(SteamStore steam, NewerVersions versions) =>
     [
         steam,
-        new EpicStore(EpicStore.DefaultDataFolder, versions.Epic),
-        new GogStore(GogStore.ReadRegistry, versions.Gog),
-        new XboxStore(WindowsPackage.ReadAll),
+        new EpicStore(EpicStore.DefaultDataFolder, versions.For(StoreId.Epic)),
+        new GogStore(GogStore.ReadRegistry, versions.For(StoreId.Gog)),
+        new XboxStore(WindowsPackage.ReadAll, versions.For(StoreId.Xbox)),
         new AmazonStore(AmazonStore.DefaultDatabasePath, OtherDatabase.Read),
-        new ItchStore(ItchStore.DefaultDatabasePath, OtherDatabase.Read),
+        new ItchStore(ItchStore.DefaultDatabasePath, OtherDatabase.Read, versions.For(StoreId.Itch)),
         new HumbleStore(HumbleStore.DefaultConfigPath),
-        new UbisoftStore(UbisoftStore.ReadRegistry, RegistryRecord.InstalledPrograms),
-        new EaStore(RegistryRecord.InstalledPrograms),
-        new BattleNetStore(RegistryRecord.InstalledPrograms),
-        new RiotStore(RegistryRecord.InstalledPrograms, RiotUpdates.OnThisPc()),
-        new RockstarStore(RegistryRecord.InstalledPrograms),
+        new UbisoftStore(
+            UbisoftStore.ReadRegistry, RegistryRecord.InstalledPrograms, versions.For(StoreId.Ubisoft)),
+        new EaStore(RegistryRecord.InstalledPrograms, versions.For(StoreId.Ea)),
+        new BattleNetStore(RegistryRecord.InstalledPrograms, versions.For(StoreId.BattleNet)),
+        new RiotStore(RegistryRecord.InstalledPrograms, RiotUpdates.OnThisPc(), versions.For(StoreId.Riot)),
+        new RockstarStore(RegistryRecord.InstalledPrograms, versions.For(StoreId.Rockstar)),
         new ManualStore(),
     ];
 }

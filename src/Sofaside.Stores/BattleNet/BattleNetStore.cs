@@ -7,9 +7,12 @@ namespace Sofaside.Stores.BattleNet;
 
 /// <summary>Finds Battle.net games by their entries in Windows' uninstall list.</summary>
 /// <param name="readPrograms">Reads that list.</param>
+/// <param name="versions">What Blizzard said about newer versions.</param>
 /// <param name="stateFile">Where Battle.net keeps the state of its games. The usual place when null.</param>
 public sealed partial class BattleNetStore(
-    Func<IReadOnlyList<RegistryRecord>> readPrograms, string? stateFile = null) : IGameStore, IReportsInstalls
+    Func<IReadOnlyList<RegistryRecord>> readPrograms,
+    PublishedVersions versions,
+    string? stateFile = null) : IGameStore, IReportsInstalls
 {
     private const string LauncherCode = "battle.net";
 
@@ -31,7 +34,20 @@ public sealed partial class BattleNetStore(
             })
             .ToList());
 
-    public IReadOnlyList<InstallProgress> FindInstalls()
+    public IReadOnlyList<InstallProgress> FindInstalls() => FindOutdated()
+        .Union(versions.IsEmpty ? [] : FindOlderThanPublished())
+        .Select(game => new InstallProgress(game, null, IsPaused: false, InstallKind.UpdateNeeded))
+        .ToList();
+
+    private IEnumerable<string> FindOlderThanPublished() =>
+        from program in BlizzardPrograms()
+        let game = BattleNetProducts.FindLaunchCode(program.Code)
+        let folder = program.Record["InstallLocation"]
+        where game is not null && folder is not null
+            && versions.IsOld(game, BattleNetBuilds.FindInstalled(folder, game))
+        select game;
+
+    private List<string> FindOutdated()
     {
         var file = stateFile ?? BattleNetStates.DefaultFile;
         try
@@ -41,7 +57,6 @@ public sealed partial class BattleNetStore(
                 : BattleNetStates.FindOutdated(File.ReadAllBytes(file))
                     .Select(BattleNetProducts.FindLaunchCode)
                     .OfType<string>()
-                    .Select(game => new InstallProgress(game, null, IsPaused: false, InstallKind.UpdateNeeded))
                     .ToList();
         }
         catch (InvalidDataException)

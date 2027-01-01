@@ -41,6 +41,13 @@ public sealed partial class RiotUpdates(string metadataFolder, string logFolder,
         return products.Select(Find).OfType<InstallProgress>().ToList();
     }
 
+    /// <summary>The address of the files a game was last updated to. Riot has no other name for a version.</summary>
+    public string? FindInstalled(string product)
+    {
+        var note = Path.Combine(metadataFolder, product, product + ".ok");
+        return File.Exists(note) ? File.ReadLines(note).FirstOrDefault()?.Trim() : null;
+    }
+
     private InstallProgress? Find(string product)
     {
         var (isNeeded, notedAt) = ReadNote(product);

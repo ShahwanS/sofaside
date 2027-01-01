@@ -35,6 +35,10 @@ internal sealed class GameLauncher(
     /// <summary>While this is true, somebody has to keep calling <see cref="Refresh"/>.</summary>
     public bool IsStarting => starting.Any;
 
+    /// <summary>The one store of this kind, for questions only it can answer.</summary>
+    public T? Store<T>()
+        where T : class, IGameStore => stores.OfType<T>().FirstOrDefault();
+
     public string StoreName(StoreId store) => StoreFor(store)?.DisplayName ?? store.Value;
 
     /// <summary>Looks at which games run, and starts the ones again that waited for an update.</summary>
@@ -92,6 +96,10 @@ internal sealed class GameLauncher(
     /// <summary>Its store knows of a newer version that isn't here yet. False when nobody can tell.</summary>
     public bool NeedsUpdate(Game game) =>
         game.IsInstalled && installs.Find(game) is { Kind: InstallKind.UpdateNeeded };
+
+    /// <summary>It needs an update, and starting it gets that first.</summary>
+    public bool UpdatesFirst(Game game) =>
+        NeedsUpdate(game) && StoreFor(game.Store) is not IReportsInstalls { UpdatesBeforeStarting: false };
 
     /// <returns>What to tell the user, or null when there is nothing to say.</returns>
     public string? PlayOrInstall(Game game) => StateOf(game) switch

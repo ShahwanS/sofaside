@@ -73,7 +73,8 @@ internal sealed partial class GameViewModel : PageViewModel
         Details.Developers.FirstOrDefault(),
     }
         .Concat(Averages)
-        .Append(_services.Launcher.NeedsUpdate(_entry.Game) ? "Update needed" : null)
+        .Append(_services.Launcher.NeedsUpdate(_entry.Game) && !_services.Launcher.UpdatesFirst(_entry.Game)
+            ? "Update needed" : null)
         .OfType<string>());
 
     public string? MadeBy => Join(Details.Developers);

@@ -37,6 +37,9 @@ public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames, Publ
             })
             .ToList());
 
+    /// <summary>GOG games start without Galaxy.</summary>
+    public bool UpdatesBeforeStarting => false;
+
     public IReadOnlyList<InstallProgress> FindInstalls() =>
         versions.IsEmpty ? [] : readGames().Select(FindUpdate).OfType<InstallProgress>().ToList();
 

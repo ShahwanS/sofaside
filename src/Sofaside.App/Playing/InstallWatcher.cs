@@ -1,4 +1,5 @@
 using System.IO;
+using System.Xml;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
 
@@ -41,7 +42,7 @@ internal sealed class InstallWatcher(IReadOnlyList<IReportsInstalls> stores)
                 .DistinctBy(found => (found.Id, found.install.StoreGameId))
                 .ToDictionary(found => (found.Id, found.install.StoreGameId), found => found.install));
         }
-        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or XmlException)
         {
             // The store is writing the file at this moment. The next look is seconds away.
             return InstallChange.None;

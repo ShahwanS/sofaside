@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
+using Sofaside.Stores.Reading;
 
 namespace Sofaside.Stores.Xbox;
 
@@ -8,7 +9,10 @@ namespace Sofaside.Stores.Xbox;
 /// Finds games from the Xbox app and Game Pass. They are Windows apps, and only games bring a file that describes them
 /// to the Xbox services.
 /// </summary>
-public sealed class XboxStore(Func<IReadOnlyList<WindowsPackage>> readPackages) : IGameStore
+/// <param name="readPackages">Reads the apps of this user.</param>
+/// <param name="versions">What Windows said about newer versions.</param>
+public sealed class XboxStore(Func<IReadOnlyList<WindowsPackage>> readPackages, PublishedVersions versions)
+    : IGameStore, IReportsInstalls
 {
     private const string GameFile = "MicrosoftGame.config";
 
@@ -23,6 +27,19 @@ public sealed class XboxStore(Func<IReadOnlyList<WindowsPackage>> readPackages) 
             .Select(ReadGame)
             .DistinctBy(game => game.StoreGameId)
             .ToList());
+
+    /// <summary>Windows opens the version that is there.</summary>
+    public bool UpdatesBeforeStarting => false;
+
+    public IReadOnlyList<InstallProgress> FindInstalls() => versions.FindOld(
+        () => readPackages().Select(package => (package.FamilyName, (string?)package.FullName)));
+
+    /// <summary>What a game is called in the Microsoft Store, and its installed version.</summary>
+    public (string Product, string Version)? FindProduct(Game game) =>
+        readPackages().FirstOrDefault(package => package.FamilyName == game.StoreGameId) is { } package
+        && FindElements(package, GameFile, "StoreId").FirstOrDefault()?.Value.Trim() is { Length: > 0 } product
+            ? (product, package.FullName)
+            : null;
 
     /// <summary>Windows only starts its own apps by name, never by their program.</summary>
     public LaunchTarget? GetLaunchTarget(Game game)

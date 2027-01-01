@@ -35,6 +35,11 @@ Every request also shows the receiver your IP address, as any website sees it.
 | Wikidata | Critics' scores | The game's Steam number |
 | GOG | Descriptions, pictures, free games | Game names or numbers, your country |
 | GOG | Whether your GOG games need an update, a few times a day | Game numbers |
+| Blizzard | Whether your Battle.net games need an update, a few times a day | The games' short names |
+| Riot | Whether your Riot games need an update, a few times a day | The games' short names |
+| itch.io | Whether your itch.io games need an update, a few times a day | Game numbers |
+| Microsoft | Whether your Xbox games need an update. Windows asks for Sofaside | Game numbers |
+| Steam | Patch notes, to tell whether EA, Rockstar and Ubisoft games need an update | Game numbers |
 | Microsoft | Descriptions and pictures | Game names or numbers |
 | Epic | Free games | Your country |
 | GamerPower | Free games in other shops | Nothing about you |

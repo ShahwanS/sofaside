@@ -5,9 +5,13 @@ using Sofaside.Stores.Reading;
 namespace Sofaside.Stores.Ubisoft;
 
 /// <summary>Reads which games Ubisoft Connect installed, and their names from Windows' uninstall list.</summary>
+/// <param name="readInstalls">Reads what is installed.</param>
+/// <param name="readPrograms">Reads the uninstall list.</param>
+/// <param name="versions">What was found out about updates. Here a version is the time a game last changed.</param>
 public sealed class UbisoftStore(
     Func<IReadOnlyList<RegistryRecord>> readInstalls,
-    Func<IReadOnlyList<RegistryRecord>> readPrograms) : IGameStore
+    Func<IReadOnlyList<RegistryRecord>> readPrograms,
+    PublishedVersions versions) : IGameStore, IReportsInstalls
 {
     public StoreId Id => StoreId.Ubisoft;
 
@@ -33,6 +37,13 @@ public sealed class UbisoftStore(
                 })
                 .ToList());
     }
+
+    /// <summary>Ubisoft Connect writes that file with every install and update.</summary>
+    public IReadOnlyList<InstallProgress> FindInstalls() => versions.FindOld(() =>
+        from install in readInstalls()
+        let folder = install["InstallDir"]
+        where folder is not null
+        select (install.Name, LastChange.OfFile(Path.Combine(folder, "uplay_install.state"))));
 
     public LaunchTarget? GetLaunchTarget(Game game) => LaunchTarget.Link("uplay://launch/", game.StoreGameId, "/0");
 

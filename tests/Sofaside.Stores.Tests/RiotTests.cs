@@ -1,6 +1,7 @@
 using Sofaside.Core.Games;
 using Sofaside.Core.Stores;
 using Sofaside.Stores.Gog;
+using Sofaside.Stores.Reading;
 using Sofaside.Stores.Riot;
 using static Sofaside.Stores.Tests.StoreSamples;
 
@@ -11,6 +12,7 @@ public sealed class RiotTests : IDisposable
     private const string LogName = @"Logs\2026-12-31T14-00-00_1_Riot Client.log";
     private readonly TemporaryFolder _disk = new();
     private readonly StoppedClock _clock = new();
+    private readonly PublishedVersions _versions = new();
 
     public void Dispose() => _disk.Dispose();
 
@@ -129,7 +131,8 @@ public sealed class RiotTests : IDisposable
             ("InstallLocation", _disk.Path),
             ("UninstallString", @"""C:\r.exe"" --uninstall-product=league_of_legends --uninstall-patchline=live")),
     ],
-    new RiotUpdates(Path.Combine(_disk.Path, "Metadata"), Path.Combine(_disk.Path, "Logs"), _clock));
+    new RiotUpdates(Path.Combine(_disk.Path, "Metadata"), Path.Combine(_disk.Path, "Logs"), _clock),
+    _versions);
 
     private void WriteMatch(string name, DateTime end) =>
         File.SetLastWriteTime(_disk.Write($@"Logs\GameLogs\{name}\{name}_r3dlog.txt"), end);

@@ -22,6 +22,7 @@ internal sealed partial class PlayButtonViewModel(Guid id, AppServices services,
         PlayState.NotInstalled => "Install",
         PlayState.Installing => Describe("Installing", services.Installs.Find(Game)),
         PlayState.Updating => Describe("Updating", services.Installs.Find(Game)),
+        _ when services.Launcher.UpdatesFirst(Game) => "Update",
         _ => "Play",
     };
 

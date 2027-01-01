@@ -32,5 +32,8 @@ public interface IReportsInstalls
     /// </summary>
     bool OpensGameAfterUpdate => true;
 
+    /// <summary>Whether starting a game gets its update first. If not, the old version opens.</summary>
+    bool UpdatesBeforeStarting => true;
+
     IReadOnlyList<InstallProgress> FindInstalls();
 }
