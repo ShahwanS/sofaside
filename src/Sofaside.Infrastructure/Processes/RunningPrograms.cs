@@ -17,6 +17,7 @@ public sealed partial class RunningPrograms
 
     private readonly int[] _ids = new int[MostProcesses];
     private readonly char[] _path = new char[LongestPath];
+    private Dictionary<(int Id, long Created), RunningProgram> _known = [];
 
     public IReadOnlyList<RunningProgram> List()
     {
@@ -25,7 +26,7 @@ public sealed partial class RunningPrograms
             return [];
         }
 
-        var programs = new List<RunningProgram>();
+        var running = new Dictionary<(int, long), RunningProgram>();
         foreach (var id in _ids.AsSpan(0, bytes / sizeof(int)))
         {
             // Zero means the program belongs to Windows or has just closed. Neither is a game.
@@ -35,19 +36,27 @@ public sealed partial class RunningPrograms
                 continue;
             }
 
-            var length = _path.Length;
-            if (QueryFullProcessImageName(handle, 0, _path, ref length))
+            // Windows gives a number to another program later on, but never with the same start.
+            if (GetProcessTimes(handle, out var created, out _, out _, out _)
+                && (_known.GetValueOrDefault((id, created)) ?? Read(handle, id, created)) is { } program)
             {
-                var startedAt = GetProcessTimes(handle, out var created, out _, out _, out _)
-                    ? DateTimeOffset.FromFileTime(created)
-                    : default;
-                programs.Add(new RunningProgram(id, new string(_path, 0, length), startedAt));
+                running[(id, created)] = program;
             }
 
             CloseHandle(handle);
         }
 
-        return programs;
+        _known = running;
+        return [.. running.Values];
+    }
+
+    /// <summary>Asking for the path is the slow part, so it is done once for each program.</summary>
+    private RunningProgram? Read(nint handle, int id, long created)
+    {
+        var length = _path.Length;
+        return QueryFullProcessImageName(handle, 0, _path, ref length)
+            ? new RunningProgram(id, new string(_path, 0, length), DateTimeOffset.FromFileTime(created))
+            : null;
     }
 
     [LibraryImport("psapi")]
