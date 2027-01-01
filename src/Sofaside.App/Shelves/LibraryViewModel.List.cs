@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sofaside.App.GamePages;
+using Sofaside.Core.Games;
+using Sofaside.Core.Text;
 
 namespace Sofaside.App.Shelves;
 
@@ -41,6 +43,19 @@ internal sealed partial class LibraryViewModel
         OnPropertyChanged(nameof(IsList));
     }
 
+    /// <summary>A search opens every store to show what it found. What is folded then isn't remembered.</summary>
+    [RelayCommand]
+    private void Fold(StoreShelfViewModel shelf)
+    {
+        shelf.IsOpen = !shelf.IsOpen;
+        if (TitleMatcher.Simplify(Search).Length == 0)
+        {
+            var others = _services.Settings.FoldedStores.Where(store => store != shelf.Store);
+            IReadOnlyList<StoreId> folded = shelf.IsOpen ? [.. others] : [.. others, shelf.Store];
+            _services.ChangeSettings(settings => settings with { FoldedStores = folded });
+        }
+    }
+
     /// <param name="isNarrowed">
     /// True when the user picked other games to see, so the page beside the list should be one of them.
     /// </param>
@@ -57,7 +72,9 @@ internal sealed partial class LibraryViewModel
         var isElsewhere = isNarrowed && rows.TrueForAll(row => row.Game.Id != Chosen?.Id);
         if (rows.Count > 0 && (isGone || isElsewhere))
         {
-            Choose(rows[isNarrowed ? 0 : Math.Min(_chosenRow, rows.Count - 1)].Game.Id);
+            var first = Shelves.Where(shelf => shelf.IsOpen).SelectMany(shelf => shelf.Games).FirstOrDefault();
+            var next = isNarrowed && first is not null ? first : rows[Math.Min(_chosenRow, rows.Count - 1)];
+            Choose(next.Game.Id);
             return;
         }
 

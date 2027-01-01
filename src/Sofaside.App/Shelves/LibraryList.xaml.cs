@@ -39,7 +39,7 @@ public partial class LibraryList : UserControl
     private void ShowChosenRow() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
     {
         // The row itself may not exist yet, so its list is asked to go there.
-        foreach (var list in FindLists(Rows))
+        foreach (var list in FindLists(Rows).Where(list => list.IsVisible))
         {
             var rows = ItemsControl.GetItemsOwner(list).Items.OfType<GameCardViewModel>().ToList();
             if (rows.FindIndex(row => row.IsChosen) is >= 0 and var index)

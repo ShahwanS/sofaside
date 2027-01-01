@@ -143,7 +143,7 @@ internal sealed partial class LibraryViewModel : PageViewModel
             .ToList();
         _tab = tabs.FirstOrDefault(tab => tab.IsSelected) ?? _everything;
         _everything.IsSelected = _tab == _everything;
-        return new ReorderableList<StoreTabViewModel>(tabs, canReorder: true, SaveStoreOrder);
+        return new ReorderableList<StoreTabViewModel>(tabs, SaveStoreOrder);
     }
 
     private void SaveStoreOrder(IReadOnlyList<StoreTabViewModel> tabs)
@@ -205,10 +205,24 @@ internal sealed partial class LibraryViewModel : PageViewModel
                 isDimmed: !entry.Game.IsInstalled));
         return new StoreShelfViewModel(
             _services.Launcher.StoreName(store),
-            new ReorderableList<GameCardViewModel>(cards, sort == LibrarySort.MyOrder, SaveOrder));
+            store,
+            new ReorderableList<GameCardViewModel>(cards, games => SaveOrder(store, games)))
+        {
+            IsOpen = words.Length > 0 || !_services.Settings.FoldedStores.Contains(store),
+        };
+    }
 
-        void SaveOrder(IReadOnlyList<GameCardViewModel> games) =>
-            _services.Library.SetGameOrder(store, games.Select(card => card.Game.Id).ToList());
+    /// <summary>A dragged game stays where it was dropped, so from then on the user's order counts.</summary>
+    private void SaveOrder(StoreId store, IReadOnlyList<GameCardViewModel> games)
+    {
+        if (_services.Settings.Sort is not LibrarySort.MyOrder and var sort)
+        {
+            _services.Library.StartOwnOrder(sort);
+            _services.ChangeSettings(settings => settings with { Sort = LibrarySort.MyOrder });
+        }
+
+        _services.Library.SetGameOrder(store, games.Select(card => card.Game.Id).ToList());
+        Fill();
     }
 
     private string NoteFor(LibraryEntry entry, LibrarySort sort) => entry switch

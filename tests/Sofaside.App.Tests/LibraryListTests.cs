@@ -83,6 +83,29 @@ public sealed class LibraryListTests : IDisposable
     }
 
     [Fact]
+    public void A_folded_store_stays_folded_but_a_search_still_shows_its_games()
+    {
+        var (_, library) = OpenList();
+        library.FoldCommand.Execute(Steam());
+        Assert.False(Steam().IsOpen);
+
+        library.Search = "lim";
+        Assert.True(Steam().IsOpen);
+        library.Search = "";
+        Assert.False(Steam().IsOpen);
+
+        _app.Restart();
+        library = new LibraryViewModel(_app.Services, _app);
+        Assert.False(Steam().IsOpen);
+        Assert.Equal("Gwent", library.Chosen!.Name);
+
+        library.FoldCommand.Execute(Steam());
+        Assert.Empty(_app.Services.Settings.FoldedStores);
+
+        StoreShelfViewModel Steam() => library.Shelves.Single(shelf => shelf.Store == StoreId.Steam);
+    }
+
+    [Fact]
     public void Couch_mode_still_opens_games_on_a_page_of_their_own()
     {
         var (shell, library) = OpenList();

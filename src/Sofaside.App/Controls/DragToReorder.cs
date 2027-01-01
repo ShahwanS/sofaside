@@ -86,7 +86,7 @@ internal sealed class DragToReorder
         var isDragging = _pressedAt is { } start
             && e.LeftButton == MouseButtonState.Pressed
             && (e.GetPosition(_list) - start).Length >= DistanceBeforeDragging;
-        if (isDragging && Items is { CanReorder: true })
+        if (isDragging && Items is not null)
         {
             Begin(_pressedAt!.Value);
         }

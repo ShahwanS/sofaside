@@ -95,13 +95,31 @@
           <ItemsControl ItemsSource="{Binding Shelves}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <StackPanel Margin="0,0,0,16">
-                  <StackPanel Orientation="Horizontal" Margin="10,4,0,8">
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource Label}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Count}" Style="{StaticResource Label}" Margin="8,0,0,0" />
-                  </StackPanel>
+                <StackPanel Margin="0,0,0,14">
+                  <Button Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Padding="10,5"
+                          Margin="0,0,0,3" CommandParameter="{Binding}"
+                          Command="{Binding DataContext.FoldCommand, ElementName=Self}"
+                          AutomationProperties.Name="{Binding Name}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Name}" Style="{StaticResource Label}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Count}" Style="{StaticResource Label}" Margin="8,0,0,0" />
+                      <TextBlock FontSize="10" Margin="9,2,0,0">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                            <Setter Property="Text" Value="&#xE70D;" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsOpen}" Value="False">
+                                <Setter Property="Text" Value="&#xE76C;" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                  </Button>
                   <ItemsControl ItemsSource="{Binding Games}" ItemTemplate="{StaticResource Row}" Focusable="False"
-                                Background="Transparent" controls:DragToReorder.IsOn="True">
+                                Background="Transparent" controls:DragToReorder.IsOn="True"
+                                Visibility="{Binding IsOpen, Converter={StaticResource VisibleWhenTrue}}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
                         <controls:StretchingWrapPanel ItemWidth="Infinity" GapY="0" />

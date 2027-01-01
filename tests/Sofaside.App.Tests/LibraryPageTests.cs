@@ -78,16 +78,21 @@ public sealed class LibraryPageTests : IDisposable
     }
 
     [Fact]
-    public void Games_can_be_dragged_only_in_the_users_own_order()
+    public void A_dragged_game_stays_there_in_any_order_and_the_other_stores_look_the_same()
     {
+        _app.Add(StoreId.Gog, TestApp.Found("Alan Wake", hours: 1), TestApp.Found("Gwent", hours: 5));
         var page = OpenPage();
-        Assert.All(page.Shelves, shelf => Assert.True(shelf.Games.CanReorder));
-
         page.SortByCommand.Execute(page.SortOptions.Single(option => option.Name == "Most played"));
         Assert.Equal("Most played", page.SortName);
-
-        Assert.All(page.Shelves, shelf => Assert.False(shelf.Games.CanReorder));
         Assert.Contains("Steam: Hades, Portal, Control", Shown(page));
+
+        var steam = page.Shelves.Single(shelf => shelf.Name == "Steam").Games;
+        steam.Move(2, 0);
+        steam.Commit();
+
+        Assert.Equal("My order", page.SortName);
+        Assert.Contains("Steam: Control, Hades, Portal", Shown(page));
+        Assert.Contains("GOG: Gwent, Alan Wake", Shown(page));
     }
 
     [Fact]

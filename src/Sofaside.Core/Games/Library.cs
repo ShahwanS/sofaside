@@ -144,6 +144,18 @@ public sealed class Library
         _storage.SaveGameOrder(store, _gameOrder[store]);
     }
 
+    /// <summary>
+    /// Takes the order on the screen as the user's own, so that arranging one store doesn't shuffle the others. Stores
+    /// that were arranged before keep that order.
+    /// </summary>
+    public void StartOwnOrder(LibrarySort shown)
+    {
+        foreach (var store in Stores().Where(store => _gameOrder.GetValueOrDefault(store, []).Count == 0).ToList())
+        {
+            SetGameOrder(store, InOrder(store, shown).Select(entry => entry.Game.Id).ToList());
+        }
+    }
+
     private static Game Create(StoreId store, FoundGame found) => new()
     {
         Id = Guid.NewGuid(),

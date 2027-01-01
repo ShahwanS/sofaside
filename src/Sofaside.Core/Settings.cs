@@ -1,3 +1,4 @@
+using Sofaside.Core.Games;
 using Sofaside.Core.Ordering;
 
 namespace Sofaside.Core;
@@ -36,6 +37,9 @@ public sealed record Settings
 
     /// <summary>A list with the chosen game beside it, instead of covers.</summary>
     public bool LibraryAsList { get; init; }
+
+    /// <summary>Stores that are folded away in that list.</summary>
+    public IReadOnlyList<StoreId> FoldedStores { get; init; } = [];
 
     /// <summary>Where Sofaside installs games itself. Null until the user chose it or installed one.</summary>
     public string? InstallFolder { get; init; }

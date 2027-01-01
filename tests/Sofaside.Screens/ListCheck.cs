@@ -22,7 +22,12 @@ internal static class ListCheck
             library.ToggleListCommand.Execute(null);
         }
 
+        await WaitForNewsAsync(library);
         await capture("list");
+        library.FoldCommand.Execute(library.Shelves[0]);
+        await capture("list-folded");
+        library.FoldCommand.Execute(library.Shelves[0]);
+        window.UpdateLayout();
 
         var rows = Tour.FindAll<ChoiceButton>(window).Where(b => b.DataContext is GameCardViewModel).ToList();
         rows[0].Focus();
@@ -50,6 +55,17 @@ internal static class ListCheck
         library.ToggleListCommand.Execute(null);
         Expect(library.Chosen is null, "go back to covers");
         CheckMoving(window, library);
+    }
+
+    /// <summary>What the stores say about updates draws the rows again, a few seconds after the start.</summary>
+    private static async Task WaitForNewsAsync(LibraryViewModel library)
+    {
+        for (var quiet = 0; quiet < 6; quiet++)
+        {
+            var before = library.Shelves;
+            await Task.Delay(1000);
+            quiet = before == library.Shelves ? quiet : 0;
+        }
     }
 
     /// <summary>What dragging does to the covers, without the mouse.</summary>
