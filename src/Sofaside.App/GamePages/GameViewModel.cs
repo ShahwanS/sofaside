@@ -16,10 +16,8 @@ namespace Sofaside.App.GamePages;
 internal sealed partial class GameViewModel : PageViewModel
 {
     private const int SimilarGames = 14;
-    private const int DaysShown = 14;
     private const int FewestExtraLetters = 60;
     private const int TrailersShown = 3;
-    private const double TallestBar = 60;
     private const string Metacritic = "Metacritic";
     private readonly AppServices _services;
     private readonly INavigator _navigator;
@@ -241,29 +239,12 @@ internal sealed partial class GameViewModel : PageViewModel
     private void LoadDays()
     {
         var today = DateTime.Today;
-        var perDay = _services.Sessions.LoadSessions(Id, today.AddDays(1 - DaysShown))
-            .GroupBy(session => session.StartedAt.LocalDateTime.Date)
-            .ToDictionary(day => day.Key, day => TimeSpan.FromSeconds(day.Sum(s => s.Played.TotalSeconds)));
-        if (perDay.Count == 0)
+        var sessions = _services.Sessions.LoadSessions(Id, DayViewModel.FirstBefore(today));
+        if (sessions.Count > 0)
         {
-            return;
+            PlayedLately = Wording.PlayTime(TimeSpan.FromSeconds(sessions.Sum(s => s.Played.TotalSeconds)));
+            Days = DayViewModel.Chart(sessions, today);
         }
-
-        var longest = perDay.Values.Max();
-        PlayedLately = Wording.PlayTime(TimeSpan.FromSeconds(perDay.Values.Sum(played => played.TotalSeconds)));
-        Days = Enumerable.Range(1 - DaysShown, DaysShown)
-            .Select(offset => today.AddDays(offset))
-            .Select(day => ToBar(day, perDay.GetValueOrDefault(day), longest))
-            .ToList();
-    }
-
-    private static DayViewModel ToBar(DateTime day, TimeSpan played, TimeSpan longest)
-    {
-        var description = played > TimeSpan.Zero ? Wording.PlayTime(played) : "not played";
-        return new DayViewModel(
-            4 + (TallestBar * (played / longest)),
-            played > TimeSpan.Zero,
-            $"{day.ToString("ddd d MMM", CultureInfo.InvariantCulture)}: {description}");
     }
 
     [RelayCommand]

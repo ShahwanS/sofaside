@@ -60,5 +60,4 @@ internal sealed class TaskbarShortcuts(string program, string options)
         CustomCategory = group,
         IconResourcePath = icon,
     };
-
 }
