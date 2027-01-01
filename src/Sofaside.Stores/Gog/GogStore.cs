@@ -12,16 +12,17 @@ namespace Sofaside.Stores.Gog;
 public sealed class GogStore(Func<IReadOnlyList<RegistryRecord>> readGames, PublishedVersions versions)
     : IGameStore, IReportsInstalls
 {
+    private static readonly RegistryFolder Games = new(@"SOFTWARE\GOG.com\Games");
+    private static readonly RegistryFolder Galaxy = new(@"SOFTWARE\GOG.com\GalaxyClient");
+
     public StoreId Id => StoreId.Gog;
 
     public string DisplayName => "GOG";
 
-    public static IReadOnlyList<RegistryRecord> ReadRegistry() =>
-        RegistryRecord.ReadChildren(@"SOFTWARE\GOG.com\Games");
+    public static IReadOnlyList<RegistryRecord> ReadRegistry() => Games.Read();
 
     /// <summary>Without Galaxy nothing updates these games, so there is no use in asking for newer versions.</summary>
-    public static bool HasGalaxy =>
-        RegistryRecord.ReadChildren(@"SOFTWARE\GOG.com\GalaxyClient").Any(record => record.Name == "paths");
+    public static bool HasGalaxy => Galaxy.Read().Any(record => record.Name == "paths");
 
     public StoreScan? Scan(CancellationToken cancellation) => new(
         Id,

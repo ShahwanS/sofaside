@@ -13,12 +13,13 @@ public sealed class UbisoftStore(
     Func<IReadOnlyList<RegistryRecord>> readPrograms,
     PublishedVersions versions) : IGameStore, IReportsInstalls
 {
+    private static readonly RegistryFolder Installs = new(@"SOFTWARE\Ubisoft\Launcher\Installs");
+
     public StoreId Id => StoreId.Ubisoft;
 
     public string DisplayName => "Ubisoft Connect";
 
-    public static IReadOnlyList<RegistryRecord> ReadRegistry() =>
-        RegistryRecord.ReadChildren(@"SOFTWARE\Ubisoft\Launcher\Installs");
+    public static IReadOnlyList<RegistryRecord> ReadRegistry() => Installs.Read();
 
     public StoreScan? Scan(CancellationToken cancellation)
     {
