@@ -28,6 +28,7 @@ internal sealed class DirectionalInput : IDisposable
     private GamepadReader? _reader;
     private GamepadButtons _held;
     private Point _lastMouse;
+    private bool _isInFront = Application.Current.Windows.OfType<Window>().Any(window => window.IsActive);
 
     /// <param name="window">The window to move around in.</param>
     /// <param name="onCommand">Asked first about every button. Returns false to leave it to this class.</param>
@@ -41,8 +42,9 @@ internal sealed class DirectionalInput : IDisposable
         _timer.Tick += (_, _) => Handle(_repeater.Next(_held, Stopwatch.GetElapsedTime(0)));
 
         // The whole program and not only the window: a trailer that fills the screen has a window of its own.
-        Application.Current.Activated += (_, _) => Listen();
-        Application.Current.Deactivated += (_, _) => Rest();
+        // Windows says so before it makes a window active, so asking the windows here would be too early.
+        Application.Current.Activated += (_, _) => OnFrontChanged(true);
+        Application.Current.Deactivated += (_, _) => OnFrontChanged(false);
         window.PreviewKeyDown += OnKeyDown;
         window.PreviewMouseMove += OnMouseMove;
     }
@@ -114,8 +116,11 @@ internal sealed class DirectionalInput : IDisposable
         _ => null,
     };
 
-    private static bool IsInFront =>
-        Application.Current?.Windows.OfType<Window>().Any(window => window.IsActive) == true;
+    private void OnFrontChanged(bool isInFront)
+    {
+        _isInFront = isInFront;
+        Listen();
+    }
 
     private void Listen()
     {
@@ -124,7 +129,11 @@ internal sealed class DirectionalInput : IDisposable
             Rest();
             _controller.Update(GamepadState.None);
         }
-        else if (_reader is null && IsInFront)
+        else if (!_isInFront)
+        {
+            Rest();
+        }
+        else if (_reader is null)
         {
             GamepadReader? reader = null;
             reader = _reader = new GamepadReader(

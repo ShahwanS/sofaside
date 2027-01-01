@@ -19,6 +19,7 @@ namespace Sofaside.Screens;
 /// With --playing it plays a small program and ends it.
 /// With --speed it measures how smoothly couch mode moves.
 /// With --couch it only looks at couch mode, with --menus at the small menus, and with --list at the library's list.
+/// With --controller it uses the settings in couch mode with a made-up controller.
 /// With --shop-window it takes sharp pictures of a made-up library for the download page. Needs an empty folder.
 /// With --full-screen it also tries a trailer on the whole screen, which is visible for two seconds.
 /// </summary>
@@ -86,6 +87,7 @@ internal static class Program
                     : args.Contains("--playing") ? tour.RunPlayingAsync()
                     : args.Contains("--speed") ? SpeedCheck.RunAsync(window, shell, window.Input, services)
                     : args.Contains("--couch") ? tour.RunCouchAsync()
+                    : args.Contains("--controller") ? ControllerCheck.RunAsync(window, shell)
                     : tour.RunAsync());
             }
             catch (Exception problem)
