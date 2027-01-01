@@ -14,6 +14,8 @@ public sealed class Library
     private readonly ISessionLog _sessions;
     private readonly Dictionary<Guid, Game> _games;
     private readonly Dictionary<Guid, HoursLedger> _ledgers;
+    private readonly Dictionary<Guid, Game> _savedGames;
+    private readonly Dictionary<Guid, HoursLedger> _savedLedgers;
     private readonly Dictionary<StoreId, IReadOnlyList<Guid>> _gameOrder;
     private IReadOnlyList<StoreId> _storeOrder;
     private IReadOnlyDictionary<Guid, CountedTime> _counted;
@@ -24,6 +26,8 @@ public sealed class Library
         _sessions = sessions;
         _games = storage.LoadGames().ToDictionary(game => game.Id);
         _ledgers = new Dictionary<Guid, HoursLedger>(storage.LoadLedgers());
+        _savedGames = new Dictionary<Guid, Game>(_games);
+        _savedLedgers = new Dictionary<Guid, HoursLedger>(_ledgers);
         _gameOrder = new Dictionary<StoreId, IReadOnlyList<Guid>>(storage.LoadGameOrder());
         _storeOrder = storage.LoadStoreOrder();
         _counted = sessions.LoadCountedTime();
@@ -201,11 +205,32 @@ public sealed class Library
 
     private TimeSpan CountedFor(Guid id) => _counted.GetValueOrDefault(id)?.Played ?? TimeSpan.Zero;
 
+    /// <summary>Most of the time a store reports what was known already, and then there is nothing to do.</summary>
     private void SaveAndRebuild()
     {
-        _storage.Save(_games.Values, _ledgers);
+        var games = FindChanges(_games, _savedGames);
+        var ledgers = FindChanges(_ledgers, _savedLedgers);
+        if (games.Count == 0 && ledgers.Count == 0)
+        {
+            return;
+        }
+
+        _storage.Save(games.Values, ledgers);
+        foreach (var (id, game) in games)
+        {
+            _savedGames[id] = game;
+        }
+
+        foreach (var (id, ledger) in ledgers)
+        {
+            _savedLedgers[id] = ledger;
+        }
+
         Entries = BuildEntries();
     }
+
+    private static Dictionary<Guid, T> FindChanges<T>(Dictionary<Guid, T> now, Dictionary<Guid, T> saved) =>
+        now.Where(item => !saved.TryGetValue(item.Key, out var before) || !Equals(before, item.Value)).ToDictionary();
 
     private List<LibraryEntry> BuildEntries() =>
         _games.Values.Where(game => !game.IsHidden).Select(ToEntry).ToList();

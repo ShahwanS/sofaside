@@ -35,6 +35,21 @@ public class LibraryTests
     }
 
     [Fact]
+    public void Only_what_changed_is_saved()
+    {
+        var library = LibraryWith(Installed("1", "Hades"), Installed("2", "Portal"));
+        Assert.Equal(["Hades", "Portal"], _storage.LastSaved);
+        var before = library.Entries;
+
+        library.Apply(new StoreScan(StoreId.Steam, [Installed("1", "Hades"), Installed("2", "Portal")]));
+        Assert.Same(before, library.Entries);
+
+        library.Update(before[1].Game.Id, game => game with { IsFavourite = true });
+        Assert.Equal(["Portal"], _storage.LastSaved);
+        Assert.Equal(2, new Library(_storage, _storage).Entries.Count);
+    }
+
+    [Fact]
     public void Extra_options_go_after_the_programs_own()
     {
         var target = new LaunchTarget(@"C:\game.exe", "-own");

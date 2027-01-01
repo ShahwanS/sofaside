@@ -8,11 +8,14 @@ internal sealed class InMemoryStorage : ILibraryStorage, ISessionLog
 {
     private readonly Dictionary<StoreId, IReadOnlyList<Guid>> _gameOrder = [];
     private readonly Dictionary<Guid, PlaySession> _sessions = [];
-    private List<Game> _games = [];
-    private Dictionary<Guid, HoursLedger> _ledgers = [];
+    private readonly Dictionary<Guid, Game> _games = [];
+    private readonly Dictionary<Guid, HoursLedger> _ledgers = [];
     private IReadOnlyList<StoreId> _storeOrder = [];
 
-    public IReadOnlyList<Game> LoadGames() => _games;
+    public IReadOnlyList<Game> LoadGames() => _games.Values.ToList();
+
+    /// <summary>The names of the games that were saved last.</summary>
+    public IReadOnlyList<string> LastSaved { get; private set; } = [];
 
     public IReadOnlyDictionary<Guid, HoursLedger> LoadLedgers() => _ledgers;
 
@@ -22,8 +25,16 @@ internal sealed class InMemoryStorage : ILibraryStorage, ISessionLog
 
     public void Save(IReadOnlyCollection<Game> games, IReadOnlyDictionary<Guid, HoursLedger> ledgers)
     {
-        _games = [.. games];
-        _ledgers = new Dictionary<Guid, HoursLedger>(ledgers);
+        LastSaved = games.Select(game => game.Name).ToList();
+        foreach (var game in games)
+        {
+            _games[game.Id] = game;
+        }
+
+        foreach (var (id, ledger) in ledgers)
+        {
+            _ledgers[id] = ledger;
+        }
     }
 
     public void SaveStoreOrder(IReadOnlyList<StoreId> order) => _storeOrder = order;

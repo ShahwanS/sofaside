@@ -10,7 +10,9 @@ public interface ILibraryStorage
     IReadOnlyList<StoreId> LoadStoreOrder();
     IReadOnlyDictionary<StoreId, IReadOnlyList<Guid>> LoadGameOrder();
 
-    /// <summary>Saves games and their hours together, so a crash can't leave one without the other.</summary>
+    /// <summary>
+    /// Saves games and hours that changed. Together, so a crash can't leave one without the other.
+    /// </summary>
     void Save(IReadOnlyCollection<Game> games, IReadOnlyDictionary<Guid, HoursLedger> ledgers);
 
     void SaveStoreOrder(IReadOnlyList<StoreId> order);
