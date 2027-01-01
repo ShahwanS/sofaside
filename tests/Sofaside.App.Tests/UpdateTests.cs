@@ -27,6 +27,9 @@ public sealed class UpdateTests : IDisposable
         var states = new List<UpdateState>();
         updates.Changed += (_, _) => states.Add(updates.State);
 
+        // A controller would lose its place on a button that goes off.
+        updates.Changed += (_, _) => Assert.True(shown.PressCommand.CanExecute(null));
+
         await shown.PressCommand.ExecuteAsync(null);
         Assert.Equal([UpdateState.Available], states);
         Assert.Equal("Update", shown.Action);

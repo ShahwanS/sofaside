@@ -10,6 +10,7 @@ internal sealed partial class UpdateViewModel : ObservableObject
     private readonly AppUpdates _updates;
     private readonly Func<SetupChoices?> _choices;
     private readonly Action _restart;
+    private bool _isBusy;
 
     /// <param name="updates">The updates.</param>
     /// <param name="choices">Whether they happen by themselves.</param>
@@ -58,33 +59,39 @@ internal sealed partial class UpdateViewModel : ObservableObject
     public string Action => _updates.State switch
     {
         UpdateState.Available => "Update",
+        UpdateState.Downloading => "Downloading",
         UpdateState.Ready => "Restart to update",
         _ => "Look now",
     };
 
-    private void Refresh()
-    {
-        // An empty name means everything.
-        OnPropertyChanged("");
-        PressCommand.NotifyCanExecuteChanged();
-    }
+    /// <summary>An empty name means everything.</summary>
+    private void Refresh() => OnPropertyChanged("");
 
-    private bool CanPress => !IsDownloading;
-
-    [RelayCommand(CanExecute = nameof(CanPress))]
+    /// <summary>Stays on meanwhile, because a controller would lose its place on a button that goes off.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task PressAsync()
     {
-        switch (_updates.State)
+        if (_updates.State == UpdateState.Ready)
         {
-            case UpdateState.Ready:
-                _restart();
-                break;
-            case UpdateState.Available:
-                await _updates.GetAsync(CancellationToken.None);
-                break;
-            default:
-                await _updates.LookAsync(IsAutomatic, CancellationToken.None);
-                break;
+            _restart();
+            return;
+        }
+
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            await (_updates.State == UpdateState.Available
+                ? _updates.GetAsync(CancellationToken.None)
+                : _updates.LookAsync(IsAutomatic, CancellationToken.None));
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 }

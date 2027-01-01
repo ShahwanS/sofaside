@@ -13,7 +13,8 @@ internal sealed partial class ScanViewModel(AppServices services) : ObservableOb
     [ObservableProperty]
     public partial string Status { get; private set; } = "Your hours, order, collections and removed games stay.";
 
-    [RelayCommand]
+    /// <summary>Stays on meanwhile, because a controller would lose its place on a button that goes off.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     public async Task ScanAsync()
     {
         if (_isScanning)
